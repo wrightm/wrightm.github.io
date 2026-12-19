@@ -14,6 +14,10 @@ describe("playerReducer", () => {
     expect(playerReducer(at(1), { type: "prev" }, 3).index).toBe(0);
   });
 
+  it("prev from the middle steps back by one, not to the start", () => {
+    expect(playerReducer(at(2), { type: "prev" }, 4).index).toBe(1);
+  });
+
   it("first and last jump to the ends", () => {
     expect(playerReducer(at(1), { type: "first" }, 3).index).toBe(0);
     expect(playerReducer(at(1), { type: "last" }, 3).index).toBe(2);
