@@ -32,7 +32,18 @@ function urlOf(file: string): string {
   return folder === "" ? "/" : `/${folder}/`;
 }
 
-const PAGES = fs.existsSync(OUT) ? pagesIn(OUT).map(urlOf).sort() : [];
+/**
+ * Next also exports the not-found page as /404/ and /_not-found/. Nothing links to either, and
+ * the 404 test below checks that page where a reader meets it, so they are not swept as pages.
+ */
+const NOT_FOUND_COPIES = new Set(["/404/", "/_not-found/"]);
+
+const PAGES = fs.existsSync(OUT)
+  ? pagesIn(OUT)
+      .map(urlOf)
+      .filter((url) => !NOT_FOUND_COPIES.has(url))
+      .sort()
+  : [];
 
 /** The file in out/ a same-origin path names, as the server resolves it, or null. */
 function fileFor(pathname: string): string | null {

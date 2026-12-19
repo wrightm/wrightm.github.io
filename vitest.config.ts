@@ -9,12 +9,10 @@ export default defineConfig({
       provider: "v8",
       // Every source file is measured whether or not a test imports it, so a new untested file
       // fails the thresholds below. test-gates.test.ts fails on any source file these globs miss
-      // and its list does not explain.
+      // and its list does not explain. A new folder gets its glob here and in stryker.config.mjs.
       include: [
         "app/**/*.{ts,tsx}",
-        "components/**/*.{ts,tsx}",
         "lib/**/*.{ts,tsx}",
-        "remotion/**/*.{ts,tsx}",
         "scripts/**/*.{ts,tsx}",
         "stryker.ignorers.mjs",
       ],

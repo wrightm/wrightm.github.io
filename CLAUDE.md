@@ -1,0 +1,53 @@
+# Working rules for Claude sessions in this repo
+
+This repo is Michael Wright's personal website, served by GitHub Pages from the root of `https://wrightm.github.io`. It is a Next.js static export: a homepage that says who Michael is, guides a reader can step through, with figures replayed from traces recorded by real code, and an about page. The articles and their traces are drafted in the learning repo (`wrightm/dsa-and-system-design-patterns`) and copied here. The design is `docs/superpowers/specs/2026-12-19-site-design.md`; the build plan is `docs/superpowers/plans/2026-12-19-site-build.md`.
+
+## Anti-goals
+
+These would make the site a failure even if it works.
+
+- **A figure that shows something the code did not do.** No hand-drawn animation, no hand-edited trace or still. A diagram drawn by hand says it was drawn by hand.
+- **Anything of a real sportsbook operator.** The sportsbook project uses an invented operator. No real operator's names, data, systems, markets or odds appear anywhere, and the site says the operator is invented wherever the project appears.
+- **Loud or busy pages.** Nothing moves until the reader presses something.
+- **Publishing without Michael.** Merging to `main` deploys the live site, so nothing merges until he asks. Nothing is posted outside GitHub without his approval of the exact text.
+- **Lower test gates** than the learning repo's site.
+
+## Writing
+
+- Plain language and British spelling, in pages, articles, code comments, test names and commit messages. Pages are `lang="en-GB"`.
+- Standard Markdown, Mermaid for diagrams, no GitHub-only alert syntax. Articles stay `.md`, where `<` and `{` in prose are text.
+- Architecture diagrams follow the standard in the learning repo: `.claude/skills/architecture-diagrams/SKILL.md` there, checked by its `scripts/check-diagrams.py`. Diagrams are checked in the learning repo, where articles are drafted; this repo does not run the check.
+
+## Figures
+
+A figure is React and SVG by default. A library may work out positions; it may not run the algorithm or bring its own look. No figure library is added without following the figures skill.
+
+`figure-libraries.test.ts` enforces this: it fails when `package.json` gains a figure or diagram library that is not on the allowed list in `lib/figure-libraries.ts`, and names the list. React Flow and Cytoscape are refused, with their reasons. Adding to the allowed list is a deliberate edit, to that file and to the test, that Michael sees in review.
+
+## Testing the site
+
+The site's tests are a gate, not a report. These hold for every change, however small.
+
+- Write the test first. Watch it fail for the reason you expect, then make it pass.
+- Unit coverage stays at 100% for statements, branches, functions and lines. `vitest.config.ts` measures every source file its globs name, whether or not a test imports it, and `test-gates.test.ts` fails on any source file that the coverage globs or Stryker's `mutate` globs miss without a recorded reason, so a new untested file fails. Reach it with tests of real behaviour: move logic out of framework wiring into a function you can test, and keep the wiring thin.
+- The mutation score stays at the threshold in `stryker.config.mjs`, which is 100. A surviving mutant is behaviour nothing checks: kill it with a stronger test, not by loosening the threshold. `pnpm mutation` is incremental and is for iteration only: it can reuse a stale result and be wrong in either direction. `pnpm verify` and CI run every mutant, and theirs are the results that count.
+- Every built page has a smoke test. `e2e/pages.spec.ts` finds them in `out/` and checks that they are exactly its `EXPECTED` list, so a new page is added to that list when it is built, and each page is swept for broken links, missing images, console errors and WCAG 2.1 A and AA violations. Playwright runs every test in three browsers: `chromium` (desktop), `webkit` (desktop Safari) and `phone` (an iPhone 15). Every new interactive feature also gets a targeted Playwright test of its own in `e2e/smoke.spec.ts`.
+- Exclusions and disables are the exception, and each one carries its reason where it is made: a coverage exclusion in `vitest.config.ts` only for a file that cannot run under Vitest and that the build or Playwright exercises; `/* v8 ignore */` only for a branch that cannot be reached; `// Stryker disable next-line <mutator>: <reason>` only for a mutant that is equivalent. Never add one without telling Michael, naming the file and the reason.
+- Test output stays clean: no warnings, no stray logging, no React `act` notices.
+- A change is not done until `pnpm verify` passes. It runs, in order, stopping at the first failure: `pnpm typecheck`, `pnpm test:coverage`, `pnpm build`, `pnpm exec playwright test` and `pnpm mutation:full` (every mutant). CI runs the same steps in its `site build` and `mutation` jobs, and `workflows.test.ts` fails if they drift apart. Report the real numbers from that run (tests passed, coverage, mutants killed out of the total, smoke tests passed and pages covered), never a summary from memory.
+
+## The backlog
+
+`docs/backlog.md` keeps everything the design and build leave out. `backlog.test.ts` checks its shape.
+
+- Each entry says what the item is, why it was deferred, what would trigger it, and which project owns it.
+- An item is removed only when it is built or when Michael drops it. A dropped item moves to a "Decided against" list with the reason, so it is not proposed again.
+- Anything deferred during the build is added in the same pull request that defers it.
+- When a later project is designed (the pipeline, the Lucene guide, LinkedIn), its design starts by reading its entries here.
+
+## Pull requests and `main`
+
+- Merging into `main` deploys the live site, and the `smoke-live` job then tests it. Nothing merges into `main`, and nothing deploys, unless Michael asks for that step.
+- Work on a branch and open a pull request. CI's `site build` and `mutation` jobs run on every pull request; `deploy` and `smoke-live` run only on `main`.
+- Actions in `.github/workflows/` are pinned to commit hashes with the version in a comment (`workflows.test.ts` checks this). Dependabot (`.github/dependabot.yml`) keeps them and the packages current.
+- Dependency versions in `package.json` are exact, and `pnpm-lock.yaml` is committed. Node 22.13 or later; the pnpm version is `packageManager` in `package.json`.

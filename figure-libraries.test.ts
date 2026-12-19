@@ -88,7 +88,7 @@ describe("the figure libraries", () => {
     expect(check({ dependencies: { [name]: "1.0.0" } })).toEqual([]);
   });
 
-  it.each(["next", "react", "zod", "@types/three", "@types/d3-scale", "react-motion-x", "not-remotion"])(
+  it.each(["next", "react", "zod", "@types/three", "@types/d3-scale", "react-motion-x", "not-remotion", "constructor"])(
     "leaves %s alone: it is not a figure library",
     (name) => {
       expect(check({ dependencies: { [name]: "1.0.0" } })).toEqual([]);

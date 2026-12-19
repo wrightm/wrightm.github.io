@@ -9,11 +9,11 @@ export default {
   // Leaves Tailwind class strings out. See stryker.ignorers.mjs.
   ignorers: ["class-names"],
   // test-gates.test.ts fails on any source file these globs miss and its list does not explain.
+  // A new folder (components/, remotion/) gets its glob here, and in vitest.config.ts, with its
+  // first source file: a glob that matches nothing makes Stryker warn.
   mutate: [
     "app/**/*.{ts,tsx}",
-    "components/**/*.{ts,tsx}",
     "lib/**/*.{ts,tsx}",
-    "remotion/**/*.{ts,tsx}",
     "scripts/**/*.{ts,tsx}",
     "!**/*.test.{ts,tsx}",
   ],

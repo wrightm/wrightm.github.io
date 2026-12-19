@@ -5,10 +5,9 @@ import Layout, { metadata } from "./layout";
 type Element = ReactElement<Record<string, unknown> & { children: Element }>;
 
 describe("the layout", () => {
-  const html = Layout({ children: <p>page</p> }) as Element;
-  const body = html.props.children;
-
   it("is a British English document with the page in its body", () => {
+    const html = Layout({ children: <p>page</p> }) as Element;
+    const body = html.props.children;
     expect(html.type).toBe("html");
     expect(html.props.lang).toBe("en-GB");
     expect(body.type).toBe("body");
