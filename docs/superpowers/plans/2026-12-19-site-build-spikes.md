@@ -4,7 +4,7 @@ Task 2A of `2026-12-19-site-build.md`. The plan rests on six claims that came fr
 
 | # | Claim, in short | Verdict |
 | --- | --- | --- |
-| 1 | `evaluate` in `md` format keeps a remark-inserted JSX element and leaves `a < b and {x}` as text | True |
+| 1 | `evaluate` in `md` format keeps a remark-inserted JSX element and leaves `a < b and {x}` as text | True; with `rehype-raw`, only given a `passThrough` list |
 | 2 | `next build` exports a `force-static` catch-all route ending `.svg`, and `scripts/serve.ts` serves it as `image/svg+xml` | True |
 | 3 | `ImageResponse` renders text in a font loaded from a `@fontsource` `.woff` | True |
 | 4 | Mermaid 12.3.0 puts the `:::person` class on the node's group, where page CSS can select it, with `securityLevel: "strict"` | True, with a note for Task 13 |
@@ -62,9 +62,56 @@ text kept: true
 
 **Control:** the same file with `format: "mdx"` fails with `ReferenceError: x is not defined` (the compiled output reads `children: ["When a < b and ", x, " holds."]`), so the text result really comes from `md` format.
 
-**Shape that worked, for Task 13:** options `{ ...runtime, format: "md", remarkPlugins: [plugin] }`, where `runtime` is `import * as runtime from "react/jsx-runtime"`. The plugin is a function returning a transformer `(tree) => void` that replaces an mdast node in place with `{ type: "mdxJsxFlowElement", name: "Figure", attributes: [{ type: "mdxJsxAttribute", name, value }], children: [] }`. The component is passed at render time through the `components` prop of the evaluated default export. No `rehype-raw` and no extra passthrough option were needed.
+**Shape that worked, for Task 13:** options `{ ...runtime, format: "md", remarkPlugins: [plugin] }`, where `runtime` is `import * as runtime from "react/jsx-runtime"`. The plugin is a function returning a transformer `(tree) => void` that replaces an mdast node in place with `{ type: "mdxJsxFlowElement", name: "Figure", attributes: [{ type: "mdxJsxAttribute", name, value }], children: [] }`. The component is passed at render time through the `components` prop of the evaluated default export. The proof above used no rehype plugin. Task 13 also adds `rehype-raw` so that inline HTML such as `<kbd>` becomes an element, and then the plugin needs a `passThrough` list, or `evaluate` throws (fix round 1, below).
 
-**Verdict:** true.
+**Fix round 1: with `rehype-raw`, as Task 13 uses it.** Review pointed out that Task 13 expects an inline `<kbd>` to pass through as an element through `rehype-raw` (plan, Task 13 Step 1), which the shape above leaves out. The same proof was run again in a fresh scratch worktree at `a9ae833`, with rehype-raw 7.0.0 as installed, in three ways, on a file that holds the remark-inserted component, `a < b and {x}` and an inline `<kbd>K</kbd>` (`spike/claim1-raw.tsx`, run with `pnpm exec tsx`):
+
+```tsx
+import rehypeRaw from "rehype-raw";
+
+const source = "# Title\n\nWhen a < b and {x} holds, press <kbd>K</kbd>.\n\n::figure\n\nAfter.\n";
+const passThrough = ["mdxJsxFlowElement", "mdxJsxTextElement", "mdxFlowExpression", "mdxTextExpression", "mdxjsEsm"];
+const cases = [
+  ["no rehype-raw", []],
+  ["rehype-raw alone", [rehypeRaw]],
+  ["rehype-raw with passThrough", [[rehypeRaw, { passThrough }]]],
+];
+// For each case: evaluate(source, { ...runtime, format: "md", remarkPlugins: [remarkFigure], rehypePlugins }),
+// then renderToStaticMarkup with the same `Figure` component as above, or print the error.
+```
+
+**Output:**
+
+```text
+--- no rehype-raw
+<h1>Title</h1>
+<p>When a &lt; b and {x} holds, press K.</p>
+<figure data-trace="hash-map">FIGURE</figure>
+<p>After.</p>
+figure rendered: true
+text kept: true
+kbd element: false
+--- rehype-raw alone
+threw: Cannot compile `mdxJsxFlowElement` node. It looks like you are using MDX nodes with `hast-util-raw` (or `rehype-raw`). If you use this because you are using remark or rehype plugins that inject `'html'` nodes, then please raise an issue with that plugin, as it’s a bad and slow idea. If you use this because you are using markdown syntax, then you have to configure this utility (or plugin) to pass through these nodes (see `passThrough` in docs), but you can also migrate to use the MDX syntax
+--- rehype-raw with passThrough
+<h1>Title</h1>
+<p>When a &lt; b and {x} holds, press <kbd>K</kbd>.</p>
+<figure data-trace="hash-map">FIGURE</figure>
+<p>After.</p>
+figure rendered: true
+text kept: true
+kbd element: true
+```
+
+What was seen:
+
+- Without `rehype-raw`, the component renders and the text stays text, but the `<kbd>` tags are silently dropped: only `K` is left.
+- With `rehype-raw` alone, `evaluate` throws on the remark-inserted `mdxJsxFlowElement`.
+- With `rehype-raw` and the `passThrough` list, all three hold: the component renders, `a < b and {x}` stays text and `<kbd>K</kbd>` is an element.
+
+**Shape for Task 13, corrected:** `{ ...runtime, format: "md", remarkPlugins: [plugin], rehypePlugins: [[rehypeRaw, { passThrough: ["mdxJsxFlowElement", "mdxJsxTextElement", "mdxFlowExpression", "mdxTextExpression", "mdxjsEsm"] }]] }`. Only `mdxJsxFlowElement` occurs in this proof; the other four names were not exercised here, and are listed because they are the MDX node types the error refers to.
+
+**Verdict:** true, with and without `rehype-raw`, as long as `rehype-raw` is given the `passThrough` list.
 
 ## 2. A static `.svg` route, served with the right type
 
@@ -225,4 +272,7 @@ Both browsers give exactly 78, for digits and for a mix of narrow, wide and symb
 
 ## What this means for the tasks that depend on these claims
 
-No claim is false, so none of Tasks 7, 10, 11, 13, 14, 15 and 17 is blocked. Task 13 should style Mermaid nodes with selectors that beat Mermaid's id-scoped embedded style (claim 4).
+No claim is false, so none of Tasks 7, 10, 11, 13, 14, 15 and 17 is blocked. Two things Task 13 needs:
+
+- Give `rehype-raw` the `passThrough` list from claim 1. Without it, `evaluate` throws on the figure's `mdxJsxFlowElement`; leaving `rehype-raw` out instead drops inline HTML tags such as `<kbd>`.
+- Style Mermaid nodes with selectors that beat Mermaid's id-scoped embedded style (claim 4).
