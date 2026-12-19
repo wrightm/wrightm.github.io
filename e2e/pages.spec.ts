@@ -11,7 +11,13 @@ const OUT = path.resolve(import.meta.dirname, "..", "out");
  * Every page the site should have. The pages found in out/ must be exactly these, so a page that
  * goes missing fails as loudly as one nobody meant to build.
  */
-const EXPECTED = ["/"];
+const EXPECTED = [
+  "/",
+  // Next exports the not-found page twice. Nothing links to either copy, but both are built
+  // pages, so both get every check below.
+  "/404/",
+  "/_not-found/",
+];
 
 /** The accessibility rules each page must pass: WCAG 2.0 and 2.1, levels A and AA. */
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
@@ -32,18 +38,7 @@ function urlOf(file: string): string {
   return folder === "" ? "/" : `/${folder}/`;
 }
 
-/**
- * Next also exports the not-found page as /404/ and /_not-found/. Nothing links to either, and
- * the 404 test below checks that page where a reader meets it, so they are not swept as pages.
- */
-const NOT_FOUND_COPIES = new Set(["/404/", "/_not-found/"]);
-
-const PAGES = fs.existsSync(OUT)
-  ? pagesIn(OUT)
-      .map(urlOf)
-      .filter((url) => !NOT_FOUND_COPIES.has(url))
-      .sort()
-  : [];
+const PAGES = fs.existsSync(OUT) ? pagesIn(OUT).map(urlOf).sort() : [];
 
 /** The file in out/ a same-origin path names, as the server resolves it, or null. */
 function fileFor(pathname: string): string | null {
