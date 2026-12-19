@@ -2,7 +2,9 @@
 export default function Home() {
   return (
     <main className="wrap">
-      <h1>Michael Wright</h1>
+      <div className="hero">
+        <h1>Michael Wright</h1>
+      </div>
     </main>
   );
 }

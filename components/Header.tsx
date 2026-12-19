@@ -1,20 +1,17 @@
+import Link from "next/link";
 import { GITHUB, LINKEDIN, SITE_NAME } from "../lib/site";
 
-/**
- * The name and the site's links, at the top of every page. They are plain anchors: next/link drops
- * the trailing slash outside a build, and a static site this small gains nothing from client-side
- * navigation.
- */
+/** The name and the site's links, at the top of every page. */
 export function Header() {
   return (
     <header>
       <nav aria-label="Site" className="nav">
-        <a href="/" className="name">
+        <Link href="/" className="name">
           {SITE_NAME}
-        </a>
+        </Link>
         <span className="links">
-          <a href="/guides/">Guides</a>
-          <a href="/about/">About</a>
+          <Link href="/guides/">Guides</Link>
+          <Link href="/about/">About</Link>
           <a href={GITHUB}>GitHub</a>
           <a href={LINKEDIN}>LinkedIn</a>
         </span>

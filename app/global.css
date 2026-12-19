@@ -48,12 +48,20 @@ h3 {
   letter-spacing: -0.015em;
   line-height: 1.12;
   margin: 0;
+  overflow-wrap: break-word;
 }
 
 h1 {
-  font-size: 52px;
+  font-size: clamp(36px, 11vw, 52px);
   font-weight: 500;
-  overflow-wrap: break-word;
+}
+
+.hero {
+  padding: 64px 0 34px;
+}
+
+.hero h1 {
+  max-width: 15em;
 }
 
 .wrap {
