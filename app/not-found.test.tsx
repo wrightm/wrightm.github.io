@@ -3,12 +3,13 @@ import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import NotFound, { metadata } from "./not-found";
 
-type Element = ReactElement<{ children: Element | Element[]; href?: string }>;
+type Element = ReactElement<{ children: Element | Element[]; href?: string; className?: string }>;
 
 describe("the not-found page", () => {
   it("is a heading and a link home", () => {
     const page = NotFound() as Element;
     expect(page.type).toBe("main");
+    expect(page.props.className).toBe("wrap");
     const [heading, text] = page.props.children as Element[];
     expect(heading).toEqual(<h1>Page not found</h1>);
     expect(text!.type).toBe("p");

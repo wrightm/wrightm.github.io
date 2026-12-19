@@ -12,4 +12,9 @@ describe("the homepage", () => {
     const heading = screen.getByRole("heading", { level: 1, name: "Michael Wright" });
     expect(screen.getByRole("main").contains(heading)).toBe(true);
   });
+
+  it("sits in the text column", () => {
+    render(<Home />);
+    expect(screen.getByRole("main").className).toBe("wrap");
+  });
 });

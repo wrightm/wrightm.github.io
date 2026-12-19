@@ -13,6 +13,8 @@ const OUT = path.resolve(import.meta.dirname, "..", "out");
  */
 const EXPECTED = [
   "/",
+  "/about/",
+  "/guides/",
   // Next exports the not-found page twice. Nothing links to either copy, but both are built
   // pages, so both get every check below.
   "/404/",
