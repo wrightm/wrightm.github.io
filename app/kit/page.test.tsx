@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { KIT_PARTS, kitId } from "../../lib/kit";
+import Kit, { metadata } from "./page";
+
+afterEach(cleanup);
+
+const BUILT = ["Header", "Kicker", "Coloured term", "Margin note", "Code block"];
+
+function section(name: string): HTMLElement {
+  return screen.getByRole("region", { name });
+}
+
+describe("the kit page", () => {
+  it("is titled Kit and has that as its one h1, in the text column", () => {
+    expect(metadata.title).toBe("Kit");
+    render(<Kit />);
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Kit"]);
+    expect(screen.getByRole("main").className).toBe("wrap");
+  });
+
+  it("has an h2 for each part built so far, each a name from the list, in the list's order", () => {
+    render(<Kit />);
+    const names = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent!);
+    expect(names).toEqual(BUILT);
+    expect(names.map((n) => KIT_PARTS.indexOf(n))).toEqual([...names.map((n) => KIT_PARTS.indexOf(n))].sort((a, b) => a - b));
+    expect(names.every((n) => KIT_PARTS.includes(n))).toBe(true);
+  });
+
+  it("gives each part a section named by its heading", () => {
+    render(<Kit />);
+    for (const name of BUILT) {
+      const heading = within(section(name)).getByRole("heading", { level: 2 });
+      expect(heading.id).toBe(kitId(name));
+      expect(section(name).getAttribute("aria-labelledby")).toBe(kitId(name));
+    }
+  });
+
+  it("points at the header above rather than rendering a second site navigation", () => {
+    render(<Kit />);
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(section("Header").textContent).toMatch(/top of this page/);
+  });
+
+  it("shows a kicker", () => {
+    render(<Kit />);
+    expect(section("Kicker").querySelector("p.kicker")?.textContent).toBeTruthy();
+  });
+
+  it("shows all six term colours, once each, in order", () => {
+    render(<Kit />);
+    const terms = Array.from(section("Coloured term").querySelectorAll("span.term"));
+    expect(terms.map((t) => t.getAttribute("data-colour"))).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(terms.every((t) => t.textContent!.trim() !== "")).toBe(true);
+  });
+
+  it("shows a margin note inside a with-note block beside its paragraph", () => {
+    render(<Kit />);
+    const note = within(section("Margin note")).getByRole("complementary");
+    expect(note.className).toBe("note");
+    expect(note.parentElement?.className).toBe("with-note");
+    expect(note.parentElement?.querySelector("p")).not.toBeNull();
+  });
+
+  it("shows a code block and a table", () => {
+    render(<Kit />);
+    const code = section("Code block");
+    expect(code.querySelector("pre code")?.textContent).toBeTruthy();
+    expect(within(code).getByRole("table")).toBeTruthy();
+    expect(within(code).getAllByRole("columnheader").length).toBeGreaterThan(1);
+    expect(within(code).getAllByRole("row").length).toBeGreaterThan(1);
+  });
+});

@@ -15,6 +15,7 @@ const EXPECTED = [
   "/",
   "/about/",
   "/guides/",
+  "/kit/",
   // Next exports the not-found page twice. Nothing links to either copy, but both are built
   // pages, so both get every check below.
   "/404/",

@@ -124,3 +124,59 @@ test.describe("the header's links", () => {
     expect(await page.evaluate(() => (window as unknown as { marker?: string }).marker)).toBe("same page");
   });
 });
+
+test.describe("the margin note", () => {
+  /** The left and right edges of the block that holds the text, and of the note beside it. */
+  async function edges(page: import("@playwright/test").Page) {
+    await page.goto("/kit/");
+    const column = (await page.locator(".with-note").boundingBox())!;
+    const note = (await page.locator(".with-note .note").boundingBox())!;
+    return {
+      column: { left: column.x, right: column.x + column.width },
+      note: { left: note.x, right: note.x + note.width },
+    };
+  }
+
+  test("at 1280px sits right of the text column", async ({ page }, info) => {
+    test.skip(info.project.name === "phone", "the test sets its own viewport width; the phone is tested at its own width below");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const { column, note } = await edges(page);
+    expect(note.left).toBeGreaterThan(column.right);
+    expect(note.right).toBeLessThanOrEqual(1280);
+  });
+
+  test("at 800px sits inside the text column", async ({ page }, info) => {
+    test.skip(info.project.name === "phone", "the test sets its own viewport width; the phone is tested at its own width below");
+    await page.setViewportSize({ width: 800, height: 900 });
+    const { column, note } = await edges(page);
+    expect(note.left).toBeGreaterThanOrEqual(column.left);
+    expect(note.right).toBeLessThanOrEqual(column.right);
+  });
+
+  test("on a phone sits inside the text column at the device's own width", async ({ page }, info) => {
+    test.skip(info.project.name !== "phone", "the desktop projects set their own widths in the tests above");
+    const { column, note } = await edges(page);
+    expect(note.left).toBeGreaterThanOrEqual(column.left);
+    expect(note.right).toBeLessThanOrEqual(column.right);
+  });
+});
+
+test.describe("the kit page", () => {
+  test("shows each coloured term in its colour on its tint", async ({ page }) => {
+    await page.goto("/kit/");
+    const colours = await page.locator("span.term").evaluateAll((terms) =>
+      terms.map((t) => {
+        const s = getComputedStyle(t);
+        return [s.color, s.backgroundColor];
+      }),
+    );
+    expect(colours).toEqual([
+      ["rgb(177, 69, 27)", "rgb(247, 227, 216)"],
+      ["rgb(34, 87, 122)", "rgb(221, 233, 241)"],
+      ["rgb(57, 118, 84)", "rgb(224, 239, 230)"],
+      ["rgb(109, 76, 143)", "rgb(235, 227, 242)"],
+      ["rgb(143, 45, 86)", "rgb(244, 223, 232)"],
+      ["rgb(22, 105, 109)", "rgb(217, 238, 238)"],
+    ]);
+  });
+});
