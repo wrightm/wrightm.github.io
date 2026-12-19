@@ -134,6 +134,67 @@ th {
   margin: 0 0 10px;
 }
 
+.term {
+  font-family: var(--mono);
+  font-size: .88em;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.term[data-colour="1"] {
+  color: var(--term-1);
+  background: var(--tint-1);
+}
+
+.term[data-colour="2"] {
+  color: var(--term-2);
+  background: var(--tint-2);
+}
+
+.term[data-colour="3"] {
+  color: var(--term-3);
+  background: var(--tint-3);
+}
+
+.term[data-colour="4"] {
+  color: var(--term-4);
+  background: var(--tint-4);
+}
+
+.term[data-colour="5"] {
+  color: var(--term-5);
+  background: var(--tint-5);
+}
+
+.term[data-colour="6"] {
+  color: var(--term-6);
+  background: var(--tint-6);
+}
+
+.with-note {
+  position: relative;
+}
+
+.note {
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  border-left: 2px solid var(--rule);
+  padding-left: 12px;
+  margin: 14px 0;
+}
+
+@media (min-width: 1060px) {
+  .note {
+    position: absolute;
+    left: calc(100% + 28px);
+    top: 4px;
+    width: 170px;
+    margin: 0;
+  }
+}
+
 .nav {
   display: flex;
   flex-wrap: wrap;

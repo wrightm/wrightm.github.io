@@ -52,7 +52,9 @@ describe("the kit page", () => {
     render(<Kit />);
     const terms = Array.from(section("Coloured term").querySelectorAll("span.term"));
     expect(terms.map((t) => t.getAttribute("data-colour"))).toEqual(["1", "2", "3", "4", "5", "6"]);
-    expect(terms.every((t) => t.textContent!.trim() !== "")).toBe(true);
+    expect(section("Coloured term").querySelector("p")?.textContent).toBe(
+      "term segment posting list analyser score shard",
+    );
   });
 
   it("shows a margin note inside a with-note block beside its paragraph", () => {
