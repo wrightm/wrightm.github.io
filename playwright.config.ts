@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { DEFAULTS } from "./scripts/serve";
 
-const port = 4173;
-const local = `http://localhost:${port}/`;
+// The port `pnpm serve` listens on by default, so the two cannot drift apart.
+const local = `http://localhost:${DEFAULTS.port}/`;
 
 // SMOKE_ORIGIN points the same tests at a deployed copy (the origin only, no path), so the
 // live site is checked after each deploy. Without it they run against `pnpm serve` on out/.
@@ -24,6 +25,9 @@ export default defineConfig({
     : {
         command: "pnpm serve",
         url: local,
-        reuseExistingServer: !process.env.CI,
+        // Never attach to a server already on the port: it may be another site's (the learning
+        // repo previews on 4173), and testing it would pass or fail for the wrong site. A busy
+        // port fails loudly instead. test-gates.test.ts pins this.
+        reuseExistingServer: false,
       },
 });

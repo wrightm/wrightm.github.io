@@ -51,10 +51,13 @@ export function createServer(root: string): http.Server {
 
 export type ServeDeps = { root: string; port: number; log: (line: string) => void };
 
-/** The site's `out/` on port 4173, and the console. */
+/**
+ * The site's `out/` on port 4183, and the console. Not 4173, which the learning repo's site
+ * previews on. playwright.config.ts tests this port.
+ */
 export const DEFAULTS: ServeDeps = {
   root: path.resolve(import.meta.dirname, "..", "out"),
-  port: 4173,
+  port: 4183,
   log: console.log,
 };
 
