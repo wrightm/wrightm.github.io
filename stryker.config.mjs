@@ -19,7 +19,8 @@ export default {
     "!**/*.test.{ts,tsx}",
   ],
   // Stryker warns when static mutants (changes to module-level code, such as constants and page
-  // metadata, which run once on load) are estimated to take most of the run time. The warning is
+  // metadata, which run once on load) are estimated to take 40% or more of the run time and each
+  // costs at least twice a normal mutant (mutant-test-planner.js, `warnAboutSlow`). The warning is
   // about time, not correctness. Those mutants are run on purpose, because the gate is every mutant
   // and all of them are killed, so `ignoreStatic` stays off (test-gates.test.ts pins that) and only
   // this warning is silenced, no other (that test pins it too).

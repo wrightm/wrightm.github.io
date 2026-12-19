@@ -111,7 +111,12 @@ test.describe("the header's links", () => {
 
   test("move between pages without loading the page again", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    const guides = page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Guides" });
+    // React 19 stores the props of an element it controls under a `__reactProps$...` key on the DOM
+    // node once it has hydrated it. A click before that is a plain browser navigation, so wait for it.
+    await expect
+      .poll(() => guides.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$"))))
+      .toBe(true);
     await page.evaluate(() => ((window as unknown as { marker: string }).marker = "same page"));
     await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Guides" }).click();
     await page.waitForURL("**/guides/");
