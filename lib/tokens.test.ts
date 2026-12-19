@@ -10,6 +10,21 @@ function variable(name: string): string | null {
   return CSS.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1]?.trim() ?? null;
 }
 
+/** The declarations of the rule whose selector is exactly `selector`, as a property to value map. */
+function rule(selector: string): Record<string, string> {
+  for (const [, selectors, body] of CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (selectors!.trim().replace(/\s+/g, " ") !== selector) continue;
+    return Object.fromEntries(
+      body!
+        .split(";")
+        .map((declaration) => declaration.split(/:(.*)/s).map((part) => part.trim()))
+        .filter(([property]) => property)
+        .map(([property, value]) => [property!, value!]),
+    );
+  }
+  return {};
+}
+
 const TEXT_PAIRS: [string, string][] = [
   [TOKENS.text, TOKENS.bg],
   [TOKENS.soft, TOKENS.bg],
@@ -139,5 +154,18 @@ describe("global.css carries every token", () => {
   it("sets the page column to 720px and the wide column to 900px", () => {
     expect(CSS).toMatch(/\.wrap\s*\{[^}]*max-width:\s*720px/);
     expect(CSS).toMatch(/\.wide\s*\{[^}]*max-width:\s*900px/);
+  });
+
+  it("sets the title in a size that is 52px on wide screens and shrinks on a phone", () => {
+    expect(rule("h1")["font-size"]).toBe("clamp(36px, 11vw, 52px)");
+  });
+
+  it("breaks a heading's long word rather than overflow", () => {
+    expect(rule("h1, h2, h3")["overflow-wrap"]).toBe("break-word");
+  });
+
+  it("gives the hero room above and below, and keeps its title to 15em", () => {
+    expect(rule(".hero")).toEqual({ padding: "64px 0 34px" });
+    expect(rule(".hero h1")).toEqual({ "max-width": "15em" });
   });
 });

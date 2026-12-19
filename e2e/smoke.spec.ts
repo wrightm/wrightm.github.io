@@ -44,6 +44,44 @@ test.describe("the look", () => {
     expect((await page.locator("main.wrap").boundingBox())?.width).toBe(720);
   });
 
+  test("the hero has room above and below the title", async ({ page }) => {
+    await page.goto("/");
+    const hero = await page.locator("main.wrap .hero").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { top: s.paddingTop, bottom: s.paddingBottom };
+    });
+    expect(hero).toEqual({ top: "64px", bottom: "34px" });
+  });
+
+  test("the title is 11% of the viewport width, between 36px and 52px, and the page does not scroll sideways", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const measured = await page.locator("h1").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        size: parseFloat(s.fontSize),
+        spacing: parseFloat(s.letterSpacing),
+        width: window.innerWidth,
+        scroll: document.documentElement.scrollWidth,
+      };
+    });
+    expect(Math.abs(measured.size - Math.min(52, Math.max(36, 0.11 * measured.width)))).toBeLessThan(0.1);
+    expect(Math.abs(measured.spacing - measured.size * -0.015)).toBeLessThan(0.01);
+    expect(measured.scroll).toBeLessThanOrEqual(measured.width);
+  });
+
+  test("on a phone the title is 11% of the viewport width", async ({ page }, info) => {
+    test.skip(info.project.name !== "phone", "the phone's width is under 473px; the desktop projects are 52px");
+    await page.goto("/");
+    const { size, width } = await page.locator("h1").evaluate((el) => ({
+      size: parseFloat(getComputedStyle(el).fontSize),
+      width: window.innerWidth,
+    }));
+    expect(width).toBeLessThan(473);
+    expect(Math.abs(size - 0.11 * width)).toBeLessThan(0.1);
+  });
+
   // The home page has no link in its text yet, so the link colour is read on the not-found page.
   test("a link in the text is the accent colour", async ({ page }) => {
     await page.goto("/no-such-page/");
@@ -55,5 +93,29 @@ test.describe("the look", () => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Site" });
     await expect(nav.getByRole("link")).toHaveText(["Michael Wright", "Guides", "About", "GitHub", "LinkedIn"]);
+  });
+});
+
+test.describe("the header's links", () => {
+  test("name the pages with their trailing slash", async ({ page }) => {
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Site" });
+    expect(await nav.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual([
+      "/",
+      "/guides/",
+      "/about/",
+      "https://github.com/wrightm",
+      "https://www.linkedin.com/in/drmwright",
+    ]);
+  });
+
+  test("move between pages without loading the page again", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => ((window as unknown as { marker: string }).marker = "same page"));
+    await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Guides" }).click();
+    await page.waitForURL("**/guides/");
+    await expect(page.locator("h1")).toHaveText("Guides");
+    expect(await page.evaluate(() => (window as unknown as { marker?: string }).marker)).toBe("same page");
   });
 });

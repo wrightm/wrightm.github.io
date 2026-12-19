@@ -13,6 +13,13 @@ describe("the homepage", () => {
     expect(screen.getByRole("main").contains(heading)).toBe(true);
   });
 
+  it("sets the heading in the hero block", () => {
+    render(<Home />);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.parentElement?.className).toBe("hero");
+    expect(heading.parentElement?.parentElement).toBe(screen.getByRole("main"));
+  });
+
   it("sits in the text column", () => {
     render(<Home />);
     expect(screen.getByRole("main").className).toBe("wrap");

@@ -130,3 +130,16 @@ describe("the test gates", () => {
     expect(Object.keys(NOT_MUTATED).filter((file) => !files.includes(file) || isMutated(file))).toEqual([]);
   });
 });
+
+describe("the Stryker settings", () => {
+  // Static mutants (module-level constants) are slow to run, so Stryker can warn about them, or skip
+  // them with ignoreStatic. The gate is every mutant, so skipping stays off; only the warning is
+  // silenced, and only that one.
+  it("do not skip static mutants", () => {
+    expect((stryker as { ignoreStatic?: boolean }).ignoreStatic ?? false).toBe(false);
+  });
+
+  it("silence the slow-run warning and no other", () => {
+    expect((stryker as { warnings?: unknown }).warnings).toEqual({ slow: false });
+  });
+});
