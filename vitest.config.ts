@@ -12,6 +12,7 @@ export default defineConfig({
       // and its list does not explain. A new folder gets its glob here and in stryker.config.mjs.
       include: [
         "app/**/*.{ts,tsx}",
+        "components/**/*.{ts,tsx}",
         "lib/**/*.{ts,tsx}",
         "scripts/**/*.{ts,tsx}",
         "stryker.ignorers.mjs",

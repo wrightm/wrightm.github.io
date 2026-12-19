@@ -15,8 +15,9 @@ test("the page title is set in Newsreader", async ({ page }) => {
   await page.goto("/");
   const h1 = page.locator("h1");
   expect(await h1.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^Newsreader/);
-  expect(await page.evaluate(() => document.fonts.check("52px Newsreader"))).toBe(true);
   await page.evaluate(() => document.fonts.ready);
+  // The title is weight 500, and check() is only true for a face that has loaded, so ask for that one.
+  expect(await page.evaluate(() => document.fonts.check("500 52px Newsreader"))).toBe(true);
   const loaded = await page.evaluate(() => Array.from(document.fonts).filter((f) => f.status === "loaded").map((f) => f.family));
   expect(loaded).toContain("Newsreader");
 });

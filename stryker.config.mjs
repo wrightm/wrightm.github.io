@@ -13,6 +13,7 @@ export default {
   // first source file: a glob that matches nothing makes Stryker warn.
   mutate: [
     "app/**/*.{ts,tsx}",
+    "components/**/*.{ts,tsx}",
     "lib/**/*.{ts,tsx}",
     "scripts/**/*.{ts,tsx}",
     "!**/*.test.{ts,tsx}",

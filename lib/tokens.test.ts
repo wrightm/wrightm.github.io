@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { FONT, TERMS, TOKENS, contrast } from "./tokens";
+import { FONT, TERMS, TOKENS, contrast, linear } from "./tokens";
 
 const CSS = fs.readFileSync(path.resolve(import.meta.dirname, "..", "app", "global.css"), "utf8");
 
@@ -64,6 +64,12 @@ describe("contrast", () => {
     const c = 11 / 255;
     const l = ((c + 0.055) / 1.055) ** 2.4;
     expect(contrast("#0b0b0b", "#000000")).toBeCloseTo((l + 0.05) / 0.05, 6);
+  });
+
+  it("switches from the straight part of the curve to the curved part at 0.04045, inclusive", () => {
+    // Hex colours cannot land on the switch, so this asks for it directly.
+    expect(linear(0.04045)).toBe(0.04045 / 12.92);
+    expect(linear(0.04046)).toBeCloseTo(((0.04046 + 0.055) / 1.055) ** 2.4, 12);
   });
 
   it("reads capital letters in a colour", () => {
