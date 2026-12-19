@@ -1,0 +1,203 @@
+import fs from "node:fs";
+import path from "node:path";
+import AxeBuilder from "@axe-core/playwright";
+import { type Page, expect, test } from "@playwright/test";
+
+// One smoke test per page the build exported: every `index.html` under out/ is a page, so a new
+// page is covered the moment it is built.
+const OUT = path.resolve(import.meta.dirname, "..", "out");
+
+/**
+ * Every page the site should have. The pages found in out/ must be exactly these, so a page that
+ * goes missing fails as loudly as one nobody meant to build.
+ */
+const EXPECTED = ["/"];
+
+/** The accessibility rules each page must pass: WCAG 2.0 and 2.1, levels A and AA. */
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+
+function pagesIn(dir: string): string[] {
+  const found: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...pagesIn(full));
+    else if (entry.name === "index.html") found.push(full);
+  }
+  return found;
+}
+
+/** `out/a/b/index.html` is served at `/a/b/`. */
+function urlOf(file: string): string {
+  const folder = path.relative(OUT, path.dirname(file)).split(path.sep).join("/");
+  return folder === "" ? "/" : `/${folder}/`;
+}
+
+const PAGES = fs.existsSync(OUT) ? pagesIn(OUT).map(urlOf).sort() : [];
+
+/** The file in out/ a same-origin path names, as the server resolves it, or null. */
+function fileFor(pathname: string): string | null {
+  const file = path.join(OUT, decodeURIComponent(pathname));
+  if (fs.existsSync(file) && fs.statSync(file).isFile()) return file;
+  const index = path.join(file, "index.html");
+  return fs.existsSync(index) ? index : null;
+}
+
+/**
+ * Every `id` in a built HTML file, as the browser would decode it, against the number of steps
+ * when the element is a figure with `data-steps`, and null otherwise.
+ */
+const targetsByFile = new Map<string, Map<string, number | null>>();
+function targetsIn(file: string): Map<string, number | null> {
+  let targets = targetsByFile.get(file);
+  if (!targets) {
+    targets = new Map();
+    const html = fs.readFileSync(file, "utf8");
+    for (const [, tag, attributes] of html.matchAll(/<([a-zA-Z][\w-]*)(\s[^>]*)?>/g)) {
+      const id = attributes?.match(/\sid="([^"]*)"/);
+      if (!id) continue;
+      const steps = tag!.toLowerCase() === "figure" ? attributes!.match(/\sdata-steps="(\d+)"/) : null;
+      targets.set(decodeEntities(id[1]!), steps ? Number(steps[1]) : null);
+    }
+    targetsByFile.set(file, targets);
+  }
+  return targets;
+}
+
+/**
+ * Whether a fragment names something in the file: an element with that id, or `<id>-<n>`, step n
+ * of a figure with that id and at least n steps.
+ */
+function resolves(file: string, fragment: string): boolean {
+  const targets = targetsIn(file);
+  if (targets.has(fragment)) return true;
+  const step = fragment.match(/^(.+)-([1-9]\d*)$/);
+  const steps = step ? targets.get(step[1]!) : null;
+  return typeof steps === "number" && Number(step![2]) <= steps;
+}
+
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+/** The `src` of every animation still a built page carries for readers without JavaScript. */
+function stillsIn(file: string): string[] {
+  const html = fs.readFileSync(file, "utf8");
+  return Array.from(html.matchAll(/<noscript>(.*?)<\/noscript>/gs), (m) => m[1]!).flatMap((noscript) =>
+    Array.from(noscript.matchAll(/<img[^>]*\ssrc="([^"]*\/animations\/[^"]*)"/g), (m) => decodeEntities(m[1]!)),
+  );
+}
+
+/** Waits for every image to finish loading, including any the browser would have loaded lazily. */
+async function settleImages(page: Page) {
+  await page.evaluate(async () => {
+    const images = Array.from(document.images);
+    for (const img of images) img.loading = "eager";
+    await Promise.all(images.map((img) => img.decode().catch(() => undefined)));
+  });
+}
+
+/** Every violation of the WCAG rules on the page as it stands, by rule and the elements it names. */
+async function accessibilityViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  return violations.map((v) => ({ rule: v.id, help: v.help, targets: v.nodes.map((node) => node.target.join(" ")) }));
+}
+
+test("the build exported exactly the pages the site should have", () => {
+  expect(PAGES).toEqual([...EXPECTED].sort());
+});
+
+// This checks what a reader actually meets: a missing address answers 404 with the not-found page.
+test("an address with no page answers 404 with the not-found page", async ({ page }) => {
+  const response = await page.goto("/no-such-page/");
+  expect(response?.status()).toBe(404);
+  await expect(page).toHaveTitle("Page not found · Michael Wright");
+  await expect(page.locator("h1:visible")).toHaveText("Page not found");
+  await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
+  expect(await accessibilityViolations(page)).toEqual([]);
+});
+
+test.describe("every page", () => {
+  test.describe.configure({ mode: "parallel" });
+
+  for (const url of PAGES) {
+    test(url, async ({ page, baseURL }) => {
+      const origin = new URL(baseURL!).origin;
+      const problems: string[] = [];
+      page.on("console", (message) => {
+        if (message.type() === "error") problems.push(`console: ${message.text()}`);
+      });
+      page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
+      page.on("requestfailed", (request) => {
+        if (new URL(request.url()).origin === origin) {
+          problems.push(`request failed: ${request.url()} (${request.failure()?.errorText})`);
+        }
+      });
+      page.on("response", (response) => {
+        if (new URL(response.url()).origin === origin && response.status() >= 400) {
+          problems.push(`HTTP ${response.status()}: ${response.url()}`);
+        }
+      });
+
+      const response = await page.goto(url);
+      expect(response?.status()).toBe(200);
+      await page.waitForLoadState("networkidle");
+
+      expect((await page.title()).trim()).not.toBe("");
+      await expect(page.locator("h1:visible")).toHaveCount(1);
+
+      // Every same-origin link names a built file, and its fragment names something in that file.
+      const hrefs = await page.$$eval("a[href]", (links) => links.map((a) => (a as HTMLAnchorElement).href));
+      const broken: string[] = [];
+      for (const href of new Set(hrefs)) {
+        const target = new URL(href);
+        if (target.origin !== origin) continue;
+        const file = fileFor(target.pathname);
+        if (file === null) {
+          broken.push(`${href}: no file in out/`);
+          continue;
+        }
+        const id = decodeURIComponent(target.hash.slice(1));
+        if (id !== "" && !resolves(file, id)) broken.push(`${href}: no element with id "${id}"`);
+      }
+      expect(broken).toEqual([]);
+
+      // Every image has loaded and says what it shows.
+      await settleImages(page);
+      const images = await page.$$eval("img", (imgs) =>
+        imgs.map((img) => ({ src: img.currentSrc || img.src, alt: img.getAttribute("alt"), width: img.naturalWidth })),
+      );
+      for (const image of images) {
+        expect(image.width, `${image.src} did not load`).toBeGreaterThan(0);
+        expect(image.alt?.trim(), `${image.src} has no alt text`).toBeTruthy();
+      }
+
+      // Each animation's still is built, and the page shows a player for it, not only the still.
+      const stills = stillsIn(fileFor(url)!);
+      expect(stills.filter((src) => fileFor(new URL(src, origin).pathname) === null)).toEqual([]);
+      const players = await page.locator("figure[aria-label^='Animation:']").all();
+      expect(players, "one player for each animation still").toHaveLength(stills.length);
+
+      // Each player draws its scene, and Forward moves it on a step.
+      for (const player of players) {
+        await expect(player.locator("svg[role='img']")).toBeVisible();
+        const label = player.getByText(/^step \d+ of \d+$/);
+        await expect(label).toHaveText(/^step 1 of \d+$/);
+        const total = Number((await label.textContent())!.match(/of (\d+)$/)![1]);
+        expect(total).toBeGreaterThan(1);
+        await player.getByRole("button", { name: "Forward" }).click();
+        await expect(label).toHaveText(`step 2 of ${total}`);
+      }
+
+      expect(await accessibilityViolations(page)).toEqual([]);
+
+      await page.waitForLoadState("networkidle");
+      expect(problems).toEqual([]);
+    });
+  }
+});

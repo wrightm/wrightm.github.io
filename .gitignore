@@ -9,3 +9,4 @@ next-env.d.ts
 .superpowers/
 .DS_Store
 .idea
+tsconfig.tsbuildinfo
