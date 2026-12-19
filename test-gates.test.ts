@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import playwright from "./playwright.config";
+import { DEFAULTS } from "./scripts/serve";
 import stryker from "./stryker.config.mjs";
 import vitest from "./vitest.config";
 
@@ -141,5 +143,22 @@ describe("the Stryker settings", () => {
 
   it("silence the slow-run warning and no other", () => {
     expect((stryker as { warnings?: unknown }).warnings).toEqual({ slow: false });
+  });
+});
+
+describe("the Playwright settings", () => {
+  const webServer = playwright.webServer as { command: string; url: string; reuseExistingServer: boolean };
+  const local = `http://localhost:${DEFAULTS.port}/`;
+
+  // A server already on the port may be another site's (the learning repo's preview, say), and
+  // reusing it would test the wrong site. A busy port has to fail loudly instead.
+  it("start their own server and never reuse one already on the port", () => {
+    expect(webServer.command).toBe("pnpm serve");
+    expect(webServer.reuseExistingServer).toBe(false);
+  });
+
+  it("test the address that pnpm serve listens on by default", () => {
+    expect(webServer.url).toBe(local);
+    expect(playwright.use?.baseURL).toBe(local);
   });
 });

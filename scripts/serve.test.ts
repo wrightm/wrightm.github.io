@@ -100,7 +100,8 @@ describe("pnpm serve", () => {
     expect(lines).toEqual([`serving ${root} at http://localhost:${port}/`]);
   });
 
-  it("defaults to the site's out folder on port 4173 and the console", () => {
-    expect(DEFAULTS).toEqual({ root: path.resolve(import.meta.dirname, "..", "out"), port: 4173, log: console.log });
+  // 4183, not 4173: the learning repo's site previews on 4173, and the two can run side by side.
+  it("defaults to the site's out folder on port 4183 and the console", () => {
+    expect(DEFAULTS).toEqual({ root: path.resolve(import.meta.dirname, "..", "out"), port: 4183, log: console.log });
   });
 });
