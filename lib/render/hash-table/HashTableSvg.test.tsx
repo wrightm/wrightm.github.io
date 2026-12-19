@@ -42,7 +42,8 @@ describe("HashTableSvg", () => {
         positions={{ "k:x": { x: 7, y: 9, opacity: 0.5 } }}
       />,
     );
-    const node = Array.from(container.querySelectorAll("g")).find((g) => g.textContent === awkward && g.querySelector("rect[rx='2']"));
+    // The node, not the pipeline's key box: it holds the key being put, so it has the new fill.
+    const node = Array.from(container.querySelectorAll("g")).find((g) => g.textContent === awkward && g.querySelector(`rect[fill='${NOTEBOOK.newFill}']`));
     expect(node!.getAttribute("transform")).toBe("translate(7 9)");
     expect(node!.getAttribute("opacity")).toBe("0.5");
   });
@@ -74,7 +75,7 @@ describe("HashTableSvg", () => {
   });
 
   it("rounds every box's corners by 2, and only by 2", () => {
-    const grid: HashTableState = { ...state, capacity: 4, buckets: [[], [], [], []], focus: null };
+    const grid: HashTableState = { ...state, capacity: 4, buckets: [[], [], [], []], focus: null, pipeline: null };
     const chainsDrawing = render(
       <HashTableSvg scene={layoutHashTable(state, "chains")} palette={NOTEBOOK} animate={false} />,
     ).container;
