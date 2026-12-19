@@ -60,8 +60,8 @@ describe("the margin note's style", () => {
     });
   });
 
-  it("sits beside the text, 28px right of its column, from 1060px", () => {
-    expect(rule(".note", "@media (min-width: 1060px)")).toEqual({
+  it("sits beside the text, 28px right of its column, from 1100px", () => {
+    expect(rule(".note", "@media (min-width: 1100px)")).toEqual({
       position: "absolute",
       left: "calc(100% + 28px)",
       top: "4px",

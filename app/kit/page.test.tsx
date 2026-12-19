@@ -24,8 +24,7 @@ describe("the kit page", () => {
     render(<Kit />);
     const names = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent!);
     expect(names).toEqual(BUILT);
-    expect(names.map((n) => KIT_PARTS.indexOf(n))).toEqual([...names.map((n) => KIT_PARTS.indexOf(n))].sort((a, b) => a - b));
-    expect(names.every((n) => KIT_PARTS.includes(n))).toBe(true);
+    expect(names).toEqual(KIT_PARTS.filter((part) => names.includes(part)));
   });
 
   it("gives each part a section named by its heading", () => {

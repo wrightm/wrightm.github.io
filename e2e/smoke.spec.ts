@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 
 test("no request leaves the site", async ({ page, baseURL }) => {
   const origin = new URL(baseURL!).origin;
@@ -126,8 +126,8 @@ test.describe("the header's links", () => {
 });
 
 test.describe("the margin note", () => {
-  /** The left and right edges of the block that holds the text, and of the note beside it. */
-  async function edges(page: import("@playwright/test").Page) {
+  /** Loads the kit page, then reports the left and right edges of the block that holds the text and of the note beside it. */
+  async function loadKitEdges(page: Page) {
     await page.goto("/kit/");
     const column = (await page.locator(".with-note").boundingBox())!;
     const note = (await page.locator(".with-note .note").boundingBox())!;
@@ -137,25 +137,53 @@ test.describe("the margin note", () => {
     };
   }
 
+  const noSidewaysScroll = (page: Page) =>
+    page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  const SKIP_PHONE = "the test sets its own viewport width; the phone is tested at its own width below";
+
   test("at 1280px sits right of the text column", async ({ page }, info) => {
-    test.skip(info.project.name === "phone", "the test sets its own viewport width; the phone is tested at its own width below");
+    test.skip(info.project.name === "phone", SKIP_PHONE);
     await page.setViewportSize({ width: 1280, height: 900 });
-    const { column, note } = await edges(page);
+    const { column, note } = await loadKitEdges(page);
     expect(note.left).toBeGreaterThan(column.right);
     expect(note.right).toBeLessThanOrEqual(1280);
+    expect(await noSidewaysScroll(page)).toBe(true);
+  });
+
+  test("at 1100px, the first width it is beside the text, sits right of the column with 16px to spare", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === "phone", SKIP_PHONE);
+    await page.setViewportSize({ width: 1100, height: 900 });
+    const { column, note } = await loadKitEdges(page);
+    expect(await page.locator(".note").evaluate((el) => getComputedStyle(el).position)).toBe("absolute");
+    expect(note.left).toBeGreaterThan(column.right);
+    expect(note.right).toBeLessThanOrEqual(1100 - 16);
+    expect(await noSidewaysScroll(page)).toBe(true);
+  });
+
+  test("at 1099px sits inside the text column", async ({ page }, info) => {
+    test.skip(info.project.name === "phone", SKIP_PHONE);
+    await page.setViewportSize({ width: 1099, height: 900 });
+    const { column, note } = await loadKitEdges(page);
+    expect(await page.locator(".note").evaluate((el) => getComputedStyle(el).position)).toBe("static");
+    expect(note.left).toBeGreaterThanOrEqual(column.left);
+    expect(note.right).toBeLessThanOrEqual(column.right);
+    expect(await noSidewaysScroll(page)).toBe(true);
   });
 
   test("at 800px sits inside the text column", async ({ page }, info) => {
-    test.skip(info.project.name === "phone", "the test sets its own viewport width; the phone is tested at its own width below");
+    test.skip(info.project.name === "phone", SKIP_PHONE);
     await page.setViewportSize({ width: 800, height: 900 });
-    const { column, note } = await edges(page);
+    const { column, note } = await loadKitEdges(page);
     expect(note.left).toBeGreaterThanOrEqual(column.left);
     expect(note.right).toBeLessThanOrEqual(column.right);
+    expect(await noSidewaysScroll(page)).toBe(true);
   });
 
   test("on a phone sits inside the text column at the device's own width", async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "the desktop projects set their own widths in the tests above");
-    const { column, note } = await edges(page);
+    const { column, note } = await loadKitEdges(page);
     expect(note.left).toBeGreaterThanOrEqual(column.left);
     expect(note.right).toBeLessThanOrEqual(column.right);
   });
