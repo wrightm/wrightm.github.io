@@ -232,6 +232,39 @@ describe("layoutHashTable, item by item", () => {
   });
 });
 
+// Larger tables, where the table rather than the pipeline sets the width: bucket 16 starts a second
+// column of chains, and bucket 32 a second row of the grid.
+describe("layoutHashTable, past one column or one row", () => {
+  // 17 buckets, the first holding the longest chain: two one-character keys, so 44-wide nodes.
+  const buckets: Node[][] = Array.from({ length: 17 }, () => []);
+  buckets[0] = [node("a"), node("b")];
+  buckets[16] = [node("c")];
+  const tall = stateWith(buckets);
+
+  it("starts a second column of chains at bucket 16, a column and a gap to the right", () => {
+    const scene = layoutHashTable(tall, "chains");
+    // A column is a bucket and two links and nodes: 40 + 2 × (20 + 44) = 168, then a 32px gap.
+    expect(scene.items.find((i) => i.id === "b:16")).toMatchObject({ x: 200, y: 84 });
+    expect(scene.items.find((i) => i.id === "k:c")).toMatchObject({ x: 260, y: 84 });
+    // Two columns and the gap between: 368, wider than the 344 of the pipeline. Sixteen rows high.
+    expect(scene).toMatchObject({ width: 368, height: 652 });
+  });
+
+  it("starts a new grid row every 32 buckets", () => {
+    const items = layoutHashTable({ ...stateWith([]), capacity: 33, counts: [] }, "grid").items;
+    expect(items.find((i) => i.id === "b:31")).toMatchObject({ x: 496, y: 84 });
+    expect(items.find((i) => i.id === "b:32")).toMatchObject({ x: 0, y: 100 });
+  });
+
+  it("gives every scene of a trace the size of the largest", () => {
+    const scenes = layoutTrace([stateWith([[]]), tall], "chains");
+    expect(scenes.map((s) => [s.width, s.height])).toEqual([
+      [368, 652],
+      [368, 652],
+    ]);
+  });
+});
+
 describe("slimState", () => {
   it("keeps only each node's id and key for the chains", () => {
     const state = stateWith([[node("a")], []]);

@@ -3,7 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HashTableState } from "../../trace/types";
 import { HashTableSvg } from "./HashTableSvg";
-import { layoutHashTable } from "./layout";
+import { layoutHashTable, type Scene, type SceneItem } from "./layout";
 import { NOTEBOOK } from "./palette";
 
 afterEach(() => {
@@ -170,5 +170,164 @@ describe("HashTableSvg", () => {
       [NOTEBOOK.heat[0], NOTEBOOK.heat[1]],
     );
     expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+// Each kind of item drawn on its own, so every colour, width and position is checked. Each item has
+// its own x, which finds its group by the translate the drawing gives it.
+describe("HashTableSvg, item by item", () => {
+  const box = (x: number, more: Omit<SceneItem, "x" | "y">): SceneItem => ({ x, y: 0, ...more });
+  const scene: Scene = {
+    width: 1000,
+    height: 30,
+    items: [
+      box(0, { id: "b:0", kind: "bucket", w: 40, h: 28, text: "0", emphasis: "none" }),
+      box(50, { id: "b:1", kind: "bucket", w: 40, h: 28, text: "1", emphasis: "focus" }),
+      box(100, { id: "plain", kind: "node", w: 60, h: 28, text: "a", emphasis: "none" }),
+      box(200, { id: "compared", kind: "node", w: 60, h: 28, text: "b", emphasis: "focus" }),
+      box(300, { id: "new", kind: "node", w: 60, h: 28, text: "c", emphasis: "new" }),
+      box(400, { id: "p:key", kind: "pipeline", w: 60, h: 28, text: "d", emphasis: "none" }),
+      box(500, { id: "l:b:0", kind: "link", w: 20, h: 28 }),
+      box(600, { id: "s:size", kind: "label", w: 50, h: 16, text: "size 2" }),
+      box(700, { id: "legend:2", kind: "label", w: 40, h: 22, text: "2–3", count: 2, size: 16 }),
+    ],
+  };
+
+  // Corners are left out: the corners test above checks every rx and ry.
+  const ATTRIBUTES = [
+    "x",
+    "y",
+    "x1",
+    "y1",
+    "x2",
+    "y2",
+    "d",
+    "width",
+    "height",
+    "fill",
+    "stroke",
+    "stroke-width",
+    "stroke-dasharray",
+    "font-weight",
+    "font-size",
+    "text-anchor",
+    "dominant-baseline",
+    "style",
+  ];
+
+  /** What is drawn for the item at `x`: each element's tag, set attributes and text. */
+  function drawn(x: number) {
+    const { container } = render(<HashTableSvg scene={scene} palette={NOTEBOOK} animate={false} />);
+    const group = container.querySelector(`svg > g[transform='translate(${x} 0)']`)!;
+    return Array.from(group.children, (element) => ({
+      tag: element.tagName,
+      ...Object.fromEntries(
+        ATTRIBUTES.filter((name) => element.hasAttribute(name)).map((name) => [name, element.getAttribute(name)]),
+      ),
+      ...(element.tagName === "text" ? { text: element.textContent } : {}),
+    }));
+  }
+
+  const centred = { "text-anchor": "middle", "dominant-baseline": "central" };
+  // A key's spaces and line breaks are drawn as they are, not collapsed.
+  const keyText = { ...centred, style: "white-space: pre;" };
+
+  it("draws a bucket in the code fill with a muted edge and its number centred", () => {
+    expect(drawn(0)).toEqual([
+      { tag: "rect", width: "40", height: "28", fill: NOTEBOOK.bucketFill, stroke: NOTEBOOK.bucketStroke, "stroke-width": "1" },
+      { tag: "text", x: "20", y: "14", ...centred, fill: NOTEBOOK.muted, text: "0" },
+    ]);
+  });
+
+  it("outlines a focused bucket in the accent, thick and dashed", () => {
+    expect(drawn(50)[0]).toEqual({
+      tag: "rect",
+      width: "40",
+      height: "28",
+      fill: NOTEBOOK.bucketFill,
+      stroke: NOTEBOOK.focus,
+      "stroke-width": "2.5",
+      "stroke-dasharray": "5 3",
+    });
+  });
+
+  it("draws a node in the node fill with a dark edge and its key centred in normal weight", () => {
+    expect(drawn(100)).toEqual([
+      { tag: "rect", width: "60", height: "28", fill: NOTEBOOK.nodeFill, stroke: NOTEBOOK.nodeStroke, "stroke-width": "1" },
+      { tag: "text", x: "30", y: "14", ...keyText, fill: NOTEBOOK.text, "font-weight": "400", text: "a" },
+    ]);
+  });
+
+  it("outlines a node being compared in the accent, keeping the node fill", () => {
+    expect(drawn(200)[0]).toEqual({
+      tag: "rect",
+      width: "60",
+      height: "28",
+      fill: NOTEBOOK.nodeFill,
+      stroke: NOTEBOOK.focus,
+      "stroke-width": "2.5",
+      "stroke-dasharray": "5 3",
+    });
+  });
+
+  it("draws the node being put in green, with a thick solid edge and its key in bold", () => {
+    expect(drawn(300)).toEqual([
+      { tag: "rect", width: "60", height: "28", fill: NOTEBOOK.newFill, stroke: NOTEBOOK.newStroke, "stroke-width": "3" },
+      { tag: "text", x: "30", y: "14", ...keyText, fill: NOTEBOOK.text, "font-weight": "700", text: "c" },
+    ]);
+  });
+
+  it("draws a pipeline box in blue, with its text centred in normal weight", () => {
+    expect(drawn(400)).toEqual([
+      {
+        tag: "rect",
+        width: "60",
+        height: "28",
+        fill: NOTEBOOK.pipelineFill,
+        stroke: NOTEBOOK.pipelineStroke,
+        "stroke-width": "1",
+      },
+      { tag: "text", x: "30", y: "14", ...keyText, fill: NOTEBOOK.text, "font-weight": "400", text: "d" },
+    ]);
+  });
+
+  it("draws a link as a muted line to an arrowhead at its right end, halfway down", () => {
+    expect(drawn(500)).toEqual([
+      { tag: "line", x1: "2", y1: "14", x2: "14", y2: "14", stroke: NOTEBOOK.link, "stroke-width": "1.5" },
+      { tag: "path", d: "M 19 14 l -6 -4 v 8 z", fill: NOTEBOOK.link },
+    ]);
+  });
+
+  it("draws a label as muted text centred in its box, at 12px unless it says otherwise", () => {
+    expect(drawn(600)).toEqual([
+      { tag: "text", x: "25", y: "8", ...centred, fill: NOTEBOOK.muted, "font-size": "12", text: "size 2" },
+    ]);
+  });
+
+  it("draws a legend entry as a swatch of its band as tall as the text, then the text", () => {
+    expect(drawn(700)).toEqual([
+      {
+        tag: "rect",
+        y: "3",
+        width: "16",
+        height: "16",
+        fill: NOTEBOOK.heat[2],
+        stroke: NOTEBOOK.bucketStroke,
+        "stroke-width": "0.5",
+      },
+      { tag: "text", x: "22", y: "11", "dominant-baseline": "central", fill: NOTEBOOK.muted, "font-size": "16", text: "2–3" },
+    ]);
+  });
+
+  it("draws a band's grid cells as one path of squares in a row", () => {
+    const grid: HashTableState = { ...state, capacity: 3, buckets: [[], [], []], focus: null, pipeline: null };
+    const { container } = render(<HashTableSvg scene={layoutHashTable(grid, "grid")} palette={NOTEBOOK} animate={false} />);
+    const cells = container.querySelector("svg > path")!;
+    expect(cells.getAttribute("d")).toBe("M0 84h14v14h-14zM16 84h14v14h-14zM32 84h14v14h-14z");
+    expect([cells.getAttribute("fill"), cells.getAttribute("stroke"), cells.getAttribute("stroke-width")]).toEqual([
+      NOTEBOOK.heat[0],
+      NOTEBOOK.bucketStroke,
+      "0.5",
+    ]);
   });
 });
