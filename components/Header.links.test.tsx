@@ -7,8 +7,8 @@ import { Header } from "./Header";
 
 // Stands in for next/link and shows what the header gives it.
 vi.mock("next/link", () => ({
-  default: ({ href, children }: ComponentProps<"a">) => (
-    <a href={href} data-next-link="">
+  default: ({ href, className, children }: ComponentProps<"a">) => (
+    <a href={href} className={className} data-next-link="">
       {children}
     </a>
   ),
@@ -27,6 +27,18 @@ describe("the header's links", () => {
       ["Michael Wright", "/"],
       ["Guides", "/guides/"],
       ["About", "/about/"],
+    ]);
+  });
+
+  it("give the name, and only the name, the name class", () => {
+    render(<Header />);
+    const classes = screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("class")]);
+    expect(classes).toEqual([
+      ["Michael Wright", "name"],
+      ["Guides", null],
+      ["About", null],
+      ["GitHub", null],
+      ["LinkedIn", null],
     ]);
   });
 
