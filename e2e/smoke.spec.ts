@@ -309,12 +309,15 @@ test.describe("the figure frame", () => {
     });
   }
 
-  test("its buttons are reached by Tab and show a visible focus outline", async ({ page }) => {
+  test("its buttons are reached by Tab and show a visible focus outline", async ({ page, browserName }) => {
+    // Safari's Tab reaches only text fields unless the reader turns on "Press Tab to highlight each
+    // item"; Option-Tab reaches every control, so that is the key a Safari reader uses.
+    const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
     await page.goto("/kit/");
     await hydrated(page);
     await figureOn(page).focus();
     for (const name of ["Back", "Next"]) {
-      await page.keyboard.press("Tab");
+      await page.keyboard.press(tab);
       const button = figureOn(page).getByRole("button", { name });
       await expect(button).toBeFocused();
       const outline = await button.evaluate((el) => {
@@ -329,12 +332,31 @@ test.describe("the figure frame", () => {
     await page.goto("/kit/");
     const figure = await figureOn(page).evaluate((el) => {
       const s = getComputedStyle(el);
-      return { border: `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`, shadow: s.boxShadow, radius: s.borderTopLeftRadius };
+      const rule = Array.from(document.styleSheets)
+        .flatMap((sheet) => Array.from(sheet.cssRules))
+        .find((r): r is CSSStyleRule => r instanceof CSSStyleRule && r.selectorText === ".figure")!;
+      const sides = ["Top", "Right", "Bottom", "Left"] as const;
+      return {
+        declared: rule.style.getPropertyValue("border"),
+        widths: sides.map((side) => s.getPropertyValue(`border-${side.toLowerCase()}-width`)),
+        style: s.borderTopStyle,
+        colour: s.borderTopColor,
+        shadow: s.boxShadow,
+        radius: s.borderTopLeftRadius,
+        scale: window.devicePixelRatio,
+      };
     });
+    // A browser draws a border in whole device pixels and reports what it draws: 1.5px is 1px on a
+    // desktop screen at scale 1, 1.5px at scale 2, and 1.333333px (four device pixels) at scale 3.
+    const drawn = `${Number((Math.floor(1.5 * figure.scale) / figure.scale).toFixed(6))}px`;
     expect(figure).toEqual({
-      border: "1.5px solid rgb(20, 32, 31)",
+      declared: "1.5px solid var(--text)",
+      widths: [drawn, drawn, drawn, drawn],
+      style: "solid",
+      colour: "rgb(20, 32, 31)",
       shadow: "rgb(213, 222, 221) 5px 5px 0px 0px",
       radius: "2px",
+      scale: figure.scale,
     });
     const stage = await figureOn(page).locator(".stage").evaluate((el) => {
       const s = getComputedStyle(el);
