@@ -37,6 +37,8 @@ const TEXT_PAIRS: [string, string][] = [
   [TOKENS.text, TOKENS.code],
   [TOKENS.mutedOnCode, TOKENS.code],
   ["#ffffff", TOKENS.accent],
+  // The figure's Next button: card-coloured text on the accent.
+  [TOKENS.card, TOKENS.accent],
   ...TERMS.map(({ text, tint }): [string, string] => [text, tint]),
 ];
 
@@ -149,6 +151,11 @@ describe("global.css carries every token", () => {
 
   it.each(VARIABLES)("--%s is %s", (name, value) => {
     expect(variable(name)).toBe(value);
+  });
+
+  it("names colours only in :root, so every part takes them from the palette", () => {
+    const outside = CSS.replace(/:root\s*\{[^}]*\}/, "");
+    expect(outside.match(/#[0-9a-f]{3,8}\b/gi)).toBeNull();
   });
 
   it("sets the page column to 720px and the wide column to 900px", () => {

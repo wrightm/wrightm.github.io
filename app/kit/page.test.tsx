@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { KIT_PARTS, kitId } from "../../lib/kit";
 import Kit, { metadata } from "./page";
 
 afterEach(cleanup);
 
-const BUILT = ["Header", "Kicker", "Coloured term", "Margin note", "Code block", "Source excerpt"];
+const BUILT = [
+  "Header",
+  "Kicker",
+  "Figure frame",
+  "Step caption",
+  "Coloured term",
+  "Margin note",
+  "Code block",
+  "Source excerpt",
+];
 
 function section(name: string): HTMLElement {
   return screen.getByRole("region", { name });
@@ -40,6 +49,40 @@ describe("the kit page", () => {
     render(<Kit />);
     expect(screen.queryByRole("navigation")).toBeNull();
     expect(section("Header").textContent).toMatch(/top of this page/);
+  });
+
+  it("shows a three-step figure frame, named frame, whose stage shows the step's caption as text", () => {
+    render(<Kit />);
+    const part = section("Figure frame");
+    const figure = within(part).getByRole("figure");
+    expect(figure.id).toBe("frame");
+    expect(figure.getAttribute("data-figure")).toBe("");
+    expect(figure.getAttribute("data-steps")).toBe("3");
+    expect(figure.getAttribute("aria-label")).toBe("Figure: The figure frame");
+    const stage = figure.querySelector(".stage")!;
+    const live = figure.querySelector("[aria-live]")!;
+    const seen: string[] = [];
+    for (let step = 1; step <= 3; step++) {
+      expect(live.querySelector("b")!.textContent).toBe(`Step ${step} of 3`);
+      expect(stage.textContent).toBe(live.textContent!.replace(/^Step \d of 3/, ""));
+      expect(stage.querySelector("p")!.textContent).toBe(stage.textContent);
+      seen.push(stage.textContent!);
+      fireEvent.click(within(figure).getByRole("button", { name: "Next" }));
+    }
+    expect(seen).toEqual([
+      "The stage holds the drawing for one step. Here it shows the step's caption as text.",
+      "Next and Back move one step, and so do the arrow keys while the figure has focus.",
+      "This is the last step, so Next is switched off. Back still works.",
+    ]);
+  });
+
+  it("points the step caption at the figure above rather than drawing a second one", () => {
+    render(<Kit />);
+    const part = section("Step caption");
+    expect(part.querySelector("figure")).toBeNull();
+    expect(part.querySelector("p")!.textContent).toBe(
+      "The step caption is the band under the stage in the figure above: the step's number, then what happened at that step. A screen reader announces it whenever the step changes.",
+    );
   });
 
   it("shows a kicker", () => {

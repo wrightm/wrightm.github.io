@@ -243,3 +243,154 @@ test.describe("the kit page", () => {
     expect(empty).toBe("2px");
   });
 });
+
+test.describe("the figure frame", () => {
+  // The kit's three-step frame. Its stage shows the step's caption as text.
+  const NAME = "frame";
+  const figureOn = (page: Page) => page.locator(`figure#${NAME}[data-figure]`);
+  const stepLabel = (page: Page) => figureOn(page).locator("[aria-live] b");
+
+  /** Collects console errors and page errors from the moment it is called. */
+  function errorsOn(page: Page): string[] {
+    const errors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(`console: ${message.text()}`);
+    });
+    page.on("pageerror", (error) => errors.push(`page error: ${error.message}`));
+    return errors;
+  }
+
+  /** Waits until React has hydrated the figure, so a press reaches its handlers. */
+  async function hydrated(page: Page) {
+    const next = figureOn(page).getByRole("button", { name: "Next" });
+    await expect
+      .poll(() => next.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$"))))
+      .toBe(true);
+  }
+
+  test("Next changes the caption, and the address follows without adding to history", async ({ page }) => {
+    await page.goto("/kit/");
+    await hydrated(page);
+    const caption = figureOn(page).locator("[aria-live]");
+    await expect(caption).toHaveText(/^Step 1 of 3The stage holds the drawing/);
+    const length = await page.evaluate(() => history.length);
+    await figureOn(page).getByRole("button", { name: "Next" }).click();
+    await expect(caption).toHaveText(/^Step 2 of 3Next and Back move one step/);
+    expect(new URL(page.url()).hash).toBe(`#${NAME}-2`);
+    expect(await page.evaluate(() => history.length)).toBe(length);
+  });
+
+  test("the arrow keys step the figure while it has focus", async ({ page }) => {
+    await page.goto("/kit/");
+    await hydrated(page);
+    await figureOn(page).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(stepLabel(page)).toHaveText("Step 2 of 3");
+    await page.keyboard.press("ArrowLeft");
+    await expect(stepLabel(page)).toHaveText("Step 1 of 3");
+  });
+
+  test("an address opens the figure at the step it names", async ({ page }) => {
+    const errors = errorsOn(page);
+    await page.goto(`/kit/#${NAME}-2`);
+    await expect(stepLabel(page)).toHaveText("Step 2 of 3");
+    await page.waitForLoadState("networkidle");
+    expect(errors).toEqual([]);
+  });
+
+  for (const wrong of [`${NAME}-99`, `${NAME}-0`, `${NAME}-x`, "other-2"]) {
+    test(`a wrong address, #${wrong}, opens the figure at step 1 with no error`, async ({ page }) => {
+      const errors = errorsOn(page);
+      await page.goto(`/kit/#${wrong}`);
+      await hydrated(page);
+      await expect(stepLabel(page)).toHaveText("Step 1 of 3");
+      await page.waitForLoadState("networkidle");
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("its buttons are reached by Tab and show a visible focus outline", async ({ page }) => {
+    await page.goto("/kit/");
+    await hydrated(page);
+    await figureOn(page).focus();
+    for (const name of ["Back", "Next"]) {
+      await page.keyboard.press("Tab");
+      const button = figureOn(page).getByRole("button", { name });
+      await expect(button).toBeFocused();
+      const outline = await button.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { style: s.outlineStyle, width: s.outlineWidth, colour: s.outlineColor };
+      });
+      expect(outline).toEqual({ style: "solid", width: "2px", colour: "rgb(200, 64, 30)" });
+    }
+  });
+
+  test("is drawn in the notebook's frame: a hard border and shadow, 2px corners, a grid stage", async ({ page }) => {
+    await page.goto("/kit/");
+    const figure = await figureOn(page).evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { border: `${s.borderTopWidth} ${s.borderTopStyle} ${s.borderTopColor}`, shadow: s.boxShadow, radius: s.borderTopLeftRadius };
+    });
+    expect(figure).toEqual({
+      border: "1.5px solid rgb(20, 32, 31)",
+      shadow: "rgb(213, 222, 221) 5px 5px 0px 0px",
+      radius: "2px",
+    });
+    const stage = await figureOn(page).locator(".stage").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { image: s.backgroundImage, size: s.backgroundSize, repeat: s.backgroundRepeat };
+    });
+    expect(stage.image).toMatch(/^linear-gradient\(.*\), linear-gradient\(90deg, .*\)$/);
+    expect(stage.size).toBe("22px 22px");
+    expect(stage.repeat).toBe("repeat");
+  });
+
+  test("Next is the accent button, an on dot is the accent and 8px across, and the caption is Newsreader at 17.5px", async ({
+    page,
+  }) => {
+    await page.goto("/kit/");
+    const next = await figureOn(page)
+      .getByRole("button", { name: "Next" })
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(next).toBe("rgb(200, 64, 30)");
+    const dot = await figureOn(page)
+      .locator(".dots .on")
+      .first()
+      .evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { colour: s.backgroundColor, width: s.width, height: s.height };
+      });
+    expect(dot).toEqual({ colour: "rgb(200, 64, 30)", width: "8px", height: "8px" });
+    const caption = await figureOn(page)
+      .locator("[aria-live]")
+      .evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { family: s.fontFamily, size: s.fontSize };
+      });
+    expect(caption.family).toMatch(/^Newsreader/);
+    expect(caption.size).toBe("17.5px");
+  });
+
+  test("is 900px wide at 1280px", async ({ page }, info) => {
+    test.skip(info.project.name === "phone", "the test sets a desktop width; the phone is tested at its own width below");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/kit/");
+    const box = (await figureOn(page).boundingBox())!;
+    expect(box.width).toBe(900);
+    // Centred on the page, whatever width a scroll bar takes.
+    const pageWidth = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(box.x).toBeCloseTo((pageWidth - 900) / 2, 0);
+  });
+
+  test("on a phone fits the screen and does not make the page scroll sideways", async ({ page }, info) => {
+    test.skip(info.project.name !== "phone", "the desktop projects are tested at 1280px above");
+    await page.goto("/kit/");
+    const box = (await figureOn(page).boundingBox())!;
+    const width = await page.evaluate(() => window.innerWidth);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    ).toBe(true);
+  });
+});

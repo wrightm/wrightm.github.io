@@ -121,6 +121,25 @@ test("the build exported exactly the pages the site should have", () => {
   expect(PAGES).toEqual([...EXPECTED].sort());
 });
 
+// The figure checks in the sweep below pass on a page with no figure, so make sure one has some.
+test("at least one built page carries a figure", () => {
+  const withFigures = PAGES.filter((url) =>
+    Array.from(targetsIn(fileFor(url)!).values()).some((steps) => typeof steps === "number"),
+  );
+  expect(withFigures).toContain("/kit/");
+});
+
+// A link to a step of a figure is checked by `resolves`, so check `resolves` against a real one:
+// the kit's three-step figure, named "frame".
+test("a step address resolves only to a step the figure has", () => {
+  const kit = fileFor("/kit/")!;
+  expect(targetsIn(kit).get("frame")).toBe(3);
+  for (const fragment of ["frame", "frame-1", "frame-2", "frame-3"]) expect(resolves(kit, fragment), fragment).toBe(true);
+  for (const fragment of ["frame-4", "frame-99", "frame-0", "frame-x", "frame-02", "other-2", "kit-figure-frame-1"]) {
+    expect(resolves(kit, fragment), fragment).toBe(false);
+  }
+});
+
 // This checks what a reader actually meets: a missing address answers 404 with the not-found page.
 test("an address with no page answers 404 with the not-found page", async ({ page }) => {
   const response = await page.goto("/no-such-page/");
@@ -186,21 +205,21 @@ test.describe("every page", () => {
         expect(image.alt?.trim(), `${image.src} has no alt text`).toBeTruthy();
       }
 
-      // Each animation's still is built, and the page shows a player for it, not only the still.
+      // Each animation's still is built, and the page shows a figure for every still, not only the still.
       const stills = stillsIn(fileFor(url)!);
       expect(stills.filter((src) => fileFor(new URL(src, origin).pathname) === null)).toEqual([]);
-      const players = await page.locator("figure[aria-label^='Animation:']").all();
-      expect(players, "one player for each animation still").toHaveLength(stills.length);
+      const figures = await page.locator("figure[data-figure]").all();
+      expect(figures.length, "a figure for each animation still").toBeGreaterThanOrEqual(stills.length);
 
-      // Each player draws its scene, and Forward moves it on a step.
-      for (const player of players) {
-        await expect(player.locator("svg[role='img']")).toBeVisible();
-        const label = player.getByText(/^step \d+ of \d+$/);
-        await expect(label).toHaveText(/^step 1 of \d+$/);
-        const total = Number((await label.textContent())!.match(/of (\d+)$/)![1]);
-        expect(total).toBeGreaterThan(1);
-        await player.getByRole("button", { name: "Forward" }).click();
-        await expect(label).toHaveText(`step 2 of ${total}`);
+      // Each figure opens at step 1 of the steps it declares, and Next moves it on a step.
+      for (const figure of figures) {
+        const total = Number(await figure.getAttribute("data-steps"));
+        const label = figure.locator("[aria-live] b");
+        await expect(label).toHaveText(`Step 1 of ${total}`);
+        await expect(figure.locator(".dots > *")).toHaveCount(total);
+        if (total < 2) continue;
+        await figure.getByRole("button", { name: "Next" }).click();
+        await expect(label).toHaveText(`Step 2 of ${total}`);
       }
 
       expect(await accessibilityViolations(page)).toEqual([]);
