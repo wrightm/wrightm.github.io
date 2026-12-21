@@ -110,6 +110,20 @@ describe("globToRegExp", () => {
   });
 });
 
+describe("isStrykerSetup", () => {
+  it.each([
+    ["stryker-setup-0.js", true],
+    ["stryker-setup-12.js", true],
+    ["stryker-setup.js", false],
+    ["stryker-setup-0.ts", false],
+    ["stryker-setup-x.js", false],
+    ["lib/stryker-setup-0.js", false],
+    ["xstryker-setup-0.js", false],
+  ])("%s is a file Stryker's Vitest runner writes: %s", (file, written) => {
+    expect(isStrykerSetup(file)).toBe(written);
+  });
+});
+
 describe("the test gates", () => {
   const files = sourceFiles();
 
