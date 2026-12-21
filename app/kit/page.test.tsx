@@ -6,7 +6,7 @@ import Kit, { metadata } from "./page";
 
 afterEach(cleanup);
 
-const BUILT = ["Header", "Kicker", "Coloured term", "Margin note", "Code block"];
+const BUILT = ["Header", "Kicker", "Coloured term", "Margin note", "Code block", "Source excerpt"];
 
 function section(name: string): HTMLElement {
   return screen.getByRole("region", { name });
@@ -71,5 +71,13 @@ describe("the kit page", () => {
     expect(within(code).getByRole("table")).toBeTruthy();
     expect(within(code).getAllByRole("columnheader").length).toBeGreaterThan(1);
     expect(within(code).getAllByRole("row").length).toBeGreaterThan(1);
+  });
+
+  it("shows a source excerpt with one current line, and the placeholder for a step with none", () => {
+    render(<Kit />);
+    const part = section("Source excerpt");
+    expect(part.querySelectorAll("pre.excerpt-code [data-current]")).toHaveLength(1);
+    expect(part.querySelectorAll("pre.excerpt-code code > span")).toHaveLength(7);
+    expect(part.querySelector(".excerpt-empty")).not.toBeNull();
   });
 });

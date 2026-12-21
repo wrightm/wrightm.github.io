@@ -207,4 +207,39 @@ test.describe("the kit page", () => {
       ["rgb(22, 105, 109)", "rgb(217, 238, 238)"],
     ]);
   });
+
+  test("sets the source excerpt on the code background, with 2px corners, a 2px accent rule on the current line and muted numbers", async ({
+    page,
+  }) => {
+    await page.goto("/kit/");
+    const part = page.getByRole("region", { name: "Source excerpt" });
+    const block = await part.locator("pre.excerpt-code").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { background: s.backgroundColor, radius: s.borderTopLeftRadius };
+    });
+    expect(block).toEqual({ background: "rgb(237, 242, 241)", radius: "2px" });
+
+    const current = await part.locator("[data-current]").evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { width: s.borderLeftWidth, style: s.borderLeftStyle, colour: s.borderLeftColor };
+    });
+    expect(current).toEqual({ width: "2px", style: "solid", colour: "rgb(200, 64, 30)" });
+    const others = await part.locator("pre.excerpt-code code > span:not([data-current])").evaluateAll((rows) =>
+      rows.map((el) => {
+        const s = getComputedStyle(el);
+        return { width: s.borderLeftWidth, style: s.borderLeftStyle, colour: s.borderLeftColor };
+      }),
+    );
+    expect(others).toHaveLength(6);
+    for (const other of others) {
+      expect(other).toEqual({ width: "2px", style: "solid", colour: "rgba(0, 0, 0, 0)" });
+    }
+
+    const numbers = await part.locator(".excerpt-number").evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
+    expect(numbers).toHaveLength(7);
+    for (const colour of numbers) expect(colour).toBe("rgb(98, 112, 111)");
+
+    const empty = await part.locator(".excerpt-empty").evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+    expect(empty).toBe("2px");
+  });
 });
