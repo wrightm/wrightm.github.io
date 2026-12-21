@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useReducer, useState, useSyncExternalStore } from "react";
 import { parseStepAddress, stepAddress } from "../lib/player/address";
-import { type PlayerAction, type PlayerState, playerReducer } from "../lib/player/reducer";
+import { INITIAL, type PlayerAction, type PlayerState, playerReducer } from "../lib/player/reducer";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -43,8 +43,6 @@ function useReducedMotion(): boolean {
 /** Keys typed into these belong to them: an arrow moves the caret, not the figure. */
 const FIELDS = ["INPUT", "SELECT", "TEXTAREA"];
 
-const START: PlayerState = { index: 0, playing: false, speed: 1 };
-
 /**
  * The stepped frame every figure sits in. Nothing moves until the reader presses Back, Next or an
  * arrow key. Back and Next use aria-disabled at the ends rather than disabled, so a keyboard user
@@ -52,7 +50,7 @@ const START: PlayerState = { index: 0, playing: false, speed: 1 };
  */
 export function FigureFrame<S extends FrameStep>({ name, title, steps, renderStep, code, link }: FrameProps<S>): ReactElement {
   const stepCount = steps.length;
-  const [state, dispatch] = useReducer((s: PlayerState, a: PlayerAction) => playerReducer(s, a, stepCount), START);
+  const [state, dispatch] = useReducer((s: PlayerState, a: PlayerAction) => playerReducer(s, a, stepCount), INITIAL);
   const [showCode, setShowCode] = useState(false);
   const reducedMotion = useReducedMotion();
 

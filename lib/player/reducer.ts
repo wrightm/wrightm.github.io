@@ -7,6 +7,9 @@ export type PlayerAction =
   | { type: "seek"; index: number }
   | { type: "speed"; speed: Speed };
 
+/** Where every player starts: the first step, paused, at normal speed. */
+export const INITIAL: PlayerState = { index: 0, playing: false, speed: 1 };
+
 /** Moves to `index`, clamped to the trace. Reaching the last step stops playback. */
 function moveTo(state: PlayerState, index: number, stepCount: number): PlayerState {
   const last = stepCount - 1;
