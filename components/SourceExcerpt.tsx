@@ -26,7 +26,7 @@ export function SourceExcerpt({ excerpt }: { excerpt: Excerpt | null }) {
       <p className="excerpt-file">
         <code>{excerpt.file}</code>, line {excerpt.line}
       </p>
-      <pre className="excerpt-code" style={height}>
+      <pre className="excerpt-code" style={height} tabIndex={0}>
         <code>
           {excerpt.lines.map((text, i) => {
             const number = excerpt.start + i;
