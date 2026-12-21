@@ -5,6 +5,7 @@ import { MarginNote } from "../../components/MarginNote";
 import { SourceExcerpt } from "../../components/SourceExcerpt";
 import { Term } from "../../components/Term";
 import { kitId } from "../../lib/kit";
+import { KitFrame } from "./KitFrame";
 
 export const metadata: Metadata = { title: "Kit" };
 
@@ -27,6 +28,15 @@ export default function Kit() {
       </Part>
       <Part name="Kicker">
         <Kicker>Latest · Part 3</Kicker>
+      </Part>
+      <Part name="Figure frame">
+        <KitFrame />
+      </Part>
+      <Part name="Step caption">
+        <p>
+          The step caption is the band under the stage in the figure above: the step&apos;s number, then what happened
+          at that step. A screen reader announces it whenever the step changes.
+        </p>
       </Part>
       <Part name="Coloured term">
         <p>
