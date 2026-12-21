@@ -45,6 +45,15 @@ const CONFIG_FILES = new Set([
   "vitest.config.ts",
 ]);
 
+/**
+ * The setup file Stryker's Vitest runner writes at the root of its sandbox, one per worker
+ * (`localSetupFile` in @stryker-mutator/vitest-runner's vitest-test-runner.js). It is Stryker's,
+ * not the site's, and the workers write it while the walk below may be running.
+ */
+function isStrykerSetup(relative: string): boolean {
+  return /^stryker-setup-\d+\.js$/.test(relative);
+}
+
 /** Source files coverage leaves out on purpose, each with its reason. */
 const NOT_COVERED: Record<string, string> = {};
 
@@ -62,7 +71,12 @@ function sourceFiles(dir = SITE): string[] {
     const relative = path.relative(SITE, full).split(path.sep).join("/");
     if (entry.isDirectory()) {
       if (!SKIPPED_FOLDERS.has(entry.name)) found.push(...sourceFiles(full));
-    } else if (SOURCE.test(entry.name) && !/\.test\.[^.]+$/.test(entry.name) && !CONFIG_FILES.has(relative)) {
+    } else if (
+      SOURCE.test(entry.name) &&
+      !/\.test\.[^.]+$/.test(entry.name) &&
+      !CONFIG_FILES.has(relative) &&
+      !isStrykerSetup(relative)
+    ) {
       found.push(relative);
     }
   }
