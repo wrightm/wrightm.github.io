@@ -104,7 +104,7 @@ describe("the kit page", () => {
       "        if (oldCap > 0) {",
       "            newCap = oldCap << 1;",
     ]);
-    expect(rows[3].hasAttribute("data-current")).toBe(true);
+    expect(rows[3]!.hasAttribute("data-current")).toBe(true);
     expect(part.querySelector("p:not(.excerpt-file)")?.textContent).toBe(
       "With no line for a step, the excerpt keeps its height and says so.",
     );
