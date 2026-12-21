@@ -339,11 +339,13 @@ describe("FigureFrame", () => {
       expect(window.location.hash).toBe("");
     });
 
-    it("keeps the history entry's state when it writes the address", () => {
+    it("keeps the history entry's state when it writes the address, and passes the empty unused title", () => {
       window.history.replaceState({ kept: "by the router" }, "", "/");
+      const replace = vi.spyOn(window.history, "replaceState");
       render(<Frame />);
       fireEvent.click(button("Next"));
       expect(window.history.state).toEqual({ kept: "by the router" });
+      expect(replace.mock.calls).toEqual([[{ kept: "by the router" }, "", "#fig-2"]]);
     });
 
     it("follows the address to one of its steps, and ignores one that names no step of it", () => {

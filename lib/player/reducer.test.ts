@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { type PlayerAction, type PlayerState, playerReducer } from "./reducer";
+import { INITIAL, type PlayerAction, type PlayerState, playerReducer } from "./reducer";
 
 const at = (index: number, playing = false): PlayerState => ({ index, playing, speed: 1 });
 
 describe("playerReducer", () => {
+  it("starts at the first step, paused, at normal speed", () => {
+    expect(INITIAL).toEqual({ index: 0, playing: false, speed: 1 });
+  });
+
   it("next at the last index and prev at 0 leave the index unchanged", () => {
     expect(playerReducer(at(2), { type: "next" }, 3).index).toBe(2);
     expect(playerReducer(at(0), { type: "prev" }, 3).index).toBe(0);
