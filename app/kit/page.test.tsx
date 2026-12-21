@@ -80,4 +80,33 @@ describe("the kit page", () => {
     expect(part.querySelectorAll("pre.excerpt-code code > span")).toHaveLength(7);
     expect(part.querySelector(".excerpt-empty")).not.toBeNull();
   });
+
+  it("shows the excerpt's file, its line and its seven lines of Java in order", () => {
+    render(<Kit />);
+    const part = section("Source excerpt");
+    expect(part.querySelector(".excerpt-file")?.textContent).toBe("HashMap.java, line 628");
+    const rows = Array.from(part.querySelectorAll("pre.excerpt-code code > span"));
+    expect(rows.map((row) => row.querySelector(".excerpt-number")?.textContent)).toEqual([
+      "625",
+      "626",
+      "627",
+      "628",
+      "629",
+      "630",
+      "631",
+    ]);
+    expect(rows.map((row) => row.lastChild?.textContent)).toEqual([
+      "    final Node<K,V>[] resize() {",
+      "        Node<K,V>[] oldTab = table;",
+      "        int oldCap = (oldTab == null) ? 0 : oldTab.length;",
+      "        int oldThr = threshold;",
+      "        int newCap, newThr = 0;",
+      "        if (oldCap > 0) {",
+      "            newCap = oldCap << 1;",
+    ]);
+    expect(rows[3].hasAttribute("data-current")).toBe(true);
+    expect(part.querySelector("p:not(.excerpt-file)")?.textContent).toBe(
+      "With no line for a step, the excerpt keeps its height and says so.",
+    );
+  });
 });
