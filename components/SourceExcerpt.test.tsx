@@ -44,6 +44,12 @@ describe("SourceExcerpt", () => {
     expect(container.querySelectorAll(".excerpt-number")).toHaveLength(3);
   });
 
+  // A long line scrolls sideways on a phone, and a scrolling region must be reachable from the keyboard.
+  it("can be focused from the keyboard so a long line can be scrolled", () => {
+    const { container } = render(<SourceExcerpt excerpt={{ file: "M.java", line: 1, start: 1, lines: ["a"] }} />);
+    expect(container.querySelector("pre")!.getAttribute("tabindex")).toBe("0");
+  });
+
   it("shows a placeholder when the step names no line", () => {
     const { container } = render(<SourceExcerpt excerpt={null} />);
     expect(container.textContent).toContain("No line of code for this step.");
