@@ -235,3 +235,46 @@ th {
     margin-right: 22px;
   }
 }
+
+/* The source excerpt: lines of Java beside a figure, on the code background. */
+.excerpt {
+  font-size: 12.5px;
+}
+
+.excerpt-file {
+  font-family: var(--sans);
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+
+.excerpt-code {
+  margin: 0;
+  padding: 8px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.excerpt-line {
+  display: block;
+  border-left: 2px solid transparent;
+  padding-right: 12px;
+}
+
+.excerpt-line[data-current] {
+  border-left-color: var(--accent);
+  font-weight: 700;
+}
+
+.excerpt-number {
+  display: inline-block;
+  width: 40px;
+  padding-right: 12px;
+  text-align: right;
+  color: var(--muted-on-code);
+  user-select: none;
+}
+
+.excerpt-empty {
+  border: 1px dashed var(--rule);
+  border-radius: 2px;
+}

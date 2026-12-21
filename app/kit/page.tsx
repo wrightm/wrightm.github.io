@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Kicker } from "../../components/Kicker";
 import { MarginNote } from "../../components/MarginNote";
+import { SourceExcerpt } from "../../components/SourceExcerpt";
 import { Term } from "../../components/Term";
 import { kitId } from "../../lib/kit";
 
@@ -63,6 +64,26 @@ export default function Kit() {
             </tr>
           </tbody>
         </table>
+      </Part>
+      <Part name="Source excerpt">
+        <SourceExcerpt
+          excerpt={{
+            file: "HashMap.java",
+            line: 628,
+            start: 625,
+            lines: [
+              "    final Node<K,V>[] resize() {",
+              "        Node<K,V>[] oldTab = table;",
+              "        int oldCap = (oldTab == null) ? 0 : oldTab.length;",
+              "        int oldThr = threshold;",
+              "        int newCap, newThr = 0;",
+              "        if (oldCap > 0) {",
+              "            newCap = oldCap << 1;",
+            ],
+          }}
+        />
+        <p>With no line for a step, the excerpt keeps its height and says so.</p>
+        <SourceExcerpt excerpt={null} />
       </Part>
     </main>
   );
