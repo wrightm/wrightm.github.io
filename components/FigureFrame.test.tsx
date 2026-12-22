@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { stepAddress } from "../lib/player/address";
 import { type FrameStep, FigureFrame } from "./FigureFrame";
 
@@ -18,7 +18,15 @@ function Frame(props: Partial<Parameters<typeof FigureFrame<FrameStep>>[0]>) {
   return <FigureFrame name="fig" title="Building a table" steps={stepsOf(3)} renderStep={renderStep} {...props} />;
 }
 
+// jsdom has no scrollIntoView, so each test gets a fresh stand-in that records which figure it was called on.
+let scrolls: Mock<(options?: ScrollIntoViewOptions) => void>;
+beforeEach(() => {
+  scrolls = vi.fn();
+  HTMLElement.prototype.scrollIntoView = scrolls;
+});
+
 afterEach(() => {
+  delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -394,6 +402,54 @@ describe("FigureFrame", () => {
       expect(stepLabel()).toBe("Step 1 of 3");
       rerender(<Frame steps={stepsOf(5)} />);
       expect(stepLabel()).toBe("Step 4 of 5");
+    });
+
+    describe("brings the figure into view", () => {
+      it("once on load, at once and with its top at the top, when the address names one of its steps", () => {
+        loadAt("#fig-2");
+        render(<Frame />);
+        expect(scrolls.mock.calls).toEqual([[{ block: "start", behavior: "instant" }]]);
+        expect(scrolls.mock.contexts).toEqual([screen.getByRole("figure")]);
+      });
+
+      it("when a followed link names one of its steps", () => {
+        render(<Frame />);
+        expect(scrolls).not.toHaveBeenCalled();
+        followLink("#fig-3");
+        expect(scrolls.mock.calls).toEqual([[{ block: "start", behavior: "instant" }]]);
+        expect(scrolls.mock.contexts).toEqual([screen.getByRole("figure")]);
+      });
+
+      it.each(["#fig-99", "#fig-0", "#fig-x", "#other-2", ""])("never for %j, on load or from a link", (hash) => {
+        loadAt(hash);
+        render(<Frame />);
+        followLink(hash);
+        expect(scrolls).not.toHaveBeenCalled();
+      });
+
+      it("never when the reader presses Next, Back or an arrow key", () => {
+        render(<Frame />);
+        fireEvent.click(button("Next"));
+        fireEvent.keyDown(screen.getByRole("figure"), { key: "ArrowRight" });
+        fireEvent.click(button("Back"));
+        fireEvent.keyDown(screen.getByRole("figure"), { key: "ArrowLeft" });
+        expect(window.location.hash).toBe("#fig-1");
+        expect(scrolls).not.toHaveBeenCalled();
+      });
+
+      it("two figures on a page: only the one the address names", () => {
+        loadAt("#second-2");
+        render(
+          <>
+            <Frame name="first" />
+            <Frame name="second" />
+          </>,
+        );
+        const [first, second] = screen.getAllByRole("figure");
+        expect(scrolls.mock.contexts).toEqual([second]);
+        followLink("#first-3");
+        expect(scrolls.mock.contexts).toEqual([second, first]);
+      });
     });
 
     it("stops following the address when it is removed from the page", () => {

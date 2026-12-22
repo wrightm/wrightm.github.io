@@ -42,7 +42,33 @@ const TEXT_PAIRS: [string, string][] = [
   ...TERMS.map(({ text, tint }): [string, string] => [text, tint]),
 ];
 
+// Parts that are not text need 3:1 against what is next to them (WCAG 1.4.11).
+const NON_TEXT_PAIRS: [string, string, string][] = [
+  // The focus ring sits on the figure's controls band, which is the card colour.
+  ["the focus ring on the card", TOKENS.accent, TOKENS.card],
+  ["the focus ring on the page", TOKENS.accent, TOKENS.bg],
+];
+
 describe("contrast", () => {
+  it.each(NON_TEXT_PAIRS)("%s meets 3:1", (_part, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("fades an end button's colours, not the button, so its focus ring stays at full strength", () => {
+    const faded = rule('.ctl button[aria-disabled="true"]');
+    expect(faded.opacity).toBeUndefined();
+    expect(faded).toEqual({
+      color: "color-mix(in srgb, var(--text) 30%, var(--card))",
+      "border-color": "color-mix(in srgb, var(--text) 30%, var(--card))",
+      cursor: "default",
+    });
+    expect(rule('.ctl button.primary[aria-disabled="true"]')).toEqual({
+      color: "var(--card)",
+      background: "color-mix(in srgb, var(--accent) 30%, var(--card))",
+      "border-color": "color-mix(in srgb, var(--accent) 30%, var(--card))",
+    });
+  });
+
   it.each(TEXT_PAIRS)("%s on %s meets AA", (fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });

@@ -298,6 +298,33 @@ test.describe("the figure frame", () => {
     expect(errors).toEqual([]);
   });
 
+  test("an address brings the figure into view, its top at the top of the window", async ({ page }) => {
+    // The frame starts inside the first screen on /kit/, so the test asks for more than "visible":
+    // the page must have scrolled until the figure's top is at the top of the window.
+    await page.goto("/kit/");
+    await hydrated(page);
+    const before = await figureOn(page).evaluate((el) => ({
+      top: el.getBoundingClientRect().top,
+      room: document.documentElement.scrollHeight - window.innerHeight,
+    }));
+    expect(before.top).toBeGreaterThan(100);
+    expect(before.room).toBeGreaterThan(before.top);
+
+    await page.goto(`/kit/#${NAME}-2`);
+    await expect(stepLabel(page)).toHaveText("Step 2 of 3");
+    await expect(figureOn(page)).toBeInViewport();
+    await expect.poll(() => figureOn(page).evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(0);
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  });
+
+  test("a wrong address leaves the page at the top", async ({ page }) => {
+    await page.goto(`/kit/#${NAME}-99`);
+    await hydrated(page);
+    await page.waitForLoadState("networkidle");
+    await expect(stepLabel(page)).toHaveText("Step 1 of 3");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   for (const wrong of [`${NAME}-99`, `${NAME}-0`, `${NAME}-x`, "other-2"]) {
     test(`a wrong address, #${wrong}, opens the figure at step 1 with no error`, async ({ page }) => {
       const errors = errorsOn(page);
@@ -327,6 +354,43 @@ test.describe("the figure frame", () => {
       expect(outline).toEqual({ style: "solid", width: "2px", colour: "rgb(200, 64, 30)" });
     }
   });
+
+  // An end button keeps focus, so its ring must be drawn at full strength: nothing between the
+  // button and the figure may be faded, or the ring fades with it.
+  for (const [at, name, presses] of [
+    ["step 1", "Back", 1],
+    ["the last step", "Next", 2],
+  ] as const) {
+    test(`at ${at} the aria-disabled ${name} button, focused, draws its ring at full strength`, async ({
+      page,
+      browserName,
+    }) => {
+      const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+      await page.goto(at === "step 1" ? "/kit/" : `/kit/#${NAME}-3`);
+      await hydrated(page);
+      await expect(stepLabel(page)).toHaveText(at === "step 1" ? "Step 1 of 3" : "Step 3 of 3");
+      await figureOn(page).focus();
+      for (let i = 0; i < presses; i++) await page.keyboard.press(tab);
+      const button = figureOn(page).getByRole("button", { name });
+      await expect(button).toBeFocused();
+      await expect(button).toHaveAttribute("aria-disabled", "true");
+      const ring = await button.evaluate((el) => {
+        const opacities: string[] = [];
+        for (let node: Element | null = el; node && node.tagName !== "BODY"; node = node.parentElement) {
+          opacities.push(getComputedStyle(node).opacity);
+          if (node.tagName === "FIGURE") break;
+        }
+        const s = getComputedStyle(el);
+        return { opacities, style: s.outlineStyle, width: s.outlineWidth, colour: s.outlineColor };
+      });
+      expect(ring).toEqual({
+        opacities: ["1", "1", "1"],
+        style: "solid",
+        width: "2px",
+        colour: "rgb(200, 64, 30)",
+      });
+    });
+  }
 
   test("is drawn in the notebook's frame: a hard border and shadow, 2px corners, a grid stage", async ({ page }) => {
     await page.goto("/kit/");
