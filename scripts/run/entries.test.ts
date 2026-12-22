@@ -7,6 +7,7 @@ const calls: unknown[][] = [];
 const fake = (code: unknown) => ({ DEFAULTS: { marker: code }, main: (...args: unknown[]) => (calls.push(args), code) });
 vi.mock("../serve", () => fake("server"));
 vi.mock("../render-stills", () => fake(4));
+vi.mock("../check-outside-links", () => ({ ...fake(3), main: async (...args: unknown[]) => (calls.push(args), 3) }));
 vi.mock("../render-video", () => ({ ...fake(7), main: async (...args: unknown[]) => (calls.push(args), 7) }));
 
 afterEach(() => {
@@ -39,9 +40,16 @@ describe("script entries", () => {
     expect(process.exitCode).toBe(7);
   });
 
+  it("check-outside-links exits with main's code", async () => {
+    await import("./check-outside-links");
+    expect(calls).toEqual([[{ marker: 3 }]]);
+    expect(process.exitCode).toBe(3);
+  });
+
   it("each script is run from package.json by its entry", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8")) as { scripts: Record<string, string> };
     expect(pkg.scripts.video).toBe("tsx scripts/run/render-video.ts");
+    expect(pkg.scripts["links:outside"]).toBe("tsx scripts/run/check-outside-links.ts");
     expect(pkg.scripts.stills).toBe("tsx scripts/run/render-stills.ts");
   });
 });

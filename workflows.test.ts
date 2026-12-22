@@ -71,4 +71,18 @@ describe("the workflows", () => {
     const env = live?.steps?.find((step) => step.run?.includes("playwright test")) as { env?: Record<string, string> };
     expect(env.env).toEqual({ SMOKE_ORIGIN: "https://wrightm.github.io" });
   });
+
+  // A schedule only runs on the default branch. The check opens no issue and changes nothing: a
+  // failed run is reported by GitHub's own email, so it needs no token beyond reading the code.
+  it("check the links to other sites weekly, with read-only access, and report nothing but a failed run", () => {
+    const links = parse(text("links.yml")) as Workflow & { permissions: Record<string, string> };
+    expect(Object.keys(links.on).sort()).toEqual(["schedule", "workflow_dispatch"]);
+    expect(links.on.schedule).toEqual([{ cron: "17 6 * * 1" }]);
+    expect(links.permissions).toEqual({ contents: "read" });
+    const job = Object.values(links.jobs);
+    expect(job).toHaveLength(1);
+    const runs = (job[0]?.steps ?? []).flatMap((step) => (step.run ? [step.run] : []));
+    expect(runs).toEqual(["pnpm install --frozen-lockfile", "pnpm build", "pnpm links:outside"]);
+    expect(text("links.yml")).not.toMatch(/secrets\.|GITHUB_TOKEN|gh issue|git push/);
+  });
 });
