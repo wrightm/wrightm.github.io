@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import { Fragment, type ReactNode } from "react";
+import { ArticleView } from "../../components/ArticleView";
 import { Figure } from "../../components/Figure";
 import { Kicker } from "../../components/Kicker";
 import { MarginNote } from "../../components/MarginNote";
 import { Mermaid } from "../../components/Mermaid";
+import { SeriesCard } from "../../components/SeriesCard";
+import { SeriesNav } from "../../components/SeriesNav";
 import { SourceExcerpt } from "../../components/SourceExcerpt";
 import { Term } from "../../components/Term";
+import { FIXTURES, type Library, loadLibrary } from "../../lib/content/guides";
+import { FIXTURE_GUIDES } from "../../lib/figures/load";
 import { kitId } from "../../lib/kit";
 import { INVENTED, KIT_DIAGRAMS, readDiagram } from "../../lib/kit-diagrams";
 import { KitFrame } from "./KitFrame";
@@ -21,8 +26,17 @@ function Part({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
+// The fixtures are never published, so every link the kit draws to a fixture series or part
+// points within this page instead: at the part shown at its foot.
+const TO_THE_PART = `#${kitId("A part page")}`;
+
 // Every building block of the site, shown once. It grows as the parts are built. Nothing links here.
-export default function Kit() {
+export default async function Kit() {
+  const fixtures = loadLibrary(FIXTURES);
+  const example = fixtures.series[0]!;
+  const [first, second] = [example.parts[0]!, example.parts[1]!];
+  // The card a series shows before its first part: the fixture series, renamed, with no parts.
+  const stillToCome: Library["series"][number] = { ...example, title: "A series still to come", parts: [] };
   return (
     <main className="wrap">
       <h1>Kit</h1>
@@ -107,6 +121,18 @@ export default function Kit() {
         <p>With no line for a step, the excerpt keeps its height and says so.</p>
         <SourceExcerpt excerpt={null} />
       </Part>
+      <Part name="Series card">
+        <p>A series before its first part, then the fixture series with its two parts.</p>
+        <div className="series-grid">
+          <SeriesCard series={stillToCome} href={`#${kitId("Series card")}`} />
+          <SeriesCard series={example} href={TO_THE_PART} />
+        </div>
+      </Part>
+      <Part name="Series navigation">
+        <p>The foot of the first part, then of the last.</p>
+        <SeriesNav previous={null} next={second} hrefOf={() => TO_THE_PART} />
+        <SeriesNav previous={first} next={null} hrefOf={() => TO_THE_PART} />
+      </Part>
       <Part name="Diagram">
         <p>{INVENTED}</p>
         {KIT_DIAGRAMS.map((d) => (
@@ -121,6 +147,20 @@ export default function Kit() {
             </p>
           </Fragment>
         ))}
+      </Part>
+      <Part name="A part page">
+        <p>
+          The fixture&apos;s first part as its page shows it, a level down so that the kit keeps its one h1. Its
+          figure is named part-put here, apart from the hash table&apos;s put above.
+        </p>
+        {await ArticleView({
+          guide: first,
+          library: fixtures,
+          root: FIXTURE_GUIDES,
+          heading: "h2",
+          figurePrefix: "part-",
+          hrefOf: () => TO_THE_PART,
+        })}
       </Part>
     </main>
   );

@@ -58,7 +58,8 @@ describe("the kit page", async () => {
   it("gives each part a section named by its heading", async () => {
     render(await Kit());
     for (const name of BUILT) {
-      const heading = within(section(name)).getByRole("heading", { level: 2 });
+      // The section's own heading, not the h2 of the part shown in the last section.
+      const heading = section(name).querySelector(":scope > h2")!;
       expect(heading.id).toBe(kitId(name));
       expect(section(name).getAttribute("aria-labelledby")).toBe(kitId(name));
     }

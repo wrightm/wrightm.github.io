@@ -11,6 +11,7 @@ export const KIT_PARTS: readonly string[] = [
   "Series card",
   "Series navigation",
   "Diagram",
+  "A part page",
 ];
 
 /** The id of a part's heading on the kit page. */

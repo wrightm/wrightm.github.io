@@ -451,3 +451,150 @@ th {
   font-family: var(--sans) !important;
   background-color: var(--bg) !important;
 }
+
+/* A guide's page: the head, the body, Previous and Next, and the foot. */
+.art-head {
+  padding: 56px 0 8px;
+}
+
+.art-head h1,
+.art-head h2 {
+  font-size: clamp(36px, 11vw, 52px);
+  font-weight: 500;
+}
+
+.art-head .meta,
+.art-head .lede {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--muted);
+  margin: 14px 0 0;
+}
+
+.art-head .lede {
+  font-family: var(--serif);
+  font-size: 1.15em;
+  color: var(--soft);
+}
+
+.prose p {
+  margin: 1.1em 0;
+}
+
+.prose h2,
+.nested .prose h3 {
+  font-size: 1.5em;
+  margin: 1.7em 0 0.2em;
+}
+
+.prose h3,
+.nested .prose h4 {
+  font-size: 1.2em;
+  margin: 1.4em 0 0.2em;
+}
+
+.series-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 40px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 15px;
+}
+
+.series-nav a {
+  display: flex;
+  flex-direction: column;
+  max-width: 48%;
+}
+
+.series-nav .next {
+  margin-left: auto;
+  text-align: right;
+}
+
+.series-nav .label {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.art-foot {
+  margin: 40px 0 56px;
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* The guides page and a series' page. */
+.series-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+@media (max-width: 600px) {
+  .series-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.series-card {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 16px 18px;
+  background: var(--card);
+}
+
+.series-card h3 {
+  font-size: 1.15em;
+  margin: 0 0 4px;
+}
+
+.series-card a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.series-card a:hover {
+  text-decoration: underline;
+}
+
+.series-card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.guide-list,
+.parts {
+  padding-left: 0;
+  list-style: none;
+  margin: 16px 0;
+}
+
+.parts {
+  padding-left: 1.4em;
+  list-style: decimal;
+}
+
+.guide-list li,
+.parts li {
+  margin: 0 0 14px;
+}
+
+.guide-list p,
+.parts p {
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.guides-section {
+  margin: 36px 0;
+}

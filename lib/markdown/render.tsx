@@ -4,7 +4,7 @@ import * as runtime from "react/jsx-runtime";
 import rehypeRaw from "rehype-raw";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
-import { markdownComponents } from "./components";
+import { type BodyOptions, markdownComponents } from "./components";
 import { remarkFigures, type Transformer } from "./remark-figures";
 import { remarkLinks } from "./remark-links";
 import { remarkMermaid } from "./remark-mermaid";
@@ -29,10 +29,11 @@ function remarkDropTitle(): Transformer {
  *
  * `path` is the article's folder under guides/ and starts every error; `root` is the guides folder
  * it came from, where its figures' traces are; `github` is the address relative links resolve against.
+ * `figurePrefix` and `headingOffset` are for a body shown inside another page: see markdownComponents.
  */
 export async function renderMarkdown(
   body: string,
-  options: { path: string; root: string; github?: string },
+  options: { path: string; root: string; github?: string } & BodyOptions,
 ): Promise<ReactElement> {
   const { default: Content } = await evaluate(body, {
     ...runtime,
@@ -46,5 +47,6 @@ export async function renderMarkdown(
     ],
     rehypePlugins: [[rehypeRaw, { passThrough: nodeTypes }], rehypeSlug],
   });
-  return <Content components={markdownComponents(options.root)} />;
+  const { figurePrefix, headingOffset } = options;
+  return <Content components={markdownComponents(options.root, { figurePrefix, headingOffset })} />;
 }

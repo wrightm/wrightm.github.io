@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
+import { GuidesIndex } from "../../components/GuidesIndex";
+import { loadLibrary } from "../../lib/content/guides";
 
 export const metadata: Metadata = { title: "Guides" };
 
-// A stub until the guides index is built.
+// loadLibrary reads and checks all of content/ when the page is built, so contradictory content
+// fails `next build` here as well as in the guide pages' generateStaticParams.
 export default function Guides() {
-  return (
-    <main className="wrap">
-      <h1>Guides</h1>
-    </main>
-  );
+  return <GuidesIndex library={loadLibrary()} />;
 }

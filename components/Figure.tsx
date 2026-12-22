@@ -10,11 +10,26 @@ const NOSCRIPT_RULE = "[data-figure-player]{display:none}";
  * A recorded trace as a figure. Runs on the server at build time: it validates the trace, cuts the
  * excerpts its steps name and ships the browser only what the player draws. Without JavaScript the
  * still shows, with every step's caption under it, each at its step's address.
+ *
+ * Its name on the page, the figure's id and the start of every step's address, is the last part of
+ * its id. `namePrefix` goes before it, for a page that shows two figures of the same name.
  */
-export function Figure({ id, alt, root, link }: { id: string; alt: string; root?: string; link?: FigureMeta["link"] }): ReactElement {
+export function Figure({
+  id,
+  alt,
+  root,
+  link,
+  namePrefix = "",
+}: {
+  id: string;
+  alt: string;
+  root?: string;
+  link?: FigureMeta["link"];
+  namePrefix?: string;
+}): ReactElement {
   const trace = loadTrace(id, root);
   const kind = FIGURES[trace.kind];
-  const name = id.slice(id.lastIndexOf("/") + 1);
+  const name = namePrefix + id.slice(id.lastIndexOf("/") + 1);
   const meta: FigureMeta = { name, title: trace.title, excerpts: excerptsOf(trace, id, root), link };
   const { Player } = kind;
   return (
