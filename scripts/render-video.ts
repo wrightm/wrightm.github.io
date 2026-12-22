@@ -9,6 +9,7 @@ import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { loadTrace } from "../lib/figures/load";
 import { FIGURE_ID } from "../lib/figures/name";
+import { ofKind } from "../lib/trace/validate";
 import { FPS, MAX_FRAMES } from "../remotion/interpolate";
 import type { TraceVideoProps } from "../remotion/TraceVideo";
 
@@ -37,8 +38,9 @@ export const DEFAULTS: VideoDeps = {
 async function render([id, output]: string[], deps: VideoDeps) {
   // No id at all reads as "undefined", which is not an id either.
   if (!FIGURE_ID.test(String(id)) || !output) throw new Error("usage: pnpm video <figure id> <output.mp4>");
-  const trace = loadTrace(id!, path.join(deps.site, "content", "guides"));
   const shown = `${id}.trace.json`;
+  // The video draws hash tables only (docs/backlog.md), so any other kind is refused here.
+  const trace = ofKind(loadTrace(id!, path.join(deps.site, "content", "guides")), "hash-table", shown);
   // The end card links the guide, which is the figure's folders without its name.
   const inputProps: TraceVideoProps = { trace, page: id!.slice(0, id!.lastIndexOf("/")) };
 

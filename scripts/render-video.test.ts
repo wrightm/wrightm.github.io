@@ -67,7 +67,8 @@ describe("pnpm video", () => {
     }));
     try {
       const { main: fresh } = await import("./render-video");
-      expect(await fresh([ID, "a.mp4"], typed)).toBe(1);
+      // Into a temporary folder: without the refusal, the mocked render writes the file.
+      expect(await fresh([ID, path.join(tempDir("video-out"), "a.mp4")], typed)).toBe(1);
     } finally {
       vi.doUnmock("../lib/figures/load");
       vi.resetModules();

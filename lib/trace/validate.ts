@@ -1,4 +1,4 @@
-import type { Focus, HashTableState, Node, Pipeline, SourceRef, Step, Trace } from "./types";
+import type { Focus, HashTableState, Node, Pipeline, SourceRef, Step, Trace, TraceOf } from "./types";
 
 class Invalid extends Error {}
 
@@ -108,4 +108,12 @@ export function validateTrace(json: unknown, file: string): Trace {
     if (error instanceof Invalid) throw new Error(`${file}: ${error.message}`);
     throw error;
   }
+}
+
+/** The trace as the kind named, for code that draws one kind only; refuses any other kind, naming the file. */
+export function ofKind<K extends Trace["kind"]>(trace: Trace, kind: K, file: string): TraceOf<K> {
+  if (trace.kind !== kind) {
+    throw new Error(`${file}: a ${JSON.stringify(trace.kind)} trace, where only a ${JSON.stringify(kind)} trace will do`);
+  }
+  return trace as TraceOf<K>;
 }

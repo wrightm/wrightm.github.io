@@ -5,7 +5,7 @@ import { type Scene, layoutTrace, slimState } from "../lib/render/hash-table/lay
 import { NOTEBOOK } from "../lib/render/hash-table/palette";
 import { HOST } from "../lib/site";
 import { FONT, TOKENS } from "../lib/tokens";
-import type { Trace } from "../lib/trace/types";
+import type { HashTableTrace } from "../lib/trace/types";
 import { loadFonts } from "./fonts";
 import { at, mergeScenes, positionsAt, timeline } from "./interpolate";
 
@@ -16,8 +16,9 @@ const SITE = HOST.replace("https://", "");
 // Remotion waits for each face before it draws a frame.
 void loadFonts();
 
+/** The video draws hash tables only; a video of another kind is in docs/backlog.md. */
 export type TraceVideoProps = {
-  trace: Trace;
+  trace: HashTableTrace;
   /** The guide's folder under /guides/, e.g. `hash-map`, for the end card. */
   page?: string;
 };
@@ -54,7 +55,7 @@ function Card({ children }: { children: ReactNode }) {
 }
 
 /** Exported for tests, which render it outside Remotion. */
-export function TitleCard({ trace }: { trace: Trace }) {
+export function TitleCard({ trace }: { trace: HashTableTrace }) {
   const n = trace.steps.length;
   return (
     <Card>
@@ -80,7 +81,7 @@ function EndCard({ page }: { page?: string }) {
 }
 
 type StepCardProps = {
-  trace: Trace;
+  trace: HashTableTrace;
   index: number;
   /** What to draw: this step's scene, or the merge of it and the one before while moving. */
   scene: Scene;
