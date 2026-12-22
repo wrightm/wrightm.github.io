@@ -13,8 +13,7 @@ import { Term } from "../../components/Term";
 import { FIXTURES, type Library, loadLibrary } from "../../lib/content/guides";
 import { loadHome } from "../../lib/content/home";
 import { FIXTURE_GUIDES } from "../../lib/figures/load";
-import { KIT_MARKDOWN, kitId } from "../../lib/kit";
-import { renderMarkdown } from "../../lib/markdown/render";
+import { KIT_MARKDOWN, kitId, renderKitMarkdown } from "../../lib/kit";
 import { INVENTED, KIT_DIAGRAMS, readDiagram } from "../../lib/kit-diagrams";
 import { KitFrame } from "./KitFrame";
 
@@ -34,9 +33,6 @@ function Part({ name, children }: { name: string; children: ReactNode }) {
 // The fixtures are never published, so every link the kit draws to a fixture series or part
 // points within this page instead: at the part shown at its foot.
 const TO_THE_PART = `#${kitId("A part page")}`;
-
-// The kit's own Markdown is rendered as a guide's body is; "kit" starts any error it raises.
-const KIT_BODY = { path: "kit", root: FIXTURE_GUIDES };
 
 // Every building block of the site, shown once. It grows as the parts are built. Nothing links here.
 export default async function Kit() {
@@ -87,10 +83,10 @@ export default async function Kit() {
         </div>
       </Part>
       <Part name="Code block">
-        <div className="prose">{await renderMarkdown(KIT_MARKDOWN["Code block"]!, KIT_BODY)}</div>
+        <div className="prose">{await renderKitMarkdown(KIT_MARKDOWN["Code block"]!)}</div>
       </Part>
       <Part name="List">
-        <div className="prose">{await renderMarkdown(KIT_MARKDOWN.List!, KIT_BODY)}</div>
+        <div className="prose">{await renderKitMarkdown(KIT_MARKDOWN.List!)}</div>
       </Part>
       <Part name="Source excerpt">
         <SourceExcerpt

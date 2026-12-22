@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KIT_MARKDOWN, KIT_PARTS, kitId } from "./kit";
+import { KIT_MARKDOWN, KIT_PARTS, kitId, renderKitMarkdown } from "./kit";
 
 describe("the kit's parts", () => {
   it("lists every building block of the site, in the order the kit shows them", () => {
@@ -64,5 +64,11 @@ describe("the kit's Markdown", () => {
         "",
       ].join("\n"),
     });
+  });
+});
+
+describe("rendering the kit's Markdown", () => {
+  it("names the kit at the start of any error", async () => {
+    await expect(renderKitMarkdown("[a](b.md)")).rejects.toThrow('kit: the relative link "b.md"');
   });
 });

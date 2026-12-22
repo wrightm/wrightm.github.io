@@ -38,9 +38,8 @@ function region(kind: string, label: string): Record<string, unknown> {
 
 /** "Code block", with the block's language when it names one: "Code block: java". */
 function codeLabel(pre: HastNode): string {
-  const language = pre.children
-    .flatMap((child) => (child.properties?.className as string[] | undefined) ?? [])
-    .find((name) => name.startsWith("language-"));
+  const code = pre.children.find((child) => child.tagName === "code");
+  const language = (code?.properties.className as string[] | undefined)?.find((name) => name.startsWith("language-"));
   return language ? `Code block: ${language.slice("language-".length)}` : "Code block";
 }
 

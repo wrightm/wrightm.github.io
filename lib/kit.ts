@@ -1,3 +1,6 @@
+import { FIXTURE_GUIDES } from "./figures/load";
+import { renderMarkdown } from "./markdown/render";
+
 /** Every building block of the site, in the order the kit page shows them. */
 export const KIT_PARTS: readonly string[] = [
   "Header",
@@ -53,3 +56,8 @@ export const KIT_MARKDOWN: Readonly<Record<string, string>> = {
     "",
   ].join("\n"),
 };
+
+/** A piece of the kit's Markdown as a guide's body renders it; "kit" starts any error it raises. */
+export function renderKitMarkdown(markdown: string) {
+  return renderMarkdown(markdown, { path: "kit", root: FIXTURE_GUIDES });
+}

@@ -69,6 +69,11 @@ describe("renderMarkdown", () => {
     expect(body.innerHTML).toBe('<pre data-scroll="code" role="region" aria-label="Code block" tabindex="0"><code>a\n</code></pre>');
   });
 
+  it("names a code block by the class that gives its language, whatever other classes its code carries", async () => {
+    const body = await page('<pre><code class="x language-py">a</code></pre>\n');
+    expect(body.querySelector("pre")!.getAttribute("aria-label")).toBe("Code block: py");
+  });
+
   it("reaches by Tab a code block wherever it stands, inside a list or a quotation as well", async () => {
     const body = await page("- one\n\n  ```\n  a\n  ```\n\n> ```\n> b\n> ```\n");
     expect(Array.from(body.querySelectorAll("pre"), (pre) => [pre.parentElement!.tagName, pre.getAttribute("tabindex")])).toEqual([
