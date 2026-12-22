@@ -29,8 +29,13 @@ const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 /**
  * The most each page may transfer as it loads, in KB of 1024 bytes: the sum of every response's
  * encoded body, before any press. A page not named here has the default.
+ *
+ * Provisional: these numbers are Michael's to set. Each is a measurement of the build on
+ * 2026-12-22 plus 15%, rounded up to a whole KB: the default from the largest ordinary page,
+ * /guides/lucene/ at 760.2 KB, and the kit's from its own 3,426.9 KB, most of it Mermaid and the
+ * ELK layout it loads to draw the six diagrams.
  */
-const BUDGET_KB: Record<string, number> = { default: 0 };
+const BUDGET_KB: Record<string, number> = { default: 875, "/kit/": 3941 };
 
 /** The pages that ask search engines not to index them: the kit, and Next's two copies of the not-found page. */
 const NOINDEX = ["/kit/", "/404/", "/_not-found/"];
@@ -378,9 +383,9 @@ test.describe("every page at 360 × 740", () => {
   }
 });
 
-// What each page costs a reader to load, before they press anything. The server sends every file
-// as it is, uncompressed, so the bytes are the built files' own sizes and do not depend on the
-// machine; a browser that asks for fewer files (Safari fetches fewer fonts) comes in under.
+// What each page costs a reader to load, before they press anything. `pnpm serve` sends every file
+// as it is, uncompressed, so the bytes are the built files' own sizes and the same on any machine
+// that builds the same source. GitHub Pages compresses, so a reader receives less than this.
 test.describe("every page's weight", () => {
   test.describe.configure({ mode: "parallel" });
 

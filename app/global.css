@@ -382,9 +382,15 @@ th {
   border-color: color-mix(in srgb, var(--accent) 30%, var(--card));
 }
 
+/*
+ * A figure with more steps than a narrow frame has room for wraps its dots onto more rows rather
+ * than running them out of the frame: the row of dots may shrink to the frame's width.
+ */
 .dots {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
   justify-content: center;
   gap: 6px;
 }

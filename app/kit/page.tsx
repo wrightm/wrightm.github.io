@@ -17,7 +17,9 @@ import { kitId } from "../../lib/kit";
 import { INVENTED, KIT_DIAGRAMS, readDiagram } from "../../lib/kit-diagrams";
 import { KitFrame } from "./KitFrame";
 
-export const metadata: Metadata = { title: "Kit" };
+// The kit is for building the site, not for readers: robots.txt keeps crawlers out, and this asks
+// any that arrive by a link not to index it.
+export const metadata: Metadata = { title: "Kit", robots: { index: false } };
 
 function Part({ name, children }: { name: string; children: ReactNode }) {
   return (
