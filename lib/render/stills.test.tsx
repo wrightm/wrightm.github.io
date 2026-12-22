@@ -6,7 +6,7 @@ import { FIGURES } from "../figures/registry";
 import { contrast, FONT, TERMS, TOKENS } from "../tokens";
 import type { Trace } from "../trace/types";
 import { NOTEBOOK } from "./hash-table/palette";
-import { renderStill, wrap } from "./stills";
+import { chunks, renderStill, wrap } from "./stills";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -250,6 +250,21 @@ describe("renderStill", () => {
   });
 });
 
+describe("chunks", () => {
+  it.each<[string, number, string[]]>([
+    ["abc", 3, ["abc"]],
+    ["ab", 3, ["ab"]],
+    ["abcd", 3, ["abc", "d"]],
+    ["abcdef", 3, ["abc", "def"]],
+    ["abcdefg", 3, ["abc", "def", "g"]],
+    ["a", 1, ["a"]],
+    ["😀😀😀😀", 3, ["😀😀😀", "😀"]],
+    ["", 3, []],
+  ])("cuts %j into pieces of at most %i characters", (text, size, pieces) => {
+    expect(chunks(text, size)).toEqual(pieces);
+  });
+});
+
 describe("wrap", () => {
   it.each<[string, number, string[]]>([
     ["", 5, []],
@@ -262,6 +277,20 @@ describe("wrap", () => {
     ["abcdef", 3, ["abc", "def"]],
     ["ab abcdefg x", 3, ["ab", "abc", "def", "g x"]],
     ["😀😀😀😀", 3, ["😀😀😀", "😀"]],
+    // A word exactly max long: first, after a line, last, and between two others.
+    ["abc", 3, ["abc"]],
+    ["abc de", 3, ["abc", "de"]],
+    ["a abc", 3, ["a", "abc"]],
+    ["a b abc", 3, ["a b", "abc"]],
+    ["abc abc", 3, ["abc", "abc"]],
+    ["a abc b", 3, ["a", "abc", "b"]],
+    ["abcdef abcdef", 6, ["abcdef", "abcdef"]],
+    // A word of max + 1 and of twice max, alone and after a line, with the rest joined by what follows.
+    ["abcd", 3, ["abc", "d"]],
+    ["abcd e", 3, ["abc", "d e"]],
+    ["a abcd b", 3, ["a", "abc", "d b"]],
+    ["a abcdef", 3, ["a", "abc", "def"]],
+    ["a abcdef b", 3, ["a", "abc", "def", "b"]],
   ])("cuts %j into lines of %i", (text, max, lines) => {
     expect(wrap(text, max)).toEqual(lines);
   });
