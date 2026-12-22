@@ -1,27 +1,41 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import Home from "./page";
+import Home, { metadata } from "./page";
 
 afterEach(cleanup);
 
 describe("the homepage", () => {
-  it("has one heading, Michael's name, in its main content", () => {
+  it("is Michael's headline as its one h1, in its main content, which is the wide column", () => {
     render(<Home />);
-    expect(screen.getAllByRole("heading")).toHaveLength(1);
-    const heading = screen.getByRole("heading", { level: 1, name: "Michael Wright" });
-    expect(screen.getByRole("main").contains(heading)).toBe(true);
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
+      "Physicist turned engineer. I take hard systems apart and show how they work.",
+    ]);
+    const main = screen.getByRole("main");
+    expect(main.className).toBe("wide");
+    expect(main.contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
+    expect(main.querySelector(".hero p")!.textContent).toBe(
+      "Senior Staff Software Engineer in Los Angeles. I used to search for the Higgs boson at CERN. Now I build search, and write guides you can step through.",
+    );
   });
 
-  it("sets the heading in the hero block", () => {
+  it("has, while no guide is published, no latest guide and no popular list, and shows the Lucene series coming", () => {
     render(<Home />);
-    const heading = screen.getByRole("heading", { level: 1 });
-    expect(heading.parentElement?.className).toBe("hero");
-    expect(heading.parentElement?.parentElement).toBe(screen.getByRole("main"));
+    expect(screen.queryByRole("region", { name: "Latest guide" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Popular on LinkedIn" })).toBeNull();
+    expect(screen.queryByRole("figure")).toBeNull();
+    const series = screen.getByRole("region", { name: "Series" });
+    expect(within(series).getByRole("link", { name: "The Definitive Guide to Lucene" }).getAttribute("href")).toBe("/guides/lucene/");
+    expect(series.textContent).toContain("In progress, first part coming");
+    expect(screen.getByRole("main").textContent).not.toMatch(/opensearch/i);
   });
 
-  it("sits in the text column", () => {
-    render(<Home />);
-    expect(screen.getByRole("main").className).toBe("wrap");
+  it("names its own address, with the feed, so that a search engine knows which page this is", () => {
+    expect(metadata).toEqual({
+      alternates: {
+        canonical: "https://wrightm.github.io/",
+        types: { "application/atom+xml": "https://wrightm.github.io/feed.xml" },
+      },
+    });
   });
 });

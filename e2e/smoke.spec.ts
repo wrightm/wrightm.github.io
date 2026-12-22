@@ -51,12 +51,17 @@ test.describe("the look", () => {
       return { fontSize: s.fontSize, fontWeight: s.fontWeight, letterSpacing: s.letterSpacing };
     });
     expect(h1).toEqual({ fontSize: "52px", fontWeight: "500", letterSpacing: "-0.78px" });
+    expect((await page.locator("main.wide").boundingBox())?.width).toBe(900);
+  });
+
+  test("the guides page is in the 720px text column", async ({ page }) => {
+    await page.goto("/guides/");
     expect((await page.locator("main.wrap").boundingBox())?.width).toBe(720);
   });
 
   test("the hero has room above and below the title", async ({ page }) => {
     await page.goto("/");
-    const hero = await page.locator("main.wrap .hero").evaluate((el) => {
+    const hero = await page.locator("main.wide .hero").evaluate((el) => {
       const s = getComputedStyle(el);
       return { top: s.paddingTop, bottom: s.paddingBottom };
     });
@@ -881,5 +886,100 @@ test.describe("the guide pages", () => {
       await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
       await expect(part(page).locator("ol > li[id^='part-put-']").first()).toBeVisible();
     });
+  });
+});
+
+test.describe("the kit's homepage", () => {
+  const home = (page: Page) => page.locator("section[aria-labelledby='kit-homepage']");
+
+  test("shows the latest guide's figure, which steps on Next", async ({ page }) => {
+    await page.goto("/kit/");
+    const figure = home(page).locator("figure#home-put[data-figure]");
+    await expect(figure).toBeVisible();
+    await hydratedFigure(figure);
+    await figure.getByRole("button", { name: "Next" }).click();
+    await expect(page).toHaveURL(/#home-put-2$/);
+  });
+
+  test("has sections for the latest guide, popular and series, and no h1 of its own", async ({ page }) => {
+    await page.goto("/kit/");
+    await expect(home(page).getByRole("region", { name: "Latest guide" })).toBeVisible();
+    await expect(home(page).getByRole("region", { name: "Popular on LinkedIn" })).toBeVisible();
+    await expect(home(page).getByRole("region", { name: "Series" })).toBeVisible();
+    await expect(home(page).locator("h1")).toHaveCount(0);
+  });
+});
+
+test.describe("the homepage", () => {
+  test("has the hero, then Series with Lucene in progress, and no latest guide or popular list yet", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("h1")).toHaveText("Physicist turned engineer. I take hard systems apart and show how they work.");
+    await expect(page.locator(".hero p")).toHaveText(/^Senior Staff Software Engineer in Los Angeles\./);
+    await expect(page.getByRole("region", { name: "Latest guide" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Popular on LinkedIn" })).toHaveCount(0);
+    const series = page.getByRole("region", { name: "Series" });
+    await expect(series).toContainText("In progress, first part coming");
+    await expect(page.locator("main")).not.toContainText(/opensearch/i);
+  });
+
+  test("lays the hero's lead out under the headline, at most 34em wide", async ({ page }) => {
+    await page.goto("/");
+    const lead = await page.locator(".hero p").evaluate((el) => ({ size: getComputedStyle(el).fontSize, width: el.getBoundingClientRect().width }));
+    expect(lead.size).toBe("19.25px");
+    expect(lead.width).toBeLessThanOrEqual(34 * 19.25 + 1);
+  });
+});
+
+test.describe("the about page", () => {
+  test("shows the about text in the text column, without the placeholder note", async ({ page }) => {
+    await page.goto("/about/");
+    await expect(page.locator("h1")).toHaveText("About");
+    await expect(page.locator(".prose p")).toHaveCount(2);
+    await expect(page.locator("main")).not.toContainText(/placeholder/i);
+    expect((await page.locator("main.wrap").boundingBox())?.width).toBe(720);
+  });
+});
+
+test.describe("what search engines and readers of feeds see", () => {
+  const SITE = "https://wrightm.github.io";
+
+  for (const url of ["/", "/guides/", "/guides/lucene/", "/about/"]) {
+    test(`${url} names its own address as canonical, and links to the feed`, async ({ page }) => {
+      await page.goto(url);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}${url}`);
+      await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+      await expect(page.locator('link[rel="alternate"][type="application/atom+xml"]')).toHaveAttribute("href", `${SITE}/feed.xml`);
+    });
+  }
+
+  test("the kit and the not-found page have no canonical address", async ({ page }) => {
+    await page.goto("/kit/");
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+    await page.goto("/404/");
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  });
+
+  test("/feed.xml is an Atom feed with no entry yet, dated by a fixed day", async ({ request }) => {
+    const response = await request.get("/feed.xml");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toMatch(/xml/);
+    const xml = await response.text();
+    expect(xml).toContain('<feed xmlns="http://www.w3.org/2005/Atom">');
+    expect(xml).toContain("<updated>2026-12-19T00:00:00Z</updated>");
+    expect(xml).not.toContain("<entry>");
+    expect(fs.readFileSync(path.resolve(import.meta.dirname, "..", "out", "feed.xml"), "utf8")).toBe(xml);
+  });
+
+  test("/sitemap.xml lists the pages, and not the kit", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    for (const url of ["/", "/guides/", "/about/", "/guides/lucene/"]) expect(xml).toContain(`<loc>${SITE}${url}</loc>`);
+    expect(xml).not.toContain("/kit/");
+  });
+
+  test("/robots.txt allows everything but the kit and names the sitemap", async ({ request }) => {
+    const text = await (await request.get("/robots.txt")).text();
+    expect(text).toContain("Disallow: /kit/");
+    expect(text).toContain("Allow: /");
+    expect(text).toContain(`Sitemap: ${SITE}/sitemap.xml`);
   });
 });

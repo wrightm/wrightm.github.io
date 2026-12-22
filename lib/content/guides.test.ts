@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tempDir, writeFiles } from "../../test/temp";
-import { FIXTURES, loadLibrary, neighbours, type Guide } from "./guides";
+import { FIXTURES, latestGuide, loadLibrary, neighbours, type Guide } from "./guides";
 
 const SERIES = "- slug: s\n  title: Series S\n  summary: About S.\n- slug: t\n  title: Series T\n  summary: About T.\n";
 
@@ -313,5 +313,18 @@ describe("the fixtures", () => {
 
   it("take a minute or so to read", () => {
     for (const g of loaded().all) expect(g.minutes, g.path).toBe(1);
+  });
+});
+
+describe("latestGuide", () => {
+  it("is the newest guide of the library", () => {
+    const library = loadLibrary(FIXTURES);
+    expect(latestGuide(library)).toBe(library.all[0]);
+    expect(latestGuide(library)!.path).toBe("example/second-part");
+  });
+
+  it("is null for a library with no guide", () => {
+    expect(latestGuide({ series: [], standalone: [], all: [], popular: [] })).toBeNull();
+    expect(latestGuide(loadLibrary())).toBeNull();
   });
 });

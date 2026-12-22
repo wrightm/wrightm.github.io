@@ -19,6 +19,7 @@ describe("the layout", () => {
     expect(metadata).toEqual({
       metadataBase: new URL("https://wrightm.github.io/"),
       title: { default: "Michael Wright", template: "%s · Michael Wright" },
+      description: "Guides you can step through, by Michael Wright.",
     });
   });
 });

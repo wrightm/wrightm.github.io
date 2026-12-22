@@ -30,6 +30,7 @@ const BUILT = [
   "Series navigation",
   "Diagram",
   "A part page",
+  "Homepage",
 ];
 
 function section(name: string): HTMLElement {
@@ -63,6 +64,20 @@ describe("the kit page", async () => {
       expect(heading.id).toBe(kitId(name));
       expect(section(name).getAttribute("aria-labelledby")).toBe(kitId(name));
     }
+  });
+
+  it("shows the homepage a level down, built from the fixtures, with its figure named home-put and every link a jump within the kit", async () => {
+    render(await Kit());
+    const home = section("Homepage");
+    expect(home.querySelector("[data-nested]")).not.toBeNull();
+    expect(within(home).queryAllByRole("heading", { level: 1 })).toHaveLength(0);
+    expect(within(home).getByRole("heading", { level: 3, name: "The first part of the example series" })).toBeTruthy();
+    expect(within(home).getByRole("region", { name: "Latest guide" }).querySelector("figure[data-figure]")!.id).toBe("home-put");
+    expect(within(home).getByRole("region", { name: "Popular on LinkedIn" })).toBeTruthy();
+    expect(within(home).getByRole("region", { name: "Series" })).toBeTruthy();
+    const hrefs = Array.from(home.querySelectorAll("a"), (a) => a.getAttribute("href")!);
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) expect(href).toBe("#kit-a-part-page");
   });
 
   it("points at the header above rather than rendering a second site navigation", async () => {

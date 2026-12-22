@@ -208,6 +208,7 @@ test("each still on the kit is matched to its figure by the name its captions ca
     { src: "/figures/hash-map/put.svg", name: "put" },
     { src: "/figures/hash-map/high-bits.svg", name: "high-bits" },
     { src: "/figures/example/first-part/put.svg", name: "part-put" },
+    { src: "/figures/example/first-part/put.svg", name: "home-put" },
   ]);
 });
 

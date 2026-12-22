@@ -23,6 +23,12 @@ describe("the guides page", () => {
   });
 
   it("is titled Guides", () => {
-    expect(metadata).toEqual({ title: "Guides" });
+    expect(metadata).toEqual({
+      title: "Guides",
+      alternates: {
+        canonical: "https://wrightm.github.io/guides/",
+        types: { "application/atom+xml": "https://wrightm.github.io/feed.xml" },
+      },
+    });
   });
 });

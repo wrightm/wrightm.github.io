@@ -15,7 +15,14 @@ describe("a guide or series page", () => {
   });
 
   it("is titled by what it shows, and untitled for a slug that names nothing", async () => {
-    expect(await generateMetadata(params("lucene"))).toEqual({ title: "The Definitive Guide to Lucene" });
+    expect(await generateMetadata(params("lucene"))).toEqual({
+      title: "The Definitive Guide to Lucene",
+      description: loadLibrary().series[0]!.summary,
+      alternates: {
+        canonical: "https://wrightm.github.io/guides/lucene/",
+        types: { "application/atom+xml": "https://wrightm.github.io/feed.xml" },
+      },
+    });
     expect(await generateMetadata(params("nope"))).toEqual({});
   });
 

@@ -74,3 +74,29 @@ describe("the margin note's style", () => {
     expect(rule(".with-note")).toEqual({ position: "relative" });
   });
 });
+
+describe("the homepage's style", () => {
+  it("sets the hero's lead under the headline, softer and narrower", () => {
+    expect(rule(".hero p")).toEqual({ "font-size": "1.1em", "max-width": "34em", margin: "18px 0 0", color: "var(--soft)" });
+  });
+
+  it("rules off each section and gives it room", () => {
+    expect(rule(".home-section")).toEqual({ padding: "26px 0", "border-top": "1px solid var(--rule)" });
+  });
+
+  it("sets the latest guide's title at 1.7em", () => {
+    expect(rule(".latest-title")).toEqual({ "font-size": "1.7em", margin: "6px 0 14px" });
+  });
+
+  it("lays the popular guides out in two columns, and one on a phone", () => {
+    expect(rule(".popular")).toEqual({
+      "list-style": "none",
+      margin: "0",
+      padding: "0",
+      display: "grid",
+      "grid-template-columns": "1fr 1fr",
+      gap: "6px 32px",
+    });
+    expect(rule(".popular", "@media (max-width: 600px)")).toEqual({ "grid-template-columns": "1fr" });
+  });
+});

@@ -16,6 +16,7 @@ describe("the kit's parts", () => {
       "Series navigation",
       "Diagram",
       "A part page",
+    "Homepage",
     ]);
   });
 });

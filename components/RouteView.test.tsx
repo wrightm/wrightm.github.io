@@ -30,6 +30,21 @@ describe("RouteView", () => {
     expect(screen.getByRole("figure").id).toBe("put");
   });
 
+  it("carries one JSON-LD script on a guide's page, describing that guide, and none on a series' page", async () => {
+    const { container } = await view(["example", "first-part"]);
+    const scripts = container.querySelectorAll('script[type="application/ld+json"]');
+    expect(scripts).toHaveLength(1);
+    expect(JSON.parse(scripts[0]!.textContent!)).toMatchObject({
+      "@type": "Article",
+      headline: "The first part of the example series",
+      mainEntityOfPage: "https://wrightm.github.io/guides/example/first-part/",
+    });
+    expect(container.querySelector("main")!.contains(scripts[0]!)).toBe(true);
+    cleanup();
+    const series = await view(["example"]);
+    expect(series.container.querySelectorAll("script")).toHaveLength(0);
+  });
+
   it("is not found for a slug that names nothing", async () => {
     await expect(RouteView({ library, slug: ["nope"], root: FIXTURE_GUIDES })).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });

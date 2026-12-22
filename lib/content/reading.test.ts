@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { figureCount, readingMinutes } from "./reading";
+import { FIXTURES, loadLibrary } from "./guides";
+import { figureCount, firstFigure, readingMinutes } from "./reading";
 
 const words = (n: number) => Array.from({ length: n }, () => "word").join(" ");
 
@@ -84,5 +85,41 @@ describe("figureCount", () => {
 
   it("counts an image with no alt text", () => {
     expect(figureCount("![](animations/put.svg)")).toBe(1);
+  });
+});
+
+describe("firstFigure", () => {
+  const guide = (body: string) => ({ path: "hash-map", body });
+
+  it("names the first figure's id, from the guide's path and the still's name, with its alt text", () => {
+    const body = "Text.\n\n![Putting keys](animations/put.svg)\n\n![Growing](animations/resize.svg)\n";
+    expect(firstFigure(guide(body))).toEqual({ id: "hash-map/put", alt: "Putting keys" });
+  });
+
+  it("reads a still with a title or a fragment, and one in a folder", () => {
+    expect(firstFigure(guide('![A](animations/put.svg "T")'))).toEqual({ id: "hash-map/put", alt: "A" });
+    expect(firstFigure(guide("![B](animations/put.svg#step=2)"))).toEqual({ id: "hash-map/put", alt: "B" });
+    expect(firstFigure(guide("![C](../x/animations/resize.svg)"))).toEqual({ id: "hash-map/resize", alt: "C" });
+  });
+
+  it("skips an image that is not a figure's still, and one inside a code block", () => {
+    const body = "![Photo](photo.png)\n\n```md\n![Code](animations/code.svg)\n```\n\n![Real](animations/real.svg)\n";
+    expect(firstFigure(guide(body))).toEqual({ id: "hash-map/real", alt: "Real" });
+  });
+
+  it("is null when there is no figure", () => {
+    expect(firstFigure(guide("Just words.\n\n![Photo](photo.png)\n"))).toBeNull();
+    expect(firstFigure(guide(""))).toBeNull();
+  });
+
+  it("finds the fixture's one figure, and none in the guides without one", () => {
+    const library = loadLibrary(FIXTURES);
+    const [first, second] = library.series[0]!.parts;
+    expect(firstFigure(first!)).toEqual({
+      id: "example/first-part/put",
+      alt: "Putting three keys into a hash table",
+    });
+    expect(firstFigure(second!)).toBeNull();
+    expect(firstFigure(library.standalone[0]!)).toBeNull();
   });
 });

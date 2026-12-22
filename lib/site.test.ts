@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absolute, GITHUB, HOST, LINKEDIN, SITE_NAME } from "./site";
+import { absolute, FEED_PATH, GITHUB, HOST, LINKEDIN, SITE_DESCRIPTION, SITE_NAME } from "./site";
 
 describe("site", () => {
   it("names the site after Michael", () => {
@@ -8,6 +8,14 @@ describe("site", () => {
 
   it("is served from the root of wrightm.github.io", () => {
     expect(HOST).toBe("https://wrightm.github.io");
+  });
+
+  it("describes itself in one plain sentence", () => {
+    expect(SITE_DESCRIPTION).toBe("Guides you can step through, by Michael Wright.");
+  });
+
+  it("serves its feed at /feed.xml", () => {
+    expect(FEED_PATH).toBe("/feed.xml");
   });
 
   it("links to Michael's GitHub and LinkedIn", () => {
