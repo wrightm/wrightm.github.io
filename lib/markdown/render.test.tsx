@@ -113,4 +113,20 @@ describe("renderMarkdown", () => {
     expect(Array.from(body.querySelectorAll("h2"), (h) => h.id)).toEqual(["a-figure", "some-prose"]);
     expect(body.querySelectorAll("[data-figure-player] figure")).toHaveLength(1);
   });
+
+  it("moves the body's headings down a level when asked, raw HTML headings and ids included", async () => {
+    const body = await page("Intro.\n\n# Title\n\n## Part\n\n### Sub\n\n<h2>Raw</h2>\n\n# Second\n", { ...OPTIONS, headingOffset: 1 });
+    expect(Array.from(body.querySelectorAll("h1, h2, h3, h4"), (h) => h.outerHTML)).toEqual([
+      '<h3 id="part">Part</h3>',
+      '<h4 id="sub">Sub</h4>',
+      '<h3 id="raw">Raw</h3>',
+      '<h2 id="second">Second</h2>',
+    ]);
+  });
+
+  it("prefixes a figure's name when asked", async () => {
+    const body = await page(`![${ALT}](animations/put.svg)`, { ...OPTIONS, figurePrefix: "part-" });
+    expect(body.querySelector("figure")!.id).toBe("part-put");
+    expect(body.querySelector("noscript li")!.id).toBe("part-put-1");
+  });
 });

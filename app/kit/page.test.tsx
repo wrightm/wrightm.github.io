@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { KIT_PARTS, kitId } from "../../lib/kit";
 import { INVENTED, KIT_DIAGRAMS, readDiagram } from "../../lib/kit-diagrams";
@@ -25,30 +26,37 @@ const BUILT = [
   "Margin note",
   "Code block",
   "Source excerpt",
+  "Series card",
+  "Series navigation",
   "Diagram",
+  "A part page",
 ];
 
 function section(name: string): HTMLElement {
   return screen.getByRole("region", { name });
 }
 
-describe("the kit page", () => {
-  it("is titled Kit and has that as its one h1, in the text column", () => {
+describe("the kit page", async () => {
+  it("is titled Kit and has that as its one h1, in the text column", async () => {
     expect(metadata.title).toBe("Kit");
-    render(<Kit />);
+    render(await Kit());
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Kit"]);
     expect(screen.getByRole("main").className).toBe("wrap");
   });
 
-  it("has an h2 for each part built so far, each a name from the list, in the list's order", () => {
-    render(<Kit />);
-    const names = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent!);
+  it("has an h2 for each part built so far, each a name from the list, in the list's order", async () => {
+    render(await Kit());
+    const main = screen.getByRole("main");
+    const names = Array.from(main.querySelectorAll(":scope > section > h2"), (h) => h.textContent!);
     expect(names).toEqual(BUILT);
+    // The only other h2 is the title of the part shown on the page, a level under the kit's own h1.
+    const others = screen.getAllByRole("heading", { level: 2 }).filter((h) => !names.includes(h.textContent!));
+    expect(others.map((h) => h.textContent)).toEqual(["The first part of the example series"]);
     expect(names).toEqual(KIT_PARTS.filter((part) => names.includes(part)));
   });
 
-  it("gives each part a section named by its heading", () => {
-    render(<Kit />);
+  it("gives each part a section named by its heading", async () => {
+    render(await Kit());
     for (const name of BUILT) {
       const heading = within(section(name)).getByRole("heading", { level: 2 });
       expect(heading.id).toBe(kitId(name));
@@ -56,14 +64,14 @@ describe("the kit page", () => {
     }
   });
 
-  it("points at the header above rather than rendering a second site navigation", () => {
-    render(<Kit />);
-    expect(screen.queryByRole("navigation")).toBeNull();
+  it("points at the header above rather than rendering a second site navigation", async () => {
+    render(await Kit());
+    expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
     expect(section("Header").textContent).toMatch(/top of this page/);
   });
 
-  it("shows a three-step figure frame, named frame, whose stage shows the step's caption as text", () => {
-    render(<Kit />);
+  it("shows a three-step figure frame, named frame, whose stage shows the step's caption as text", async () => {
+    render(await Kit());
     const part = section("Figure frame");
     const figure = within(part).getByRole("figure", { name: "Figure: The figure frame" });
     expect(figure.id).toBe("frame");
@@ -87,8 +95,8 @@ describe("the kit page", () => {
     ]);
   });
 
-  it("shows the hash table's two layouts after the frame: put in chains, then high-bits in a grid", () => {
-    render(<Kit />);
+  it("shows the hash table's two layouts after the frame: put in chains, then high-bits in a grid", async () => {
+    render(await Kit());
     const part = section("Figure frame");
     const figures = Array.from(part.querySelectorAll("figure"));
     expect(figures.map((f) => [f.id, f.getAttribute("data-steps"), f.getAttribute("aria-label")])).toEqual([
@@ -104,8 +112,8 @@ describe("the kit page", () => {
     expect(figures[2]!.querySelector('svg[role="img"]')!.textContent).toContain("longest");
   });
 
-  it("points the step caption at the figure above rather than drawing a second one", () => {
-    render(<Kit />);
+  it("points the step caption at the figure above rather than drawing a second one", async () => {
+    render(await Kit());
     const part = section("Step caption");
     expect(part.querySelector("figure")).toBeNull();
     expect(part.querySelector("p")!.textContent).toBe(
@@ -113,13 +121,13 @@ describe("the kit page", () => {
     );
   });
 
-  it("shows a kicker", () => {
-    render(<Kit />);
+  it("shows a kicker", async () => {
+    render(await Kit());
     expect(section("Kicker").querySelector("p.kicker")?.textContent).toBeTruthy();
   });
 
-  it("shows all six term colours, once each, in order", () => {
-    render(<Kit />);
+  it("shows all six term colours, once each, in order", async () => {
+    render(await Kit());
     const terms = Array.from(section("Coloured term").querySelectorAll("span.term"));
     expect(terms.map((t) => t.getAttribute("data-colour"))).toEqual(["1", "2", "3", "4", "5", "6"]);
     expect(section("Coloured term").querySelector("p")?.textContent).toBe(
@@ -127,16 +135,16 @@ describe("the kit page", () => {
     );
   });
 
-  it("shows a margin note inside a with-note block beside its paragraph", () => {
-    render(<Kit />);
+  it("shows a margin note inside a with-note block beside its paragraph", async () => {
+    render(await Kit());
     const note = within(section("Margin note")).getByRole("complementary");
     expect(note.className).toBe("note");
     expect(note.parentElement?.className).toBe("with-note");
     expect(note.parentElement?.querySelector("p")).not.toBeNull();
   });
 
-  it("shows a code block and a table", () => {
-    render(<Kit />);
+  it("shows a code block and a table", async () => {
+    render(await Kit());
     const code = section("Code block");
     expect(code.querySelector("pre code")?.textContent).toBeTruthy();
     expect(within(code).getByRole("table")).toBeTruthy();
@@ -144,16 +152,16 @@ describe("the kit page", () => {
     expect(within(code).getAllByRole("row").length).toBeGreaterThan(1);
   });
 
-  it("shows a source excerpt with one current line, and the placeholder for a step with none", () => {
-    render(<Kit />);
+  it("shows a source excerpt with one current line, and the placeholder for a step with none", async () => {
+    render(await Kit());
     const part = section("Source excerpt");
     expect(part.querySelectorAll("pre.excerpt-code [data-current]")).toHaveLength(1);
     expect(part.querySelectorAll("pre.excerpt-code code > span")).toHaveLength(7);
     expect(part.querySelector(".excerpt-empty")).not.toBeNull();
   });
 
-  it("shows the excerpt's file, its line and its seven lines of Java in order", () => {
-    render(<Kit />);
+  it("shows the excerpt's file, its line and its seven lines of Java in order", async () => {
+    render(await Kit());
     const part = section("Source excerpt");
     expect(part.querySelector(".excerpt-file")?.textContent).toBe("HashMap.java, line 628");
     const rows = Array.from(part.querySelectorAll("pre.excerpt-code code > span"));
@@ -181,8 +189,8 @@ describe("the kit page", () => {
     );
   });
 
-  it("shows the six diagrams, each with its sentence before it and its key and text version after it", () => {
-    render(<Kit />);
+  it("shows the six diagrams, each with its sentence before it and its key and text version after it", async () => {
+    render(await Kit());
     const part = section("Diagram");
     expect(part.querySelector(":scope > p")!.textContent).toBe(INVENTED);
     const charts = within(part).getAllByTestId("mermaid");
@@ -195,5 +203,57 @@ describe("the kit page", () => {
       expect(chart.nextElementSibling!.nextElementSibling!.textContent).toBe(`In words: ${d.words}`);
       expect(chart.nextElementSibling!.nextElementSibling!.querySelector("strong")!.textContent).toBe("In words:");
     });
+  });
+
+  it("shows a series card before its first part, and one with parts, each linking within the page", async () => {
+    render(await Kit());
+    const part = section("Series card");
+    const grid = part.querySelector(":scope > .series-grid")!;
+    const cards = Array.from(grid.children) as HTMLElement[];
+    expect(cards.map((c) => c.className)).toEqual(["series-card", "series-card"]);
+    expect(cards.map((c) => [c.querySelector("h3")!.textContent, c.querySelector("p")!.textContent])).toEqual([
+      ["A series still to come", "In progress, first part coming"],
+      ["An example series", "2 parts published · in progress"],
+    ]);
+    expect(cards.map((c) => c.querySelector("a")!.getAttribute("href"))).toEqual(["#kit-series-card", "#kit-a-part-page"]);
+  });
+
+  it("shows the series navigation of the first part and of the last, each linking within the page", async () => {
+    render(await Kit());
+    const navs = within(section("Series navigation")).getAllByRole("navigation", { name: "Parts of this series" });
+    expect(
+      navs.map((nav) => within(nav).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])),
+    ).toEqual([
+      [["Next The second part of the example series", "#kit-a-part-page"]],
+      [["Previous The first part of the example series", "#kit-a-part-page"]],
+    ]);
+  });
+
+  it("ends with the fixture's first part as a guide page shows it, a level down, its figure renamed", async () => {
+    render(await Kit());
+    const part = section("A part page");
+    const article = part.querySelector(":scope > article")!;
+    expect(article.className).toBe("article nested");
+    expect(article.querySelector(".kicker")!.textContent).toBe("An example series · Part 1");
+    expect(within(article as HTMLElement).getByRole("heading", { level: 2 }).textContent).toBe(
+      "The first part of the example series",
+    );
+    expect(Array.from(article.querySelectorAll(".prose h3"), (h) => h.textContent)).toEqual(["A figure", "Some prose"]);
+    expect(within(article as HTMLElement).queryAllByRole("heading", { level: 1 })).toEqual([]);
+    expect(article.querySelector(".meta")!.textContent).toBe("Michael Wright · 1 minute read · 1 figure to step through");
+    const figure = within(article as HTMLElement).getByRole("figure");
+    expect(figure.id).toBe("part-put");
+    const nav = within(article as HTMLElement).getByRole("navigation", { name: "Parts of this series" });
+    expect(within(nav).getByRole("link").getAttribute("href")).toBe("#kit-a-part-page");
+    expect(within(article as HTMLElement).getByRole("link", { name: "Spotted a mistake? Tell me." })).toBeTruthy();
+  });
+
+  it("gives every element on the page an id of its own, the ones in noscript included", async () => {
+    const markup = renderToStaticMarkup(await Kit());
+    const body = new DOMParser().parseFromString(`<body>${markup}</body>`, "text/html").body;
+    const ids = Array.from(body.querySelectorAll("[id]"), (el) => el.id);
+    expect(ids).toContain("put-1");
+    expect(ids).toContain("part-put-1");
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 });

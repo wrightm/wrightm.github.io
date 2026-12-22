@@ -31,4 +31,39 @@ describe("markdownComponents", () => {
       "no trace",
     );
   });
+
+  it("prefixes a Figure's name when asked", () => {
+    const { Figure: MarkdownFigure } = markdownComponents(FIXTURE_GUIDES, { figurePrefix: "part-" }) as {
+      Figure: (props: { id: string; alt: string }) => React.ReactNode;
+    };
+    const props = { id: "example/first-part/put", alt: "five puts" };
+    expect(renderToStaticMarkup(<MarkdownFigure {...props} />)).toBe(
+      renderToStaticMarkup(<Figure {...props} root={FIXTURE_GUIDES} namePrefix="part-" />),
+    );
+  });
+
+  it("moves each heading down the levels it is asked to, never below h6, keeping its props", () => {
+    const components = markdownComponents(FIXTURE_GUIDES, { headingOffset: 1 }) as Record<
+      string,
+      (props: { id: string; children: string }) => React.ReactNode
+    >;
+    expect(Object.keys(components).sort()).toEqual(["Figure", "Mermaid", "h1", "h2", "h3", "h4", "h5", "h6"]);
+    const drawn = ["h1", "h2", "h3", "h4", "h5", "h6"].map((tag) =>
+      renderToStaticMarkup(<>{components[tag]!({ id: tag, children: "x" })}</>),
+    );
+    expect(drawn).toEqual([
+      '<h2 id="h1">x</h2>',
+      '<h3 id="h2">x</h3>',
+      '<h4 id="h3">x</h4>',
+      '<h5 id="h4">x</h5>',
+      '<h6 id="h5">x</h6>',
+      '<h6 id="h6">x</h6>',
+    ]);
+    const twice = markdownComponents(FIXTURE_GUIDES, { headingOffset: 2 }) as typeof components;
+    expect(renderToStaticMarkup(<>{twice.h2!({ id: "a", children: "x" })}</>)).toBe('<h4 id="a">x</h4>');
+  });
+
+  it("leaves headings alone with an offset of 0", () => {
+    expect(Object.keys(markdownComponents(FIXTURE_GUIDES, { headingOffset: 0 })).sort()).toEqual(["Figure", "Mermaid"]);
+  });
 });

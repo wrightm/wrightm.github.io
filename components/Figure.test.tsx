@@ -56,6 +56,15 @@ describe("Figure", () => {
     expect(link.textContent).toBe("Read the part →");
   });
 
+  it("puts a prefix before its name when given one, in the figure's id and every caption's address", () => {
+    const doc = render({ namePrefix: "part-" });
+    expect(doc.querySelector("figure")!.id).toBe("part-put");
+    const items = Array.from(doc.querySelectorAll("noscript ol > li"), (li) => li.id);
+    expect(items).toEqual(CAPTIONS.map((_, i) => `part-put-${i + 1}`));
+    // The still is the figure's own, whatever it is called on the page.
+    expect(doc.querySelector("noscript img")!.getAttribute("src")).toBe(`/figures/${ID}.svg`);
+  });
+
   it("reads the trace and its sources from the root it is given", () => {
     const root = tempDir("figure");
     const trace = JSON.parse(putJson);

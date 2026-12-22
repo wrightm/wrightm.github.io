@@ -635,7 +635,8 @@ test.describe("the hash table figures", () => {
       await expect(still).toBeVisible();
       await expect(still).toHaveAttribute("alt", /^An eight-bucket hash table taking five puts/);
       await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-      await expect(page.locator("[data-figure-player]")).toHaveCount(2);
+      // Two players for the hash table, and the fixture part's at the foot of the kit.
+      await expect(page.locator("[data-figure-player]")).toHaveCount(3);
       for (const player of await page.locator("[data-figure-player]").all()) await expect(player).toBeHidden();
       const captions = page.locator("ol > li[id^='put-']");
       await expect(captions).toHaveCount(13);
@@ -752,6 +753,115 @@ test.describe("the diagrams", () => {
       await expect(sources.last()).toContainText("pending --> accepted: the stake is reserved");
       for (const source of await sources.all()) await expect(source).toBeVisible();
       await expect(part.locator("svg")).toHaveCount(0);
+    });
+  });
+});
+
+test.describe("the guide pages", () => {
+  // The kit ends with the fixture's first part, laid out as its guide page would be.
+  const part = (page: Page) => page.locator("section[aria-labelledby='kit-a-part-page']");
+  const partFigure = (page: Page) => part(page).locator("figure#part-put[data-figure]");
+
+  test("the kit's part shows its kicker in the accent, 12.5px, weight 600, in capitals", async ({ page }) => {
+    await page.goto("/kit/");
+    const kicker = part(page).locator("article .kicker");
+    await expect(kicker).toHaveText("An example series · Part 1");
+    const style = await kicker.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { colour: s.color, size: s.fontSize, weight: s.fontWeight, transform: s.textTransform };
+    });
+    expect(style).toEqual({ colour: "rgb(200, 64, 30)", size: "12.5px", weight: "600", transform: "uppercase" });
+  });
+
+  test("the kit's part has a figure that steps", async ({ page }) => {
+    await page.goto("/kit/");
+    await hydratedFigure(partFigure(page));
+    const label = partFigure(page).locator("[aria-live] b");
+    await expect(label).toHaveText(/^Step 1 of \d+$/);
+    await partFigure(page).getByRole("button", { name: "Next" }).click();
+    await expect(label).toHaveText(/^Step 2 of \d+$/);
+    // Its address is its own: the hash table's put, earlier on the page, stays where it was.
+    await expect(page).toHaveURL(/#part-put-2$/);
+    await expect(page.locator("figure#put[data-figure] [aria-live] b")).toHaveText("Step 1 of 13");
+  });
+
+  test("the kit's part ends with Next, naming the next part", async ({ page }) => {
+    await page.goto("/kit/");
+    const nav = part(page).getByRole("navigation", { name: "Parts of this series" });
+    const next = nav.getByRole("link");
+    await expect(next).toHaveCount(1);
+    await expect(next).toHaveText("Next The second part of the example series");
+    await expect(next).toHaveAttribute("rel", "next");
+    await expect(part(page).getByRole("link", { name: "Spotted a mistake? Tell me." })).toHaveAttribute(
+      "href",
+      "https://github.com/wrightm/wrightm.github.io/issues/new?title=Mistake%20in%3A%20The%20first%20part%20of%20the%20example%20series",
+    );
+  });
+
+  test("the text column is 720px and a figure 900px at 1280px, and on a phone both fit the screen", async ({ page }, info) => {
+    if (info.project.name !== "phone") await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/kit/");
+    const column = (await page.locator("main.wrap").boundingBox())!;
+    const figure = (await partFigure(page).boundingBox())!;
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    if (info.project.name === "phone") {
+      expect(column.x).toBeGreaterThanOrEqual(0);
+      expect(column.x + column.width).toBeLessThanOrEqual(width);
+      expect(figure.x).toBeGreaterThanOrEqual(0);
+      expect(figure.x + figure.width).toBeLessThanOrEqual(width);
+    } else {
+      expect(column.width).toBe(720);
+      expect(figure.width).toBe(900);
+      expect(figure.x).toBeCloseTo((width - 900) / 2, 0);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    ).toBe(true);
+  });
+
+  test("series cards sit two to a row at 1280px and one to a row on a phone", async ({ page }, info) => {
+    const phone = info.project.name === "phone";
+    if (!phone) await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/kit/");
+    const cards = page.locator("section[aria-labelledby='kit-series-card'] .series-card");
+    await expect(cards).toHaveCount(2);
+    const [a, b] = [(await cards.nth(0).boundingBox())!, (await cards.nth(1).boundingBox())!];
+    if (phone) {
+      expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+      expect(b.x).toBe(a.x);
+    } else {
+      expect(b.y).toBe(a.y);
+      expect(b.x).toBeGreaterThan(a.x + a.width);
+      expect(b.width).toBe(a.width);
+    }
+    await page.goto("/guides/");
+    const columns = await page
+      .locator(".series-grid")
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    expect(columns).toBe(phone ? 1 : 2);
+  });
+
+  test("the guides page leads from the series card to the series' page, which says no part is published", async ({
+    page,
+  }) => {
+    await page.goto("/guides/");
+    await expect(page.locator("h1")).toHaveText("Guides");
+    await page.getByRole("link", { name: "The Definitive Guide to Lucene" }).click();
+    await expect(page).toHaveURL(/\/guides\/lucene\/$/);
+    await expect(page.locator("h1")).toHaveText("The Definitive Guide to Lucene");
+    await expect(page.getByText("No part has been published yet.")).toBeVisible();
+    await expect(page).toHaveTitle("The Definitive Guide to Lucene · Michael Wright");
+  });
+
+  test.describe("with JavaScript off", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("the kit's part shows its figure's still", async ({ page }) => {
+      await page.goto("/kit/");
+      const still = part(page).locator('img[src="/figures/example/first-part/put.svg"]');
+      await expect(still).toBeVisible();
+      await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      await expect(part(page).locator("ol > li[id^='part-put-']").first()).toBeVisible();
     });
   });
 });

@@ -15,6 +15,7 @@ const EXPECTED = [
   "/",
   "/about/",
   "/guides/",
+  "/guides/lucene/",
   "/kit/",
   // Next exports the not-found page twice. Nothing links to either copy, but both are built
   // pages, so both get every check below.
@@ -94,20 +95,39 @@ function decodeEntities(text: string): string {
     .replace(/&amp;/g, "&");
 }
 
-/** The `src` of every figure still a built page carries for readers without JavaScript: `/figures/<id>.svg`. */
-function stillsIn(file: string): string[] {
+/**
+ * Every figure still a built page carries for readers without JavaScript: its `src`,
+ * `/figures/<id>.svg`, and the name of its figure on the page. The name is read from the first
+ * caption's address, `<name>-1`, since a page may prefix it to keep two figures of one name apart.
+ */
+function stillsIn(file: string): { src: string; name: string }[] {
   const html = fs.readFileSync(file, "utf8");
-  return Array.from(html.matchAll(/<noscript>(.*?)<\/noscript>/gs), (m) => m[1]!).flatMap((noscript) =>
-    Array.from(noscript.matchAll(/<img[^>]*\ssrc="([^"]*\/figures\/[^"]*\.svg)"/g), (m) => decodeEntities(m[1]!)),
-  );
+  return Array.from(html.matchAll(/<noscript>(.*?)<\/noscript>/gs), (m) => m[1]!).flatMap((noscript) => {
+    const src = noscript.match(/<img[^>]*\ssrc="([^"]*\/figures\/[^"]*\.svg)"/);
+    if (!src) return [];
+    const first = noscript.match(/<li[^>]*\sid="([^"]*)-1"/);
+    return [{ src: decodeEntities(src[1]!), name: first ? decodeEntities(first[1]!) : "" }];
+  });
 }
 
-/** The name a still's address ends in: `/figures/hash-map/put.svg` is "put", the id of its figure on the page. */
-function nameOfStill(src: string): string {
-  return src.slice(src.lastIndexOf("/") + 1, -".svg".length);
-}
+const ROOT = path.resolve(import.meta.dirname, "..");
 
-const STILLS_DIR = path.resolve(import.meta.dirname, "..", "content", "guides", "hash-map", "animations");
+/** Every committed still under a guides folder, by the figure id it is served as: `<guide>/<name>`. */
+function committedStills(guides: string): { id: string; file: string }[] {
+  const found: { id: string; file: string }[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".svg") && path.basename(dir) === "animations") {
+        const guide = path.relative(guides, path.dirname(dir)).split(path.sep).join("/");
+        found.push({ id: `${guide}/${entry.name.slice(0, -".svg".length)}`, file: full });
+      }
+    }
+  };
+  walk(guides);
+  return found;
+}
 
 /** Waits for every image to finish loading, including any the browser would have loaded lazily. */
 async function settleImages(page: Page) {
@@ -157,29 +177,38 @@ test("an address with no page answers 404 with the not-found page", async ({ pag
   expect(await accessibilityViolations(page)).toEqual([]);
 });
 
-// The route writes each committed still to out/ as it is. This checks what was built and what a
-// reader's browser is told, not only that the route's code is right.
+// The route writes each committed still to out/ as it is, the real guides' and the fixtures'
+// alike (the kit page shows a fixture figure). This checks what was built and what a reader's
+// browser is told, not only that the route's code is right.
 test("each exported still is the committed still, served as image/svg+xml", async ({ request }) => {
-  const committed = fs.readdirSync(STILLS_DIR).filter((name) => name.endsWith(".svg")).sort();
-  expect(committed).toEqual(["high-bits.svg", "put.svg", "resize.svg"]);
-  for (const name of committed) {
-    const bytes = fs.readFileSync(path.join(STILLS_DIR, name));
-    expect(fs.readFileSync(path.join(OUT, "figures", "hash-map", name)).equals(bytes), `out/figures/hash-map/${name}`).toBe(true);
-    const response = await request.get(`/figures/hash-map/${name}`);
-    expect(response.status(), name).toBe(200);
-    expect(response.headers()["content-type"], name).toBe("image/svg+xml");
-    expect((await response.body()).equals(bytes), `${name} as served`).toBe(true);
+  const committed = [
+    ...committedStills(path.join(ROOT, "content", "guides")),
+    ...committedStills(path.join(ROOT, "fixtures", "content", "guides")),
+  ].sort((a, b) => a.id.localeCompare(b.id));
+  expect(committed.map((still) => still.id)).toEqual([
+    "example/first-part/put",
+    "hash-map/high-bits",
+    "hash-map/put",
+    "hash-map/resize",
+  ]);
+  for (const { id, file } of committed) {
+    const bytes = fs.readFileSync(file);
+    expect(fs.readFileSync(path.join(OUT, "figures", `${id}.svg`)).equals(bytes), `out/figures/${id}.svg`).toBe(true);
+    const response = await request.get(`/figures/${id}.svg`);
+    expect(response.status(), id).toBe(200);
+    expect(response.headers()["content-type"], id).toBe("image/svg+xml");
+    expect((await response.body()).equals(bytes), `${id} as served`).toBe(true);
   }
 });
 
-// The fixture figure is exported too, so the kit page's image works without JavaScript.
-test("the fixture figure's still is exported as the committed still", async ({ request }) => {
-  const bytes = fs.readFileSync(path.join(import.meta.dirname, "..", "fixtures/content/guides/example/first-part/animations/put.svg"));
-  expect(fs.readFileSync(path.join(OUT, "figures", "example", "first-part", "put.svg")).equals(bytes)).toBe(true);
-  const response = await request.get("/figures/example/first-part/put.svg");
-  expect(response.status()).toBe(200);
-  expect(response.headers()["content-type"]).toBe("image/svg+xml");
-  expect((await response.body()).equals(bytes)).toBe(true);
+// The sweep below matches each player to its still by the name in the still's captions, so check
+// that reading against the kit, which shows two figures both called put in their own guides.
+test("each still on the kit is matched to its figure by the name its captions carry", () => {
+  expect(stillsIn(fileFor("/kit/")!)).toEqual([
+    { src: "/figures/hash-map/put.svg", name: "put" },
+    { src: "/figures/hash-map/high-bits.svg", name: "high-bits" },
+    { src: "/figures/example/first-part/put.svg", name: "part-put" },
+  ]);
 });
 
 test.describe("every page", () => {
@@ -240,10 +269,10 @@ test.describe("every page", () => {
       // Each figure's still is built, and the page has one player for each still and no other:
       // the players' names are the stills' names.
       const stills = stillsIn(fileFor(url)!);
-      expect(stills.filter((src) => fileFor(new URL(src, origin).pathname) === null)).toEqual([]);
+      expect(stills.filter(({ src }) => fileFor(new URL(src, origin).pathname) === null)).toEqual([]);
       expect(await page.locator("[data-figure-player]").count(), "one player for each still").toBe(stills.length);
       const players = await page.locator("[data-figure-player] figure[data-figure]").evaluateAll((els) => els.map((el) => el.id));
-      expect([...players].sort()).toEqual(stills.map(nameOfStill).sort());
+      expect([...players].sort()).toEqual(stills.map(({ name }) => name).sort());
       const figures = await page.locator("figure[data-figure]").all();
 
       // Each figure opens at step 1 of the steps it declares, and Next moves it on a step.

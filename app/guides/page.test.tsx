@@ -1,16 +1,25 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import Guides, { metadata } from "./page";
 
 afterEach(cleanup);
 
 describe("the guides page", () => {
-  it("has one heading in its main content", () => {
+  it("has Guides as its one h1, in its main content", () => {
     render(<Guides />);
-    expect(screen.getAllByRole("heading")).toHaveLength(1);
     const heading = screen.getByRole("heading", { level: 1, name: "Guides" });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("main").contains(heading)).toBe(true);
+  });
+
+  it("lists the site's one series as a card linking to its page, and no empty list of standalone guides", () => {
+    render(<Guides />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Series"]);
+    const series = screen.getByRole("region", { name: "Series" });
+    const link = within(series).getByRole("link", { name: "The Definitive Guide to Lucene" });
+    expect(link.getAttribute("href")).toBe("/guides/lucene/");
+    expect(series.textContent).toContain("In progress, first part coming");
   });
 
   it("is titled Guides", () => {
