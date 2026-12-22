@@ -21,10 +21,13 @@ export function Mermaid({ chart }: { chart: string }) {
   );
 }
 
-/** The chart's source. It can be wider than a phone, so it scrolls, and takes focus to be scrolled by keys. */
+/**
+ * The chart's source. It can be wider than a phone, so it scrolls, and is a named region that takes
+ * focus to be scrolled by keys, as renderMarkdown makes every code block.
+ */
 function Source({ chart, failed = false }: { chart: string; failed?: boolean }) {
   return (
-    <pre className="mermaid-source" tabIndex={0} data-mermaid={failed ? "failed" : undefined}>
+    <pre className="mermaid-source" role="region" aria-label="Diagram source" tabIndex={0} data-mermaid={failed ? "failed" : undefined}>
       {chart}
     </pre>
   );

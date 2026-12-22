@@ -111,20 +111,23 @@ code {
 
 /* A name in running text, such as a test's, can be wider than a phone; it breaks anywhere rather than
    push the page sideways. Code in a pre keeps its lines and scrolls inside its box, and code in a
-   table stays whole, since a table too wide for the page scrolls inside itself. */
+   table stays whole on one line, since a table too wide for the page scrolls inside its region. */
 :not(pre) > code {
   overflow-wrap: anywhere;
 }
 
 :is(td, th) code {
-  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
-/* A table wider than the page scrolls sideways inside itself, as a pre does; renderMarkdown puts it
-   in the order of Tab so a reader on a keyboard can scroll it. */
+/* A table stays a table, since changing its display loses its meaning to some screen readers.
+   renderMarkdown puts it inside a region, reached by Tab, that scrolls sideways when the table is
+   wider than the page. */
 table {
   border-collapse: collapse;
-  display: block;
+}
+
+[data-scroll="table"] {
   max-width: 100%;
   overflow-x: auto;
 }
@@ -501,6 +504,29 @@ th {
 
 .prose p {
   margin: 1.1em 0;
+}
+
+/* Lists in an article: discs and numbers in the body's type, spaced as paragraphs are, and a list
+   inside a list indented a step further. */
+.prose :is(ul, ol) {
+  margin: 1.1em 0;
+  padding-left: 1.5em;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li + li {
+  margin-top: 0.3em;
+}
+
+.prose li > :is(ul, ol) {
+  margin: 0.3em 0;
 }
 
 .prose h2,

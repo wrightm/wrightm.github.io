@@ -7,6 +7,7 @@ export const KIT_PARTS: readonly string[] = [
   "Coloured term",
   "Margin note",
   "Code block",
+  "List",
   "Source excerpt",
   "Series card",
   "Series navigation",
@@ -19,3 +20,36 @@ export const KIT_PARTS: readonly string[] = [
 export function kitId(part: string): string {
   return `kit-${part.toLowerCase().replaceAll(" ", "-")}`;
 }
+
+/**
+ * The Markdown the kit renders through renderMarkdown, for the parts a guide's body is made of, so
+ * the kit shows exactly the markup a guide does.
+ */
+export const KIT_MARKDOWN: Readonly<Record<string, string>> = {
+  "Code block": [
+    "```java",
+    "int mid = lo + (hi - lo) / 2;",
+    "```",
+    "",
+    "| Operation | Cost |",
+    "| - | - |",
+    "| Look up a key | O(1) on average |",
+    "| Walk every key | O(n) |",
+    "",
+  ].join("\n"),
+  List: [
+    "A bulleted list, with a numbered list inside it:",
+    "",
+    "- Hash the key.",
+    "- Pick its bucket:",
+    "  1. mask the hash to the table's length;",
+    "  2. walk the chain there.",
+    "- Return the value.",
+    "",
+    "A numbered list:",
+    "",
+    "1. Put the key.",
+    "2. Grow the table when it passes its threshold.",
+    "",
+  ].join("\n"),
+};

@@ -18,16 +18,65 @@ function remarkDropTitle(): Transformer {
   };
 }
 
-type HastNode = { tagName?: string; properties: Record<string, unknown>; children?: HastNode[] };
+type HastNode = {
+  type: string;
+  tagName?: string;
+  value?: string;
+  properties: Record<string, unknown>;
+  children: HastNode[];
+};
 
-/** What scrolls sideways when it is wider than the page: a code block with a long line, a table with many columns. */
-const SCROLLS = ["pre", "table"];
+/** A node's text, as a screen reader would read it. */
+function text(node: HastNode): string {
+  return node.value ?? node.children.map(text).join("");
+}
 
-/** Puts every code block and table in the order of Tab, since a reader on a keyboard scrolls what has focus. */
-function rehypeFocusableScrolling() {
+/** The properties that make a block that scrolls sideways a region a reader on a keyboard can reach by Tab, and name it. */
+function region(kind: string, label: string): Record<string, unknown> {
+  return { dataScroll: kind, role: "region", ariaLabel: label, tabIndex: 0 };
+}
+
+/** "Code block", with the block's language when it names one: "Code block: java". */
+function codeLabel(pre: HastNode): string {
+  const language = pre.children
+    .flatMap((child) => (child.properties?.className as string[] | undefined) ?? [])
+    .find((name) => name.startsWith("language-"));
+  return language ? `Code block: ${language.slice("language-".length)}` : "Code block";
+}
+
+/** "Table", with the table's column headings when it has some: "Table: Operation, Cost". */
+function tableLabel(table: HastNode): string {
+  const headings: string[] = [];
+  const collect = (node: HastNode) => {
+    if (node.tagName === "th") headings.push(text(node));
+    else node.children?.forEach(collect);
+  };
+  collect(table);
+  return headings.length ? `Table: ${headings.join(", ")}` : "Table";
+}
+
+/**
+ * Makes what can be wider than the page, a code block with a long line or a table with many
+ * columns, a named region in the order of Tab, since a reader on a keyboard scrolls what has focus.
+ * A pre scrolls itself and takes the region's properties. A table is left a table, because a table
+ * whose display is changed loses its meaning to some screen readers, and goes inside a region that
+ * scrolls. Whether a block overflows depends on the reader's screen and text size, which a build
+ * cannot know, so every one is a region.
+ */
+function rehypeScrollingRegions() {
   const visit = (node: HastNode) => {
-    if (SCROLLS.includes(node.tagName!)) node.properties.tabIndex = 0;
-    node.children?.forEach(visit);
+    node.children?.forEach((child, i) => {
+      if (child.tagName === "pre") Object.assign(child.properties, region("code", codeLabel(child)));
+      if (child.tagName === "table") {
+        node.children[i] = {
+          type: "element",
+          tagName: "div",
+          properties: region("table", tableLabel(child)),
+          children: [child],
+        };
+      }
+      visit(child);
+    });
   };
   return visit;
 }
@@ -38,8 +87,8 @@ function rehypeFocusableScrolling() {
  *
  * The order matters. GitHub's tables and the like are read first. The title goes before anything
  * looks at headings. Figure and Mermaid elements are made in remark, and rehype-raw is told to pass
- * them through untouched, or it fails on them. Slugs, and the place in the order of Tab of what
- * scrolls, come after rehype-raw, so a heading, pre or table written as raw HTML gets them too.
+ * them through untouched, or it fails on them. Slugs, and the regions that hold what scrolls,
+ * come after rehype-raw, so a heading, pre or table written as raw HTML gets them too.
  *
  * `path` is the article's folder under guides/ and starts every error; `root` is the guides folder
  * it came from, where its figures' traces are; `github` is the address relative links resolve against.
@@ -59,7 +108,7 @@ export async function renderMarkdown(
       remarkMermaid,
       [remarkLinks, { path: options.path, github: options.github }],
     ],
-    rehypePlugins: [[rehypeRaw, { passThrough: nodeTypes }], rehypeSlug, rehypeFocusableScrolling],
+    rehypePlugins: [[rehypeRaw, { passThrough: nodeTypes }], rehypeSlug, rehypeScrollingRegions],
   });
   const { figurePrefix, headingOffset } = options;
   return <Content components={markdownComponents(options.root, { figurePrefix, headingOffset })} />;

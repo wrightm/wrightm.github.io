@@ -19,6 +19,13 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+/** The markup renderMarkdown gives a Markdown body, read back as the browser would, to compare with the page's. */
+async function asAGuide(markdown: string): Promise<string> {
+  const div = document.createElement("div");
+  div.innerHTML = renderToStaticMarkup(await renderMarkdown(markdown, { path: "kit", root: FIXTURE_GUIDES }));
+  return div.innerHTML;
+}
+
 function section(name: string): HTMLElement {
   return screen.getByRole("region", { name });
 }
@@ -151,8 +158,7 @@ describe("the kit page", async () => {
   it("shows a code block and a table as a guide renders them, each a named region reached by Tab", async () => {
     render(await Kit());
     const code = section("Code block");
-    const guide = renderToStaticMarkup(await renderMarkdown(KIT_MARKDOWN["Code block"]!, { path: "kit", root: FIXTURE_GUIDES }));
-    expect(code.querySelector(".prose")!.innerHTML).toBe(guide);
+    expect(code.querySelector(".prose")!.innerHTML).toBe(await asAGuide(KIT_MARKDOWN["Code block"]!));
     expect(code.querySelector("pre[data-scroll=code] code")?.textContent).toBeTruthy();
     expect(within(code).getByRole("region", { name: "Code block: java" }).tagName).toBe("PRE");
     const table = within(within(code).getByRole("region", { name: "Table: Operation, Cost" })).getByRole("table");
@@ -163,8 +169,7 @@ describe("the kit page", async () => {
   it("shows a bulleted list with a numbered list inside it, and a numbered list, as a guide renders them", async () => {
     render(await Kit());
     const part = section("List");
-    const guide = renderToStaticMarkup(await renderMarkdown(KIT_MARKDOWN.List!, { path: "kit", root: FIXTURE_GUIDES }));
-    expect(part.querySelector(".prose")!.innerHTML).toBe(guide);
+    expect(part.querySelector(".prose")!.innerHTML).toBe(await asAGuide(KIT_MARKDOWN.List!));
     expect(Array.from(part.querySelectorAll(".prose ul, .prose ol"), (list) => [list.tagName, list.parentElement!.tagName])).toEqual([
       ["UL", "DIV"],
       ["OL", "LI"],
