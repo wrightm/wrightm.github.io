@@ -258,6 +258,51 @@ test.describe("the kit page", () => {
     const empty = await part.locator(".excerpt-empty").evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
     expect(empty).toBe("2px");
   });
+
+  test("Tab reaches each figure's controls in order, each with a visible focus outline, and nothing in its dots", async ({
+    page,
+    browserName,
+  }) => {
+    // Safari's Tab reaches only text fields unless the reader turns on "Press Tab to highlight each
+    // item"; Option-Tab reaches every control, so that is the key a Safari reader uses.
+    const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+    await page.goto("/kit/");
+    for (const figure of await page.locator("figure[data-figure]").all()) await hydratedFigure(figure);
+    await expect(page.locator(".dots :is(a, button, input, select, textarea, [tabindex], [contenteditable])")).toHaveCount(0);
+
+    // Walk the whole page with Tab, from the top, until focus comes back round to where it has been.
+    const reached: { figure: string; name: string; inDots: boolean; outline: string }[] = [];
+    for (let presses = 0; presses < 300; presses++) {
+      await page.keyboard.press(tab);
+      const here = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el || el === document.body || el.hasAttribute("data-walked")) return null;
+        el.setAttribute("data-walked", "");
+        const s = getComputedStyle(el);
+        return {
+          figure: el.closest("figure[data-figure]")?.id ?? "",
+          name: el.tagName === "FIGURE" ? "figure" : el.textContent!.replace(/[◀▶]/g, "").trim(),
+          inDots: el.closest(".dots") !== null,
+          outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
+        };
+      });
+      if (here === null) break;
+      reached.push(here);
+    }
+
+    expect(reached.filter((r) => r.inDots)).toEqual([]);
+    const inFigures = reached.filter((r) => r.figure !== "");
+    expect(inFigures.map((r) => `${r.figure}: ${r.name}`)).toEqual(
+      [
+        ["frame", ["Back", "Next"]],
+        ["put", ["Back", "Next", "Show code"]],
+        ["high-bits", ["Back", "Next", "Show code"]],
+        ["part-put", ["Back", "Next", "Show code"]],
+        ["home-put", ["Back", "Next", "Show code", "Read the part →"]],
+      ].flatMap(([figure, controls]) => ["figure", ...(controls as string[])].map((name) => `${figure}: ${name}`)),
+    );
+    for (const r of inFigures) expect(r.outline, `${r.figure}: ${r.name}`).toBe("solid 2px rgb(200, 64, 30)");
+  });
 });
 
 test.describe("the figure frame", () => {

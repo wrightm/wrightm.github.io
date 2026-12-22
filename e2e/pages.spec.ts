@@ -26,6 +26,15 @@ const EXPECTED = [
 /** The accessibility rules each page must pass: WCAG 2.0 and 2.1, levels A and AA. */
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
+/**
+ * The most each page may transfer as it loads, in KB of 1024 bytes: the sum of every response's
+ * encoded body, before any press. A page not named here has the default.
+ */
+const BUDGET_KB: Record<string, number> = { default: 0 };
+
+/** The pages that ask search engines not to index them: the kit, and Next's two copies of the not-found page. */
+const NOINDEX = ["/kit/", "/404/", "/_not-found/"];
+
 function pagesIn(dir: string): string[] {
   const found: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -241,6 +250,16 @@ test.describe("every page", () => {
       expect((await page.title()).trim()).not.toBe("");
       await expect(page.locator("h1:visible")).toHaveCount(1);
 
+      // Only the kit and the not-found pages ask not to be indexed, and only the kit links to the kit.
+      const robots = await page.locator('meta[name="robots"]').evaluateAll((metas) => metas.map((m) => m.getAttribute("content")));
+      expect(robots).toEqual(NOINDEX.includes(url) ? ["noindex"] : []);
+      if (url !== "/kit/") {
+        const toKit = await page.$$eval("a[href]", (links) =>
+          links.map((a) => (a as HTMLAnchorElement).href).filter((href) => new URL(href).pathname.startsWith("/kit")),
+        );
+        expect(toKit).toEqual([]);
+      }
+
       // Every same-origin link names a built file, and its fragment names something in that file.
       const hrefs = await page.$$eval("a[href]", (links) => links.map((a) => (a as HTMLAnchorElement).href));
       const broken: string[] = [];
@@ -283,14 +302,102 @@ test.describe("every page", () => {
         await expect(label).toHaveText(`Step 1 of ${total}`);
         await expect(figure.locator(".dots > *")).toHaveCount(total);
         if (total < 2) continue;
+        // The caption is the figure's aria-live paragraph, so its new text is what a screen reader says.
+        const live = figure.locator("p[aria-live]");
+        const before = await live.textContent();
         await figure.getByRole("button", { name: "Next" }).click();
         await expect(label).toHaveText(`Step 2 of ${total}`);
+        await expect(live).not.toHaveText(before!);
+        await expect(live).toHaveText(new RegExp(`^Step 2 of ${total}`));
       }
 
       expect(await accessibilityViolations(page)).toEqual([]);
 
       await page.waitForLoadState("networkidle");
       expect(problems).toEqual([]);
+    });
+  }
+});
+
+// Review Focus 1: the narrowest phone the site supports. Nothing may push the page sideways, a
+// figure's drawing and controls stay inside its frame, and code wider than the column scrolls
+// inside its own box.
+test.describe("every page at 360 × 740", () => {
+  test.describe.configure({ mode: "parallel" });
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  // The pre check below passes on a page whose code all fits, so make sure the kit has some that does not.
+  test("the kit has a pre wider than its column, to check the scrolling against", async ({ page }) => {
+    await page.goto("/kit/");
+    const wider = await page.locator("pre").evaluateAll((pres) => pres.filter((pre) => pre.scrollWidth > pre.clientWidth).length);
+    expect(wider).toBeGreaterThan(0);
+  });
+
+  for (const url of PAGES) {
+    test(url, async ({ page }) => {
+      await page.goto(url);
+      await page.waitForLoadState("networkidle");
+      const found = await page.evaluate(() => {
+        const width = window.innerWidth;
+        const scrollers = ".stage, pre";
+        const figures = Array.from(document.querySelectorAll<HTMLElement>("[data-figure]"));
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          width,
+          // A drawing wider than its figure, or any part of the figure outside it but what scrolls inside the stage or a pre.
+          outsideFigures: figures.flatMap((figure) => {
+            const box = figure.getBoundingClientRect();
+            return Array.from(figure.querySelectorAll("*"))
+              .filter((el) => el.tagName.toLowerCase() === "svg" || !el.parentElement!.closest(scrollers))
+              .filter((el) => {
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && (r.left < box.left - 0.5 || r.right > box.right + 0.5);
+              })
+              .map((el) => `${figure.id}: ${el.tagName.toLowerCase()}.${el.getAttribute("class") ?? ""}`);
+          }),
+          drawings: figures.flatMap((figure) =>
+            Array.from(figure.querySelectorAll("svg"), (svg) => ({
+              figure: figure.id,
+              fits: svg.getBoundingClientRect().width <= figure.getBoundingClientRect().width + 0.5,
+            })),
+          ),
+          // Each pre wider than its box scrolls inside it, and the box itself stays on the page.
+          pres: Array.from(document.querySelectorAll("pre"))
+            .filter((pre) => pre.scrollWidth > pre.clientWidth || pre.getBoundingClientRect().right > width)
+            .map((pre) => ({
+              scrolls: ["auto", "scroll"].includes(getComputedStyle(pre).overflowX),
+              onPage: pre.getBoundingClientRect().right <= width,
+            })),
+        };
+      });
+      expect(found.scrollWidth, "the page scrolls sideways").toBeLessThanOrEqual(found.width);
+      expect(found.drawings.filter((d) => !d.fits)).toEqual([]);
+      expect(found.outsideFigures).toEqual([]);
+      for (const pre of found.pres) expect(pre).toEqual({ scrolls: true, onPage: true });
+    });
+  }
+});
+
+// What each page costs a reader to load, before they press anything. The server sends every file
+// as it is, uncompressed, so the bytes are the built files' own sizes and do not depend on the
+// machine; a browser that asks for fewer files (Safari fetches fewer fonts) comes in under.
+test.describe("every page's weight", () => {
+  test.describe.configure({ mode: "parallel" });
+
+  for (const url of PAGES) {
+    test(url, async ({ page }) => {
+      const sizes: Promise<{ url: string; bytes: number }>[] = [];
+      page.on("requestfinished", (request) => {
+        sizes.push(request.sizes().then((s) => ({ url: request.url(), bytes: s.responseBodySize })));
+      });
+      await page.goto(url);
+      await page.waitForLoadState("networkidle");
+      const responses = await Promise.all(sizes);
+      expect(responses.length).toBeGreaterThan(0);
+      const kb = responses.reduce((sum, r) => sum + r.bytes, 0) / 1024;
+      const largest = [...responses].sort((a, b) => b.bytes - a.bytes).slice(0, 3);
+      const named = largest.map((r) => `${new URL(r.url).pathname} ${(r.bytes / 1024).toFixed(1)} KB`).join(", ");
+      expect(kb, `${url} transferred ${kb.toFixed(1)} KB; largest: ${named}`).toBeLessThanOrEqual(BUDGET_KB[url] ?? BUDGET_KB.default!);
     });
   }
 });

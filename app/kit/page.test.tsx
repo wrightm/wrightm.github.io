@@ -17,22 +17,6 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-const BUILT = [
-  "Header",
-  "Kicker",
-  "Figure frame",
-  "Step caption",
-  "Coloured term",
-  "Margin note",
-  "Code block",
-  "Source excerpt",
-  "Series card",
-  "Series navigation",
-  "Diagram",
-  "A part page",
-  "Homepage",
-];
-
 function section(name: string): HTMLElement {
   return screen.getByRole("region", { name });
 }
@@ -45,20 +29,23 @@ describe("the kit page", async () => {
     expect(screen.getByRole("main").className).toBe("wrap");
   });
 
-  it("has an h2 for each part built so far, each a name from the list, in the list's order", async () => {
+  it("asks search engines not to index it", () => {
+    expect(metadata.robots).toEqual({ index: false });
+  });
+
+  it("has an h2 for every part in the list, in the list's order, and no other part", async () => {
     render(await Kit());
     const main = screen.getByRole("main");
     const names = Array.from(main.querySelectorAll(":scope > section > h2"), (h) => h.textContent!);
-    expect(names).toEqual(BUILT);
+    expect(names).toEqual([...KIT_PARTS]);
     // The only other h2 is the title of the part shown on the page, a level under the kit's own h1.
     const others = screen.getAllByRole("heading", { level: 2 }).filter((h) => !names.includes(h.textContent!));
     expect(others.map((h) => h.textContent)).toEqual(["The first part of the example series"]);
-    expect(names).toEqual(KIT_PARTS.filter((part) => names.includes(part)));
   });
 
   it("gives each part a section named by its heading", async () => {
     render(await Kit());
-    for (const name of BUILT) {
+    for (const name of KIT_PARTS) {
       // The section's own heading, not the h2 of the part shown in the last section.
       const heading = section(name).querySelector(":scope > h2")!;
       expect(heading.id).toBe(kitId(name));
