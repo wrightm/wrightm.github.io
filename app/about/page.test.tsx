@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The page is loaded inside each test, not at the top of this file: its metadata is computed when
-// it loads, so a fault there fails a named test instead of the whole file.
+// The page is loaded afresh inside each test, not once at the top of this file: its metadata is
+// computed when it loads, so a fault there fails a named test instead of the whole file, and the
+// mutation run, which re-runs only the tests that load a module, re-runs each of them.
+beforeEach(() => vi.resetModules());
 const load = () => import("./page");
 
 afterEach(cleanup);
