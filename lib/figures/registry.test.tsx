@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { HashTablePlayer } from "../../components/HashTablePlayer";
 import { layoutTrace, slimState } from "../render/hash-table/layout";
 import type { HashTableTrace, Trace } from "../trace/types";
 import { loadTrace } from "./load";
-import { FIGURES } from "./registry";
+import { entryFor, type FigureKind, FIGURES, figureOf, type Registry } from "./registry";
 
 const put = loadTrace("hash-map/put") as HashTableTrace;
 const highBits = loadTrace("hash-map/high-bits") as HashTableTrace;
@@ -79,5 +80,49 @@ describe("the hash table's drawing", () => {
   it("draws the grid layout for a grid trace", () => {
     expect(svgOf(highBits, 0).textContent).toContain("longest");
     expect(svgOf(put, 0).textContent).not.toContain("longest");
+  });
+});
+
+// A union of two kinds that exist only in this file, so the lookup is tried on more than the one
+// kind the site has today. If it were tied to the hash table again, these would fail.
+type Dots = { kind: "dots"; dots: number };
+type Word = { kind: "word"; word: string };
+
+function twoKinds(): Registry<Dots | Word> {
+  return {
+    dots: { prepare: (trace) => trace.dots, Player: () => null, drawing: () => createElement("svg", { "data-kind": "dots" }) },
+    word: { prepare: (trace) => trace.word, Player: () => null, drawing: () => createElement("svg", { "data-kind": "word" }) },
+  };
+}
+
+describe("entryFor", () => {
+  it("finds the entry of the trace's own kind, in a registry of two kinds", () => {
+    const figures = twoKinds();
+    const word: Dots | Word = { kind: "word", word: "hello" };
+    const dots: Dots | Word = { kind: "dots", dots: 3 };
+    expect(entryFor(figures, word)).toBe(figures.word);
+    expect(entryFor(figures, dots)).toBe(figures.dots);
+    expect(entryFor(figures, word).prepare(word)).toBe("hello");
+  });
+
+  it("types the entry for the whole union, or for one kind when it is named", () => {
+    expectTypeOf(entryFor<Dots | Word>).returns.toEqualTypeOf<FigureKind<Dots | Word>>();
+    expectTypeOf(entryFor<Dots | Word, "word">).returns.toEqualTypeOf<FigureKind<Word>>();
+  });
+});
+
+describe("figureOf", () => {
+  it("looks the trace's kind up in FIGURES", () => {
+    expect(figureOf(loadTrace("hash-map/put"))).toBe(FIGURES["hash-table"]);
+  });
+
+  it("finds a kind other than the hash table, so nothing ties the lookup to it", () => {
+    const counter = { ...FIGURES["hash-table"] };
+    Object.assign(FIGURES, { counter });
+    try {
+      expect(figureOf({ ...loadTrace("hash-map/put"), kind: "counter" } as unknown as Trace)).toBe(counter);
+    } finally {
+      delete (FIGURES as Record<string, unknown>).counter;
+    }
   });
 });

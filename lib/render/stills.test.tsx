@@ -212,6 +212,19 @@ describe("renderStill", () => {
     expect(Math.max(...lines(caption!))).toBeGreaterThan(46);
   });
 
+  it("draws a trace of another kind with that kind's own drawing", () => {
+    const drawing = vi.fn(() => createElement("svg", { viewBox: "0 0 100 50", "data-marker": "counter" }));
+    Object.assign(FIGURES, { counter: { ...FIGURES["hash-table"], drawing } });
+    try {
+      const counter = { ...shortTrace, kind: "counter" } as unknown as Trace;
+      const svg = renderStill(counter);
+      expect(drawing).toHaveBeenCalledWith(counter, 0);
+      expect(svg).toContain('data-marker="counter"');
+    } finally {
+      delete (FIGURES as Record<string, unknown>).counter;
+    }
+  });
+
   it("measures the drawing from its viewBox, and says so when it has none", () => {
     vi.spyOn(FIGURES["hash-table"], "drawing").mockReturnValue(createElement("svg"));
     expect(() => renderStill(shortTrace)).toThrow("test/awkward: the drawing has no viewBox to measure it by");
