@@ -366,10 +366,20 @@ th {
   color: var(--card);
 }
 
-/* At an end the button stays focusable, so it is faded rather than disabled. */
+/*
+ * At an end the button stays focusable, so it is faded rather than disabled. Its colours fade, as
+ * the mockup's 30% does over the card, but not the button itself: opacity would fade the focus ring.
+ */
 .ctl button[aria-disabled="true"] {
-  opacity: 0.3;
+  color: color-mix(in srgb, var(--text) 30%, var(--card));
+  border-color: color-mix(in srgb, var(--text) 30%, var(--card));
   cursor: default;
+}
+
+.ctl button.primary[aria-disabled="true"] {
+  color: var(--card);
+  background: color-mix(in srgb, var(--accent) 30%, var(--card));
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--card));
 }
 
 .dots {

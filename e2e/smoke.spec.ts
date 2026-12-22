@@ -313,7 +313,10 @@ test.describe("the figure frame", () => {
     await page.goto(`/kit/#${NAME}-2`);
     await expect(stepLabel(page)).toHaveText("Step 2 of 3");
     await expect(figureOn(page)).toBeInViewport();
-    await expect.poll(() => figureOn(page).evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(0);
+    // Math.abs, because a top a hair above the window rounds to -0, which toBe(0) refuses.
+    await expect
+      .poll(() => figureOn(page).evaluate((el) => Math.abs(Math.round(el.getBoundingClientRect().top))))
+      .toBe(0);
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   });
 

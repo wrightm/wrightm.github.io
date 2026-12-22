@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useReducer, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import { parseStepAddress, stepAddress } from "../lib/player/address";
 import { INITIAL, type PlayerAction, type PlayerState, playerReducer } from "../lib/player/reducer";
 
@@ -53,13 +53,18 @@ export function FigureFrame<S extends FrameStep>({ name, title, steps, renderSte
   const [state, dispatch] = useReducer((s: PlayerState, a: PlayerAction) => playerReducer(s, a, stepCount), INITIAL);
   const [showCode, setShowCode] = useState(false);
   const reducedMotion = useReducedMotion();
+  const figure = useRef<HTMLElement>(null);
 
-  // The address opens the figure at the step it names, on load and whenever a link moves it.
-  // An address that names no step of this figure leaves it where it is.
+  // The address opens the figure at the step it names, on load and whenever a link moves it, and
+  // brings the figure into view at once: no element has the id "put-3", so the browser will not.
+  // An address that names no step of this figure leaves it, and the page, where they are. A press
+  // writes the address with replaceState, which fires no hashchange, so it never scrolls.
   useEffect(() => {
     const follow = () => {
       const index = parseStepAddress(window.location.hash, name, stepCount);
-      if (index !== null) dispatch({ type: "seek", index });
+      if (index === null) return;
+      dispatch({ type: "seek", index });
+      figure.current!.scrollIntoView({ block: "start", behavior: "instant" });
     };
     follow();
     window.addEventListener("hashchange", follow);
@@ -89,6 +94,7 @@ export function FigureFrame<S extends FrameStep>({ name, title, steps, renderSte
 
   return (
     <figure
+      ref={figure}
       id={name}
       data-figure=""
       data-steps={stepCount}

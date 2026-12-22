@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { KIT_PARTS, kitId } from "../../lib/kit";
 import Kit, { metadata } from "./page";
 
-afterEach(cleanup);
+// Pressing Next in the kit's frame writes its address; clear it, so the next render starts at step 1.
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
 
 const BUILT = [
   "Header",

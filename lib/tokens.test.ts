@@ -3,7 +3,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { FONT, TERMS, TOKENS, contrast, linear } from "./tokens";
 
-const CSS = fs.readFileSync(path.resolve(import.meta.dirname, "..", "app", "global.css"), "utf8");
+// Comments are dropped, so a comment above a rule is not read as part of its selector.
+const CSS = fs
+  .readFileSync(path.resolve(import.meta.dirname, "..", "app", "global.css"), "utf8")
+  .replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** The value a custom property is given in global.css, or null when it is not set there. */
 function variable(name: string): string | null {
