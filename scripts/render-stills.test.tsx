@@ -55,6 +55,29 @@ describe("pnpm stills", () => {
     ]);
   });
 
+  it("draws the fixtures' stills too, in order of id, and says where", () => {
+    const site = siteWithTrace();
+    writeFiles(site, { "fixtures/content/guides/e/p/animations/f.trace.json": putText });
+    const { code, out } = run(site);
+    expect(code).toBe(0);
+    expect(out.map((l) => l.split(" ").filter(Boolean)[1])).toEqual([
+      "fixtures/content/guides/e/p/animations/f.svg",
+      "content/guides/g/animations/t.svg",
+    ]);
+    expect(fs.readFileSync(path.join(site, "fixtures/content/guides/e/p/animations/f.svg"), "utf8")).toBe(svg);
+  });
+
+  it("fails, naming both traces, when a figure id is in the content and in the fixtures", () => {
+    const site = siteWithTrace();
+    writeFiles(site, { "fixtures/content/guides/g/animations/t.trace.json": putText });
+    const { code, out, err } = run(site);
+    expect(code).toBe(1);
+    expect(out).toEqual([]);
+    expect(err).toEqual([expect.stringContaining("g/t: the same figure is in two places")]);
+    expect(err[0]).toContain(path.join(site, "content/guides/g/animations/t.trace.json"));
+    expect(err[0]).toContain(path.join(site, "fixtures/content/guides/g/animations/t.trace.json"));
+  });
+
   it("names the trace, as the id and file, when it is invalid, and exits 1", () => {
     const site = siteWithTrace(JSON.stringify({ version: 2 }));
     expect(run(site)).toEqual({ code: 1, out: [], err: [expect.stringMatching(/^g\/t\.trace\.json: .*version/)] });

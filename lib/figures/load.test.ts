@@ -3,7 +3,18 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tempDir, writeFiles } from "../../test/temp";
 import type { Step, Trace } from "../trace/types";
-import { CONTENT, excerptsOf, figureIds, loadTrace, stillPath, tracePath } from "./load";
+import {
+  CONTENT,
+  excerptsOf,
+  FIGURE_ROOTS,
+  figureIds,
+  figureRoots,
+  FIXTURE_GUIDES,
+  listFigures,
+  loadTrace,
+  stillPath,
+  tracePath,
+} from "./load";
 
 const SITE = path.resolve(import.meta.dirname, "..", "..");
 const ID = "hash-map/put";
@@ -31,6 +42,60 @@ afterEach(() => vi.restoreAllMocks());
 describe("CONTENT", () => {
   it("is the site's content/guides folder, where the build runs", () => {
     expect(CONTENT).toBe(path.join(SITE, "content", "guides"));
+  });
+});
+
+describe("FIXTURE_GUIDES, figureRoots and FIGURE_ROOTS", () => {
+  it("put the fixture guides in fixtures/content/guides, where the build runs", () => {
+    expect(FIXTURE_GUIDES).toBe(path.join(SITE, "fixtures", "content", "guides"));
+  });
+
+  it("are the content and the fixtures of a site folder, in that order", () => {
+    expect(figureRoots("/s")).toEqual([path.join("/s", "content", "guides"), path.join("/s", "fixtures", "content", "guides")]);
+  });
+
+  it("are, by default, those of the folder the build runs in", () => {
+    expect(FIGURE_ROOTS).toEqual([CONTENT, FIXTURE_GUIDES]);
+    expect(figureRoots()).toEqual(FIGURE_ROOTS);
+  });
+});
+
+describe("listFigures", () => {
+  const two = (a: Record<string, string>, b: Record<string, string>) => {
+    const roots = [tempDir("roots-a"), tempDir("roots-b")];
+    writeFiles(roots[0]!, a);
+    writeFiles(roots[1]!, b);
+    return roots;
+  };
+
+  it("lists the figures of every root with the root each is in, sorted by id", () => {
+    const [a, b] = two({ "z/animations/t.trace.json": "{}", "a/animations/t.trace.json": "{}" }, { "m/animations/t.trace.json": "{}" });
+    expect(listFigures([a!, b!])).toEqual([
+      { id: "a/t", root: a },
+      { id: "m/t", root: b },
+      { id: "z/t", root: a },
+    ]);
+  });
+
+  it("skips a root that is not there", () => {
+    const [a] = two({ "g/animations/t.trace.json": "{}" }, {});
+    expect(listFigures([path.join(a!, "nope"), a!])).toEqual([{ id: "g/t", root: a }]);
+  });
+
+  it("lists the site's three hash map figures and the fixture figure, by default", () => {
+    expect(listFigures()).toEqual([
+      { id: "example/first-part/put", root: FIXTURE_GUIDES },
+      { id: "hash-map/high-bits", root: CONTENT },
+      { id: "hash-map/put", root: CONTENT },
+      { id: "hash-map/resize", root: CONTENT },
+    ]);
+  });
+
+  it("fails, naming both traces, when one id is in two roots", () => {
+    const [a, b] = two({ "g/animations/t.trace.json": "{}" }, { "g/animations/t.trace.json": "{}" });
+    expect(() => listFigures([a!, b!])).toThrow(
+      new Error(`g/t: the same figure is in two places, ${path.join(a!, "g/animations/t.trace.json")} and ${path.join(b!, "g/animations/t.trace.json")}`),
+    );
   });
 });
 

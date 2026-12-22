@@ -42,7 +42,7 @@ describe("the workflows", () => {
     const { jobs } = site();
     const build = Object.values(jobs).find((job) => job.name === "site build");
     const builds = runsOf(build);
-    for (const command of ["pnpm typecheck", "pnpm test:coverage", "pnpm build", "pnpm exec playwright test"]) {
+    for (const command of ["pnpm spell", "pnpm typecheck", "pnpm test:coverage", "pnpm build", "pnpm exec playwright test"]) {
       expect(builds, command).toContain(command);
     }
     expect(runsOf(jobs.mutation)).toContain("pnpm mutation:full");

@@ -172,6 +172,16 @@ test("each exported still is the committed still, served as image/svg+xml", asyn
   }
 });
 
+// The fixture figure is exported too, so the kit page's image works without JavaScript.
+test("the fixture figure's still is exported as the committed still", async ({ request }) => {
+  const bytes = fs.readFileSync(path.join(import.meta.dirname, "..", "fixtures/content/guides/example/first-part/animations/put.svg"));
+  expect(fs.readFileSync(path.join(OUT, "figures", "example", "first-part", "put.svg")).equals(bytes)).toBe(true);
+  const response = await request.get("/figures/example/first-part/put.svg");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("image/svg+xml");
+  expect((await response.body()).equals(bytes)).toBe(true);
+});
+
 test.describe("every page", () => {
   test.describe.configure({ mode: "parallel" });
 

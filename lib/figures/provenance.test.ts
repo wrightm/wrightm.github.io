@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tempDir, writeFiles } from "../../test/temp";
-import { CONTENT } from "./load";
+import { CONTENT, FIGURE_ROOTS, FIXTURE_GUIDES } from "./load";
 import { checkProvenance, figureGuides } from "./provenance";
 
 const COMMIT = "182132d30a7c2cee4b3b3a2fc6a37be3ccd9c9ed";
@@ -65,6 +65,10 @@ describe("figureGuides", () => {
   it("finds the hash map guide in the site's content by default", () => {
     expect(figureGuides()).toEqual([path.join(CONTENT, "hash-map")]);
   });
+
+  it("finds the fixture part that has a figure", () => {
+    expect(figureGuides(FIXTURE_GUIDES)).toEqual([path.join(FIXTURE_GUIDES, "example/first-part")]);
+  });
 });
 
 describe("checkProvenance", () => {
@@ -73,9 +77,27 @@ describe("checkProvenance", () => {
   });
 
   it("passes the committed guides", () => {
-    const guides = figureGuides();
-    expect(guides.length).toBeGreaterThan(0);
+    const guides = FIGURE_ROOTS.flatMap((root) => figureGuides(root));
+    expect(guides).toHaveLength(2);
     for (const dir of guides) expect(checkProvenance(dir), dir).toEqual([]);
+  });
+
+  it("records the fixture figure as a byte-for-byte copy of the hash map's, from the same commit", () => {
+    const hash = path.join(CONTENT, "hash-map");
+    const fixture = path.join(FIXTURE_GUIDES, "example/first-part");
+    for (const file of ["animations/put.trace.json", "sources/ChainedHashMap.java"]) {
+      expect(fs.readFileSync(path.join(fixture, file)).equals(fs.readFileSync(path.join(hash, file))), file).toBe(true);
+    }
+    const record = (dir: string) => JSON.parse(fs.readFileSync(path.join(dir, "provenance.json"), "utf8")) as Record<string, unknown>;
+    const { repo, commit, files } = record(hash) as { repo: string; commit: string; files: Record<string, string> };
+    expect(record(fixture)).toEqual({
+      repo,
+      commit,
+      files: {
+        "animations/put.trace.json": files["animations/put.trace.json"],
+        "sources/ChainedHashMap.java": files["sources/ChainedHashMap.java"],
+      },
+    });
   });
 
   it("fails a guide with figures and no provenance.json", () => {
