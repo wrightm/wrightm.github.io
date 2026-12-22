@@ -70,6 +70,10 @@ describe("splitFrontMatter", () => {
       expect(failure(page(["title: [unclosed"]))).toMatch(new RegExp(`^${FILE}: the front matter is not valid YAML \\(.+\\)$`));
     });
 
+    it("on front matter with nothing between the two fences", () => {
+      expect(failure("---\n---\nBody\n")).toBe(`${FILE}: the front matter must be a list of keys, such as title: ...`);
+    });
+
     it.each([["empty", []], ["a list", ["- a"]], ["one word", ["word"]]])("on front matter that is %s", (_what, lines) => {
       expect(failure(page(lines))).toBe(`${FILE}: the front matter must be a list of keys, such as title: ...`);
     });

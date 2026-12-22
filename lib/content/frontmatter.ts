@@ -12,7 +12,8 @@ export type FrontMatter = {
 
 const KEYS = ["title", "summary", "date", "tags", "series", "part"];
 const FENCE = "---";
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+// Not anchored: isDay writes the day back out and compares it with the whole value.
+const DAY = /(\d{4})-(\d{2})-(\d{2})/;
 const SLUG = /^[a-z0-9-]+$/;
 
 const show = (value: unknown) => (value === undefined ? "nothing" : JSON.stringify(value));
@@ -20,7 +21,7 @@ const quoted = (words: string[]) => `${words.slice(0, -1).map((w) => `"${w}"`).j
 
 /** A day written YYYY-MM-DD that exists on the calendar: not 2026-02-30, which JavaScript would move to March. */
 function isDay(value: unknown): value is string {
-  const match = typeof value === "string" ? DAY.exec(value) : null;
+  const match = DAY.exec(String(value));
   if (!match) return false;
   const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
   return day.toISOString().slice(0, 10) === value;
