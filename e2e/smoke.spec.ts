@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
 /** Waits until React has hydrated a figure, so a press reaches its handlers. */
@@ -222,6 +223,28 @@ test.describe("the kit page", () => {
       ["rgb(143, 45, 86)", "rgb(244, 223, 232)"],
       ["rgb(22, 105, 109)", "rgb(217, 238, 238)"],
     ]);
+  });
+
+  test("shows its code block and table as a guide renders them: the table still a table, in a region that scrolls", async ({ page }) => {
+    await page.goto("/kit/");
+    const part = page.getByRole("region", { name: "Code block", exact: true });
+    await expect(part.getByRole("region", { name: "Code block: java" })).toHaveAttribute("tabindex", "0");
+    const region = part.getByRole("region", { name: "Table: Operation, Cost" });
+    await expect(region).toHaveAttribute("tabindex", "0");
+    expect(await region.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
+    expect(await region.getByRole("table").evaluate((el) => getComputedStyle(el).display)).toBe("table");
+  });
+
+  test("indents a list inside a list further than its parent, and numbers it", async ({ page }) => {
+    await page.goto("/kit/");
+    const part = page.getByRole("region", { name: "List" });
+    const [outer, inner] = await Promise.all(
+      [".prose > ul > li", ".prose li > ol > li"].map((selector) =>
+        part.locator(selector).first().evaluate((li) => ({ left: li.getBoundingClientRect().left, marker: getComputedStyle(li.parentElement!).listStyleType })),
+      ),
+    );
+    expect([outer!.marker, inner!.marker]).toEqual(["disc", "decimal"]);
+    expect(inner!.left).toBeGreaterThan(outer!.left);
   });
 
   test("sets the source excerpt on the code background, with 2px corners, a 2px accent rule on the current line and muted numbers", async ({
@@ -989,6 +1012,71 @@ test.describe("the hash map guide", () => {
     await expect(page.locator(".prose pre.mermaid-source")).toHaveCount(0);
     await expect(diagram).toContainText("carol → 27");
     await expect(diagram).toContainText("table (length 8)");
+  });
+
+  // At 1280 in Chrome and Safari, and on the phone: each project runs these.
+  test("leaves every table a table, in a named region reached by Tab, names every code block, and breaks no WCAG rule there", async ({
+    page,
+  }) => {
+    await page.goto(URL_PATH);
+    // Wait for the diagram, so its source has gone and only the article's own code blocks are left.
+    await expect(page.locator(".prose .mermaid-diagram svg")).toHaveCount(1);
+    const tables = await page.locator(".prose table").evaluateAll((els) =>
+      els.map((table) => ({
+        display: getComputedStyle(table).display,
+        region: table.parentElement!.matches('[data-scroll="table"][role="region"][tabindex="0"][aria-label^="Table: "]'),
+      })),
+    );
+    expect(tables).toEqual(Array(4).fill({ display: "table", region: true }));
+    await expect(page.locator(".prose").getByRole("table")).toHaveCount(4);
+    const code = await page
+      .locator(".prose pre")
+      .evaluateAll((els) => els.map((pre) => pre.matches('[data-scroll="code"][role="region"][tabindex="0"][aria-label^="Code block"]')));
+    expect(code).toEqual(Array(5).fill(true));
+    const { violations } = await new AxeBuilder({ page })
+      .include(".prose [data-scroll]")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(violations.map((v) => ({ rule: v.id, targets: v.nodes.map((node) => node.target.join(" ")) }))).toEqual([]);
+  });
+
+  test("keeps every piece of code inside a table on one line", async ({ page }) => {
+    await page.goto(URL_PATH);
+    const code = await page
+      .locator(".prose :is(td, th) code")
+      .evaluateAll((els) => els.map((el) => ({ text: el.textContent, lines: el.getClientRects().length })));
+    expect(code).toHaveLength(29);
+    expect(code.filter((c) => c.lines !== 1)).toEqual([]);
+  });
+
+  test("does not scroll sideways at 360 wide, with its tables kept whole", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto(URL_PATH);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    const broken = await page
+      .locator(".prose :is(td, th) code")
+      .evaluateAll((els) => els.filter((el) => el.getClientRects().length !== 1).map((el) => el.textContent));
+    expect(broken).toEqual([]);
+  });
+
+  test("marks its bulleted lists with discs and its numbered lists with numbers, indented, in the body's type", async ({ page }) => {
+    await page.goto(URL_PATH);
+    const look = (selector: string) =>
+      page.locator(selector).first().evaluate((list) => {
+        const s = getComputedStyle(list);
+        const p = getComputedStyle(document.querySelector(".prose > p")!);
+        const item = list.querySelector("li")!;
+        return {
+          marker: s.listStyleType,
+          position: s.listStylePosition,
+          indented: item.getBoundingClientRect().left - list.parentElement!.getBoundingClientRect().left > 0,
+          sameType: [s.fontSize, s.lineHeight].join() === [p.fontSize, p.lineHeight].join(),
+          spacing: [s.marginTop, s.marginBottom].join() === [p.marginTop, p.marginBottom].join(),
+        };
+      });
+    const expected = { position: "outside", indented: true, sameType: true, spacing: true };
+    expect(await look(".prose > ul")).toEqual({ marker: "disc", ...expected });
+    expect(await look(".prose > ol")).toEqual({ marker: "decimal", ...expected });
   });
 
   test("#resize-17 opens resize at step 17 and leaves put at step 1", async ({ page }) => {

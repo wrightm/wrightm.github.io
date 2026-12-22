@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 import { MERMAID_CONFIG } from "../lib/mermaid-theme";
 
 const CHART = "graph TD; A-->B";
-const SOURCE = '<pre class="mermaid-source" tabindex="0">graph TD; A--&gt;B</pre>';
-const FAILED = '<pre class="mermaid-source" tabindex="0" data-mermaid="failed">graph TD; A--&gt;B</pre>';
+const SOURCE = '<pre class="mermaid-source" role="region" aria-label="Diagram source" tabindex="0">graph TD; A--&gt;B</pre>';
+const FAILED = '<pre class="mermaid-source" role="region" aria-label="Diagram source" tabindex="0" data-mermaid="failed">graph TD; A--&gt;B</pre>';
 
 /** A stand-in for Mermaid that draws an SVG carrying the id it is given. */
 function fakeMermaid({ parses = true as boolean | "throws", renders = true } = {}) {

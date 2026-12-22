@@ -2,7 +2,9 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { KIT_PARTS, kitId } from "../../lib/kit";
+import { FIXTURE_GUIDES } from "../../lib/figures/load";
+import { KIT_MARKDOWN, KIT_PARTS, kitId } from "../../lib/kit";
+import { renderMarkdown } from "../../lib/markdown/render";
 import { INVENTED, KIT_DIAGRAMS, readDiagram } from "../../lib/kit-diagrams";
 import Kit, { metadata } from "./page";
 
@@ -146,13 +148,28 @@ describe("the kit page", async () => {
     expect(note.parentElement?.querySelector("p")).not.toBeNull();
   });
 
-  it("shows a code block and a table", async () => {
+  it("shows a code block and a table as a guide renders them, each a named region reached by Tab", async () => {
     render(await Kit());
     const code = section("Code block");
-    expect(code.querySelector("pre code")?.textContent).toBeTruthy();
-    expect(within(code).getByRole("table")).toBeTruthy();
-    expect(within(code).getAllByRole("columnheader").length).toBeGreaterThan(1);
-    expect(within(code).getAllByRole("row").length).toBeGreaterThan(1);
+    const guide = renderToStaticMarkup(await renderMarkdown(KIT_MARKDOWN["Code block"]!, { path: "kit", root: FIXTURE_GUIDES }));
+    expect(code.querySelector(".prose")!.innerHTML).toBe(guide);
+    expect(code.querySelector("pre[data-scroll=code] code")?.textContent).toBeTruthy();
+    expect(within(code).getByRole("region", { name: "Code block: java" }).tagName).toBe("PRE");
+    const table = within(within(code).getByRole("region", { name: "Table: Operation, Cost" })).getByRole("table");
+    expect(within(table).getAllByRole("columnheader").length).toBeGreaterThan(1);
+    expect(within(table).getAllByRole("row").length).toBeGreaterThan(1);
+  });
+
+  it("shows a bulleted list with a numbered list inside it, and a numbered list, as a guide renders them", async () => {
+    render(await Kit());
+    const part = section("List");
+    const guide = renderToStaticMarkup(await renderMarkdown(KIT_MARKDOWN.List!, { path: "kit", root: FIXTURE_GUIDES }));
+    expect(part.querySelector(".prose")!.innerHTML).toBe(guide);
+    expect(Array.from(part.querySelectorAll(".prose ul, .prose ol"), (list) => [list.tagName, list.parentElement!.tagName])).toEqual([
+      ["UL", "DIV"],
+      ["OL", "LI"],
+      ["OL", "DIV"],
+    ]);
   });
 
   it("shows a source excerpt with one current line, and the placeholder for a step with none", async () => {

@@ -52,12 +52,21 @@ describe("renderMarkdown", () => {
 
   it("turns a mermaid block into a Mermaid diagram, whose source shows until the browser draws it", async () => {
     const body = await page("```mermaid\nflowchart LR\n    a -->|sends| b\n```\n");
-    expect(body.innerHTML).toBe('<pre class="mermaid-source" tabindex="0">flowchart LR\n    a --&gt;|sends| b</pre>');
+    expect(body.innerHTML).toBe(
+      '<pre class="mermaid-source" role="region" aria-label="Diagram source" tabindex="0">flowchart LR\n    a --&gt;|sends| b</pre>',
+    );
   });
 
-  it("keeps any other code block as pre > code, with its language, reached by Tab so a reader on a keyboard can scroll it", async () => {
+  it("keeps any other code block as pre > code, with its language, as a named region reached by Tab so a reader on a keyboard can scroll it", async () => {
     const body = await page("```java\nint a = b < c ? 1 : 2;\n```\n");
-    expect(body.innerHTML).toBe('<pre tabindex="0"><code class="language-java">int a = b &lt; c ? 1 : 2;\n</code></pre>');
+    expect(body.innerHTML).toBe(
+      '<pre data-scroll="code" role="region" aria-label="Code block: java" tabindex="0"><code class="language-java">int a = b &lt; c ? 1 : 2;\n</code></pre>',
+    );
+  });
+
+  it("names a code block with no language a code block", async () => {
+    const body = await page("```\na\n```\n");
+    expect(body.innerHTML).toBe('<pre data-scroll="code" role="region" aria-label="Code block" tabindex="0"><code>a\n</code></pre>');
   });
 
   it("reaches by Tab a code block wherever it stands, inside a list or a quotation as well", async () => {
@@ -69,9 +78,17 @@ describe("renderMarkdown", () => {
     expect(body.querySelectorAll("[tabindex]")).toHaveLength(2);
   });
 
-  it("reaches by Tab a pre written as raw HTML, keeping its own attributes", async () => {
+  it("names a pre written as raw HTML a code block too, keeping its own attributes", async () => {
     const body = await page('<pre class="out">a</pre>\n');
-    expect(body.innerHTML).toBe('<pre class="out" tabindex="0">a</pre>');
+    const pre = body.querySelector("pre")!;
+    expect(Array.from(pre.attributes, (a) => [a.name, a.value])).toEqual([
+      ["class", "out"],
+      ["data-scroll", "code"],
+      ["role", "region"],
+      ["aria-label", "Code block"],
+      ["tabindex", "0"],
+    ]);
+    expect(pre.textContent).toBe("a");
   });
 
   it("resolves a relative link against the GitHub base", async () => {
@@ -121,9 +138,26 @@ describe("renderMarkdown", () => {
     expect(Array.from(body.querySelectorAll("td"), (td) => td.textContent)).toEqual(["1", "2"]);
   });
 
-  it("reaches a table by Tab, since a wide one scrolls sideways inside itself on a phone", async () => {
-    const body = await page("| a | b |\n| - | - |\n| 1 | 2 |\n");
-    expect(Array.from(body.querySelectorAll("[tabindex]"), (el) => [el.tagName, el.getAttribute("tabindex")])).toEqual([["TABLE", "0"]]);
+  it("leaves a table a table, inside a region named by its column headings that scrolls and is reached by Tab", async () => {
+    const body = await page("| a | `b` c |\n| - | - |\n| 1 | 2 |\n");
+    const region = body.firstElementChild!;
+    expect(Array.from(region.attributes, (a) => [a.name, a.value])).toEqual([
+      ["data-scroll", "table"],
+      ["role", "region"],
+      ["aria-label", "Table: a, b c"],
+      ["tabindex", "0"],
+    ]);
+    expect(Array.from(region.children, (el) => el.outerHTML.slice(0, 7))).toEqual(["<table>"]);
+    expect(body.querySelectorAll("[tabindex]")).toHaveLength(1);
+  });
+
+  it("wraps a table written as raw HTML, and names one with no headings a table", async () => {
+    const body = await page("<table><tr><td>1</td></tr></table>\n\n> | a |\n> | - |\n> | 1 |\n");
+    expect(Array.from(body.querySelectorAll("[data-scroll]"), (el) => [el.parentElement!.tagName, el.getAttribute("aria-label")])).toEqual([
+      ["BODY", "Table"],
+      ["BLOCKQUOTE", "Table: a"],
+    ]);
+    expect(Array.from(body.querySelectorAll("table"), (t) => t.parentElement!.getAttribute("data-scroll"))).toEqual(["table", "table"]);
   });
 
   it("renders the fixture guide with its figure", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KIT_PARTS, kitId } from "./kit";
+import { KIT_MARKDOWN, KIT_PARTS, kitId } from "./kit";
 
 describe("the kit's parts", () => {
   it("lists every building block of the site, in the order the kit shows them", () => {
@@ -11,6 +11,7 @@ describe("the kit's parts", () => {
       "Coloured term",
       "Margin note",
       "Code block",
+      "List",
       "Source excerpt",
       "Series card",
       "Series navigation",
@@ -30,5 +31,38 @@ describe("a part's id", () => {
 
   it("is different for every part", () => {
     expect(new Set(KIT_PARTS.map(kitId)).size).toBe(KIT_PARTS.length);
+  });
+});
+
+describe("the kit's Markdown", () => {
+  it("is a code block and a table for the code block part, and lists for the list part, so the kit shows what a guide renders", () => {
+    expect(KIT_MARKDOWN).toEqual({
+      "Code block": [
+        "```java",
+        "int mid = lo + (hi - lo) / 2;",
+        "```",
+        "",
+        "| Operation | Cost |",
+        "| - | - |",
+        "| Look up a key | O(1) on average |",
+        "| Walk every key | O(n) |",
+        "",
+      ].join("\n"),
+      List: [
+        "A bulleted list, with a numbered list inside it:",
+        "",
+        "- Hash the key.",
+        "- Pick its bucket:",
+        "  1. mask the hash to the table's length;",
+        "  2. walk the chain there.",
+        "- Return the value.",
+        "",
+        "A numbered list:",
+        "",
+        "1. Put the key.",
+        "2. Grow the table when it passes its threshold.",
+        "",
+      ].join("\n"),
+    });
   });
 });
