@@ -110,9 +110,14 @@ code {
 }
 
 /* A name in running text, such as a test's, can be wider than a phone; it breaks anywhere rather than
-   push the page sideways. Code in a pre keeps its lines and scrolls inside its box. */
+   push the page sideways. Code in a pre keeps its lines and scrolls inside its box, and code in a
+   table stays whole, since a table too wide for the page scrolls inside itself. */
 :not(pre) > code {
   overflow-wrap: anywhere;
+}
+
+:is(td, th) code {
+  overflow-wrap: normal;
 }
 
 /* A table wider than the page scrolls sideways inside itself, as a pre does; renderMarkdown puts it
