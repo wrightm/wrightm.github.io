@@ -5,7 +5,9 @@ import { SeriesCard } from "./SeriesCard";
 export function GuidesIndex({ library }: { library: Library }) {
   return (
     <main className="wrap">
-      <h1>Guides</h1>
+      <header className="art-head">
+        <h1>Guides</h1>
+      </header>
       {library.series.length > 0 && (
         <section aria-labelledby="guides-series" className="guides-section">
           <h2 id="guides-series">Series</h2>

@@ -11,8 +11,7 @@ This is a fixture, used by the tests and the kit page, and it is never published
 
 ## A figure
 
-The figure below puts three keys into a hash table. Press play to step through it, or read the
-caption under each step.
+The figure below puts three keys into a hash table. Press Next to step through it, or read the caption under each step.
 
 ![Putting three keys into a hash table](animations/put.svg)
 

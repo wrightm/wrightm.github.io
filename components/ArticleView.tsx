@@ -39,7 +39,7 @@ export async function ArticleView({
   });
   const { previous, next } = neighbours(library, guide);
   return (
-    <article className={nested ? "article nested" : "article"}>
+    <article data-nested={nested ? "" : undefined}>
       <header className="art-head">
         <Kicker>{kickerOf(guide, library)}</Kicker>
         <Title>{guide.title}</Title>
