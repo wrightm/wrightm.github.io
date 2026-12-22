@@ -5,7 +5,7 @@ import type { Excerpt } from "../../components/SourceExcerpt";
 import { HashTableSvg } from "../render/hash-table/HashTableSvg";
 import { layoutTrace, slimState } from "../render/hash-table/layout";
 import { NOTEBOOK } from "../render/hash-table/palette";
-import type { HashTableTrace, Trace, TraceOf } from "../trace/types";
+import type { HashTableTrace, Trace } from "../trace/types";
 
 /** What every player is told about its figure, whatever its kind. */
 export type FigureMeta = {
@@ -17,8 +17,11 @@ export type FigureMeta = {
   link?: { href: string; text: string };
 };
 
+/** Anything with a kind: a trace, or in a test a stand-in for one. */
+type Kinded = { kind: string };
+
 /** How one kind of trace becomes a figure: its data for the browser, its player and its still. */
-export type FigureKind<T extends Trace> = {
+export type FigureKind<T extends Kinded> = {
   /** Runs on the server: what the client needs, slimmed. */
   prepare(trace: T): unknown;
   /** A client component, given what `prepare` returned as `data`. */
@@ -38,11 +41,14 @@ function prepareHashTable(trace: HashTableTrace): HashTableData {
   };
 }
 
+/** For each kind in a union of traces, how that kind is shown. */
+export type Registry<T extends Kinded> = { [K in T["kind"]]: FigureKind<Extract<T, { kind: K }>> };
+
 /**
  * Every kind of trace and how it is shown. A kind with no entry fails the type check rather than
  * drawing nothing, and `validateTrace` rejects any kind not in `Trace["kind"]`.
  */
-export const FIGURES: { [K in Trace["kind"]]: FigureKind<TraceOf<K>> } = {
+export const FIGURES: Registry<Trace> = {
   "hash-table": {
     prepare: prepareHashTable,
     Player: HashTablePlayer,
@@ -56,3 +62,20 @@ export const FIGURES: { [K in Trace["kind"]]: FigureKind<TraceOf<K>> } = {
     },
   },
 };
+
+/**
+ * The entry for a trace's kind, whichever member of the union the trace is. Indexing the registry
+ * with `trace.kind` directly types the entry as the intersection of every kind's, which is `never`
+ * once the union has two members; looking it up through `K` keeps the entry and the trace paired.
+ */
+export function entryFor<T extends Kinded, K extends T["kind"] = T["kind"]>(
+  figures: Registry<T>,
+  trace: Extract<T, { kind: K }>,
+): FigureKind<Extract<T, { kind: K }>> {
+  return figures[trace.kind as K];
+}
+
+/** How a trace of any kind is shown. */
+export function figureOf(trace: Trace): FigureKind<Trace> {
+  return entryFor<Trace>(FIGURES, trace);
+}

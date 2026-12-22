@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { FIGURES } from "../figures/registry";
+import { figureOf } from "../figures/registry";
 import { FONT, TOKENS } from "../tokens";
 import type { Trace } from "../trace/types";
 
@@ -80,7 +80,7 @@ function sizeOf(drawing: Parameters<typeof renderToStaticMarkup>[0], trace: Trac
 export function renderStill(trace: Trace): string {
   const last = trace.steps.length - 1;
   if (last < 0) throw new Error(`${trace.id}: a still needs at least one step`);
-  const drawing = FIGURES[trace.kind].drawing(trace, last);
+  const drawing = figureOf(trace).drawing(trace, last);
   const picture = sizeOf(drawing, trace);
   const inner = Math.max(MIN_WIDTH, picture.width);
   const fits = (size: number) => Math.floor(inner / (size * CHAR_EM));

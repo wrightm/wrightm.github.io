@@ -31,6 +31,7 @@ This is the site's backlog. It lists everything the site design and build plan l
 | 3D drawings with Three.js, starting with a throwaway HNSW spike | Only earns its place for vectors and graphs | The vector search part, or Michael asking for the spike | Figures |
 | Maths drawings with Mafs | No maths figure yet | The BM25 part | Figures |
 | Steppable architecture diagrams replayed from a recorded trace (tier two) | Needs a running system to record | The sportsbook project's first walkthrough | Figures |
+| A video of a kind other than the hash table | `remotion/TraceVideo.tsx` lays out hash table scenes and tweens between them itself. The registry's `drawing` gives one finished step with no move between steps, so drawing the video through it needs a new entry in `FigureKind` for a frame part way between two steps, and a redesign of `TraceVideo` | The second kind of trace, when its part wants a video | Figures |
 | Typing your own input into a figure | A browser cannot run the Java | Its own design, later | Figures |
 | A "verifying a change" skill | The rule and the gates cover it | If agents repeatedly get a hard part wrong, such as killing a surviving mutant | Site |
 | A decorative ATLAS collision display on the homepage | Decoration, not recorded from code; needs its own decision | When Michael raises it | Michael |

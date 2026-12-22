@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { excerptsOf, loadTrace } from "../lib/figures/load";
-import { type FigureMeta, FIGURES } from "../lib/figures/registry";
+import { type FigureMeta, figureOf } from "../lib/figures/registry";
 
 // Without JavaScript the player cannot step, so this rule hides it and the still and the captions
 // show alone. With JavaScript the browser never parses the noscript, so only the player shows.
@@ -28,7 +28,7 @@ export function Figure({
   namePrefix?: string;
 }): ReactElement {
   const trace = loadTrace(id, root);
-  const kind = FIGURES[trace.kind];
+  const kind = figureOf(trace);
   const name = namePrefix + id.slice(id.lastIndexOf("/") + 1);
   const meta: FigureMeta = { name, title: trace.title, excerpts: excerptsOf(trace, id, root), link };
   const { Player } = kind;

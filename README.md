@@ -23,7 +23,7 @@ pnpm serve
 The other scripts are in `package.json`. The ones you will use most:
 
 - `pnpm test` runs the unit tests once, and `pnpm test:coverage` runs them with the coverage gate.
-- `pnpm typecheck` checks the types and `pnpm spell` checks the spelling of the content.
+- `pnpm typecheck` checks the types and `pnpm spell` checks the spelling of the content, the guides and the skills.
 - `pnpm stills` redraws the still image of every figure.
 - `pnpm video <figure id> <output.mp4>` renders a figure as a short video.
 - `pnpm links:outside` checks the links that go to other sites, once the site is built.
