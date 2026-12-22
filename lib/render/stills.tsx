@@ -14,25 +14,32 @@ const CHAR_EM = 0.55;
 const FRAME = 1.5;
 const NOTE = "Step through this figure at wrightm.github.io";
 
+/** A word cut into pieces of at most `size` characters, the last one the shortest. */
+export function chunks(word: string, size: number): string[] {
+  const characters = Array.from(word);
+  const pieces: string[] = [];
+  for (let at = 0; at < characters.length; at += size) pieces.push(characters.slice(at, at + size).join(""));
+  return pieces;
+}
+
 /** Words cut into lines of at most `max` characters; a word longer than a line is split. */
 export function wrap(text: string, max: number): string[] {
   const lines: string[] = [];
   let line = "";
   for (const word of text.match(/\S+/g) ?? []) {
-    let rest = Array.from(word);
-    // Stryker disable next-line EqualityOperator: a word exactly a line long ends up alone on its line either way.
-    while (rest.length > max) {
+    // Every piece but the last of a word too long for a line stands alone; the last goes on like a short word.
+    const pieces = chunks(word, max);
+    const last = pieces.pop()!;
+    if (pieces.length > 0) {
       if (line) lines.push(line);
-      lines.push(rest.slice(0, max).join(""));
+      lines.push(...pieces);
       line = "";
-      rest = rest.slice(max);
     }
-    const piece = rest.join("");
-    if (!line) line = piece;
-    else if (Array.from(line).length + 1 + rest.length <= max) line = `${line} ${piece}`;
+    if (!line) line = last;
+    else if (Array.from(line).length + 1 + Array.from(last).length <= max) line = `${line} ${last}`;
     else {
       lines.push(line);
-      line = piece;
+      line = last;
     }
   }
   if (line) lines.push(line);
