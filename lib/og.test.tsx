@@ -3,7 +3,7 @@ import path from "node:path";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { FIXTURES, type Library, loadLibrary } from "./content/guides";
-import { NEWSREADER, OG_SIZE, OgCard, ogImagePath, ogParams, ogResponse, titleSize } from "./og";
+import { FONT, NEWSREADER, OG_SIZE, OgCard, ogImagePath, ogParams, ogResponse, titleSize } from "./og";
 import { TOKENS } from "./tokens";
 
 const library = loadLibrary(FIXTURES);
@@ -94,6 +94,10 @@ describe("OgCard", () => {
 });
 
 describe("the font", () => {
+  it("is Newsreader at weight 500, normal style, and the card is set in it by that name", () => {
+    expect(FONT).toEqual({ name: "Newsreader", weight: 500, style: "normal" });
+  });
+
   it("is Newsreader's weight 500 from the font package, as a .woff file, which the renderer can read (not .woff2)", () => {
     expect(NEWSREADER).toBe(
       path.join(process.cwd(), "node_modules", "@fontsource", "newsreader", "files", "newsreader-latin-500-normal.woff"),
@@ -142,6 +146,7 @@ describe("ogResponse", () => {
     for (const slug of [["nope", "image.png"], ["example", "image.png"], ["alone"], ["alone", "other.png"], ["example", "first-part"]]) {
       const response = await ogResponse(slug, library);
       expect(response.status, slug.join("/")).toBe(404);
+      expect(await response.text()).toBe("Not found");
     }
   });
 

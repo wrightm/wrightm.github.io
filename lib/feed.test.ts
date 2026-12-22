@@ -68,6 +68,22 @@ describe("atomFeed", () => {
     expect(all.map((e) => child(e, "summary").textContent)).toEqual(library.all.map((g) => g.summary));
   });
 
+  it("writes an entry as these lines, one to a line", () => {
+    const xml = atomFeed({ ...NONE, all: [{ ...tricky, title: "T", summary: "S" }] }, "2026-12-19T00:00:00Z");
+    expect(xml).toContain(
+      [
+        "  <entry>",
+        "    <title>T</title>",
+        "    <id>https://wrightm.github.io/guides/tom/</id>",
+        '    <link rel="alternate" href="https://wrightm.github.io/guides/tom/"/>',
+        "    <published>2026-03-01T00:00:00Z</published>",
+        "    <updated>2026-03-01T00:00:00Z</updated>",
+        "    <summary>S</summary>",
+        "  </entry>",
+      ].join("\n"),
+    );
+  });
+
   it("is updated when its newest guide was written, whatever the argument", () => {
     const feed = parse(atomFeed(library, "2026-12-19T00:00:00Z")).documentElement;
     expect(child(feed, "updated").textContent).toBe("2026-01-17T00:00:00Z");

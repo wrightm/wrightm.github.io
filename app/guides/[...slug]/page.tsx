@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { RouteView } from "../../../components/RouteView";
 import { loadLibrary } from "../../../lib/content/guides";
-import { resolve, staticParams, titleOf } from "../../../lib/content/routes";
+import { resolve, staticParams } from "../../../lib/content/routes";
 import { CONTENT } from "../../../lib/figures/load";
+import { routeMetadata } from "../../../lib/metadata";
 
 type Props = { params: Promise<{ slug: string[] }> };
 
@@ -17,7 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const route = resolve(loadLibrary(), (await params).slug);
-  return route ? { title: titleOf(route) } : {};
+  return route ? routeMetadata(route) : {};
 }
 
 export default async function GuidePage({ params }: Props) {

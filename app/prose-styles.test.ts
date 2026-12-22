@@ -88,7 +88,7 @@ describe("the homepage's style", () => {
     expect(rule(".latest-title")).toEqual({ "font-size": "1.7em", margin: "6px 0 14px" });
   });
 
-  it("lays the popular guides out in two columns, and one on a phone", () => {
+  it("lays the popular guides out in two columns, and one on a narrow screen", () => {
     expect(rule(".popular")).toEqual({
       "list-style": "none",
       margin: "0",
@@ -97,6 +97,6 @@ describe("the homepage's style", () => {
       "grid-template-columns": "1fr 1fr",
       gap: "6px 32px",
     });
-    expect(rule(".popular", "@media (max-width: 600px)")).toEqual({ "grid-template-columns": "1fr" });
+    expect(rule(".popular", "@media (max-width: 640px)")).toEqual({ "grid-template-columns": "1fr" });
   });
 });

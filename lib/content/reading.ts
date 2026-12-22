@@ -2,8 +2,8 @@ import { FIGURE_IMAGE } from "../figures/name";
 
 const WORDS_PER_MINUTE = 200;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
-/** An image as Markdown writes it, `![alt](target "title")`, capturing the target. */
-const IMAGE = /!\[[^\]]*\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g;
+/** An image as Markdown writes it, `![alt](target "title")`, capturing the alt text and the target. */
+const IMAGE = /!\[([^\]]*)\]\(([^)\s]*)(?:\s+"[^"]*")?\)/g;
 
 /** The body without its fenced code blocks. A fence that is never closed runs to the end. */
 function withoutCode(body: string): string {
@@ -29,5 +29,14 @@ export function readingMinutes(body: string): number {
 
 /** How many images in the body are a figure's still (`animations/<name>.svg`). Code blocks are not counted. */
 export function figureCount(body: string): number {
-  return Array.from(withoutCode(body).matchAll(IMAGE)).filter((image) => FIGURE_IMAGE.test(image[1]!)).length;
+  return Array.from(withoutCode(body).matchAll(IMAGE)).filter((image) => FIGURE_IMAGE.test(image[2]!)).length;
+}
+
+/** The first figure in a guide's body, as the id its trace has and the alt text it was given, or null when there is none. */
+export function firstFigure(guide: { path: string; body: string }): { id: string; alt: string } | null {
+  for (const image of withoutCode(guide.body).matchAll(IMAGE)) {
+    const name = FIGURE_IMAGE.exec(image[2]!)?.[1];
+    if (name !== undefined) return { id: `${guide.path}/${name}`, alt: image[1]! };
+  }
+  return null;
 }

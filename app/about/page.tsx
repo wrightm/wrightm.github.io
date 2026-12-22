@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import { loadAbout, renderAbout } from "../../lib/content/home";
+import { alternatesFor } from "../../lib/metadata";
 
-export const metadata: Metadata = { title: "About" };
+export const metadata: Metadata = { title: "About", alternates: alternatesFor("/about/") };
 
-// A stub until the about page is built.
-export default function About() {
+export default async function About() {
   return (
     <main className="wrap">
-      <h1>About</h1>
+      <header className="art-head">
+        <h1>About</h1>
+      </header>
+      <div className="prose">{await renderAbout(loadAbout())}</div>
     </main>
   );
 }

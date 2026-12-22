@@ -1,8 +1,10 @@
+// @vitest-environment jsdom
 import fs from "node:fs";
 import path from "node:path";
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { tempDir, writeFiles } from "../../test/temp";
-import { loadAbout, loadHome } from "./home";
+import { loadAbout, loadHome, renderAbout } from "./home";
 
 const HEADLINE = "Physicist turned engineer. I take hard systems apart and show how they work.";
 const LEAD =
@@ -45,7 +47,7 @@ describe("loadHome", () => {
 
   it.each(["headline", "lead"])("fails when the %s is missing, empty or not text", (key) => {
     const other = key === "headline" ? "lead" : "headline";
-    for (const value of ["", "42", "[a]"]) {
+    for (const value of ["\"\"", "", "42", "[a]"]) {
       expect(failure(`${other}: Fine.\n${key}: ${value}\n`)).toBe(`home.yaml: needs a ${key}, written as text`);
     }
     expect(failure(`${other}: Fine.\n`)).toBe(`home.yaml: needs a ${key}, written as text`);
@@ -80,5 +82,25 @@ describe("loadAbout", () => {
     expect(text).toContain(HEADLINE);
     expect(text).toContain(LEAD);
     expect(text).toMatch(/<!--.*placeholder wording.*Michael to replace.*-->/is);
+  });
+});
+
+describe("renderAbout", () => {
+  const FIGURE = "![A figure](animations/put.svg)\n";
+
+  it("names about in the error for a figure that has no trace", async () => {
+    await expect(renderAbout(FIGURE, tempDir("about-none"))).rejects.toThrow(
+      /^about: animations\/put\.svg has no committed trace \(about\/animations\/put\.trace\.json\)$/,
+    );
+  });
+
+  it("reads a figure's trace from the root it is given, under about/", async () => {
+    const dir = tempDir("about-figure");
+    const from = path.join(process.cwd(), "fixtures", "content", "guides", "example", "first-part");
+    fs.mkdirSync(path.join(dir, "about", "animations"), { recursive: true });
+    fs.copyFileSync(path.join(from, "animations", "put.trace.json"), path.join(dir, "about", "animations", "put.trace.json"));
+    fs.cpSync(path.join(from, "sources"), path.join(dir, "about", "sources"), { recursive: true });
+    const { container } = render(await renderAbout(FIGURE, dir));
+    expect(container.querySelector("figure[data-figure]")!.id).toBe("put");
   });
 });

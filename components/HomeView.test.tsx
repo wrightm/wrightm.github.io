@@ -161,7 +161,7 @@ describe("HomeView", () => {
   describe("shown inside another page", () => {
     it("moves every heading to h3, so the page keeps its one h1, and marks itself nested", () => {
       const { container } = render(<HomeView {...props} nested />);
-      expect(container.firstElementChild!.hasAttribute("data-nested")).toBe(true);
+      expect(container.firstElementChild!.getAttribute("data-nested")).toBe("");
       expect(screen.queryAllByRole("heading", { level: 1 })).toHaveLength(0);
       expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
       expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([

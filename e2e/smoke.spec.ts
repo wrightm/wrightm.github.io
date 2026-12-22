@@ -55,6 +55,7 @@ test.describe("the look", () => {
   });
 
   test("the guides page is in the 720px text column", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/guides/");
     expect((await page.locator("main.wrap").boundingBox())?.width).toBe(720);
   });
@@ -640,8 +641,8 @@ test.describe("the hash table figures", () => {
       await expect(still).toBeVisible();
       await expect(still).toHaveAttribute("alt", /^An eight-bucket hash table taking five puts/);
       await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-      // Two players for the hash table, and the fixture part's at the foot of the kit.
-      await expect(page.locator("[data-figure-player]")).toHaveCount(3);
+      // Two players for the hash table, then the fixture part's and the homepage's at the foot of the kit.
+      await expect(page.locator("[data-figure-player]")).toHaveCount(4);
       for (const player of await page.locator("[data-figure-player]").all()) await expect(player).toBeHidden();
       const captions = page.locator("ol > li[id^='put-']");
       await expect(captions).toHaveCount(13);
@@ -932,6 +933,7 @@ test.describe("the homepage", () => {
 
 test.describe("the about page", () => {
   test("shows the about text in the text column, without the placeholder note", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/about/");
     await expect(page.locator("h1")).toHaveText("About");
     await expect(page.locator(".prose p")).toHaveCount(2);

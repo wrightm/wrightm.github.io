@@ -7,9 +7,11 @@ import { MarginNote } from "../../components/MarginNote";
 import { Mermaid } from "../../components/Mermaid";
 import { SeriesCard } from "../../components/SeriesCard";
 import { SeriesNav } from "../../components/SeriesNav";
+import { HomeView } from "../../components/HomeView";
 import { SourceExcerpt } from "../../components/SourceExcerpt";
 import { Term } from "../../components/Term";
 import { FIXTURES, type Library, loadLibrary } from "../../lib/content/guides";
+import { loadHome } from "../../lib/content/home";
 import { FIXTURE_GUIDES } from "../../lib/figures/load";
 import { kitId } from "../../lib/kit";
 import { INVENTED, KIT_DIAGRAMS, readDiagram } from "../../lib/kit-diagrams";
@@ -161,6 +163,23 @@ export default async function Kit() {
           figurePrefix: "part-",
           hrefOf: () => TO_THE_PART,
         })}
+      </Part>
+      <Part name="Homepage">
+        <p>
+          The homepage as the fixtures fill it, a level down so that the kit keeps its one h1. The fixture&apos;s
+          newest guide has no figure, so its first part stands in as the latest guide, to show one. Its figure is
+          named home-put here, and every link in it jumps to the part shown above.
+        </p>
+        <HomeView
+          home={loadHome()}
+          library={fixtures}
+          latest={first}
+          root={FIXTURE_GUIDES}
+          nested
+          figurePrefix="home-"
+          hrefOf={() => TO_THE_PART}
+          seriesHref={() => TO_THE_PART}
+        />
       </Part>
     </main>
   );

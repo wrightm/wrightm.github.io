@@ -107,3 +107,8 @@ export function neighbours(library: Library, guide: Guide): { previous: Guide | 
   const at = parts.findIndex((g) => g.path === guide.path);
   return { previous: parts[at - 1] ?? null, next: parts[at + 1] ?? null };
 }
+
+/** The newest guide, or null when there is none. */
+export function latestGuide(library: Library): Guide | null {
+  return library.all[0] ?? null;
+}
