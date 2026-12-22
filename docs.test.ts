@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { ALLOWED, REFUSED } from "./lib/figure-libraries";
 
 // The guides are README.md, CONTRIBUTING.md and CLAUDE.md. A guide that names a command, a file or
 // a version that is not true is worse than none, so this reads them against the code: every
@@ -12,6 +13,12 @@ import { describe, expect, it } from "vitest";
 
 const SITE = import.meta.dirname;
 const GUIDES = ["README.md", "CONTRIBUTING.md", "CLAUDE.md"];
+/** The skill an agent follows to add a drawing or a figure library. It is a guide too, read by the same rules. */
+const FIGURES_SKILL = ".claude/skills/figures/SKILL.md";
+/** Every guide, and the skill: the files whose scripts, verify steps, paths and alert syntax are checked. */
+const CHECKED = [...GUIDES, FIGURES_SKILL];
+/** The design, which holds the library table the skill carries word for word. */
+const SPEC = "docs/superpowers/specs/2026-12-19-site-design.md";
 
 // Read inside each test, never at load, so a missing file fails that test and not the whole run.
 const read = (file: string) => fs.readFileSync(path.join(SITE, file), "utf8");
@@ -216,6 +223,59 @@ function headings(text: string): string[] {
 const ALERT = /^>\s*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/m;
 /** Something shaped like an email address. */
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
+
+// ---- The library table, in the spec and the figures skill ------------------------------------
+
+const TABLE_HEAD = "| Library | Use | Why |";
+const RULE = "The rule behind the table:";
+
+/** The library table's lines: its head and every line after it that starts with `|`. Empty when there is none. */
+function libraryTable(text: string): string[] {
+  const lines = text.split("\n");
+  const start = lines.indexOf(TABLE_HEAD);
+  if (start === -1) return [];
+  const end = lines.findIndex((line, i) => i > start && !line.startsWith("|"));
+  return lines.slice(start, end === -1 ? undefined : end);
+}
+
+/** The line that gives the rule behind the table, or null. */
+function ruleLine(text: string): string | null {
+  return text.split("\n").find((line) => line.startsWith(RULE)) ?? null;
+}
+
+type LibraryRow = { library: string; use: string; why: string };
+
+/** The rows of a library table, under its head and separator, as cells. */
+function tableRows(table: string[]): LibraryRow[] {
+  return table.slice(2).map((line) => {
+    const [library = "", use = "", why = ""] = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    return { library, use, why };
+  });
+}
+
+/** A row the table marks as not to be used. */
+const NOT_USED = "Not used";
+
+/**
+ * The packages each row of the table stands for, in `ALLOWED` or `REFUSED` of
+ * lib/figure-libraries.ts. A row added to the table, or a package added to either list, changes
+ * this too, so the table and the lists cannot drift apart.
+ */
+const PACKAGES_OF_ROW: Readonly<Record<string, readonly string[]>> = {
+  "React and SVG, with Motion": ["motion"],
+  D3: ["d3-scale", "d3-shape", "d3-hierarchy", "d3-force"],
+  Mafs: ["mafs"],
+  "Three.js with React Three Fiber": ["three", "@react-three/fiber"],
+  "A layered-graph layout such as ELK": ["elkjs"],
+  "React Flow": ["reactflow", "@xyflow/react"],
+  Cytoscape: ["cytoscape"],
+};
+
+/** Packages on `ALLOWED` that no row of the table stands for, each with its reason. */
+const ALLOWED_BEYOND_TABLE: Readonly<Record<string, string>> = {
+  mermaid: "the tier-one diagrams, which the spec's Diagrams section covers rather than the figure table",
+  remotion: "the video that `pnpm video` renders from a trace, a dev dependency no page loads",
+};
 
 // ---- The rules, on samples that break them ---------------------------------------------------
 
@@ -501,24 +561,62 @@ describe("headings, ALERT and EMAIL", () => {
   });
 });
 
+describe("libraryTable, ruleLine and tableRows", () => {
+  const sample = [
+    "Some text.",
+    "",
+    TABLE_HEAD,
+    "|---|---|---|",
+    "| A | Every figure | It is small. |",
+    "| B | Not used | It is big. |",
+    "",
+    `${RULE} keep it small.`,
+    "| Not | part | of it |",
+  ].join("\n");
+
+  it("takes the head and every table line after it, up to the first line that is not one", () => {
+    expect(libraryTable(sample)).toEqual([TABLE_HEAD, "|---|---|---|", "| A | Every figure | It is small. |", "| B | Not used | It is big. |"]);
+  });
+
+  it("runs to the end of a text that ends in the table", () => {
+    expect(libraryTable(`${TABLE_HEAD}\n|---|---|---|\n| A | B | C |`)).toHaveLength(3);
+  });
+
+  it("is empty when there is no table, or only another one", () => {
+    expect(libraryTable("| Item | Why |\n|---|---|\n| a | b |")).toEqual([]);
+  });
+
+  it("finds the rule's line, or null", () => {
+    expect(ruleLine(sample)).toBe(`${RULE} keep it small.`);
+    expect(ruleLine("no rule here")).toBeNull();
+  });
+
+  it("reads each row's three cells, trimmed", () => {
+    expect(tableRows(libraryTable(sample))).toEqual([
+      { library: "A", use: "Every figure", why: "It is small." },
+      { library: "B", use: NOT_USED, why: "It is big." },
+    ]);
+  });
+});
+
 // ---- The real guides -------------------------------------------------------------------------
 
 describe("the guides", () => {
-  it.each(GUIDES)("%s exists and is not empty", (guide) => {
+  it.each(CHECKED)("%s exists and is not empty", (guide) => {
     expect(read(guide).trim().length).toBeGreaterThan(200);
   });
 
-  it.each(GUIDES)("%s names only pnpm scripts that exist", (guide) => {
+  it.each(CHECKED)("%s names only pnpm scripts that exist", (guide) => {
     const text = read(guide);
     expect(scriptsNamed(text).length).toBeGreaterThan(0);
     expect(unknownScripts(text, readPackage().scripts)).toEqual([]);
   });
 
-  it.each(GUIDES)("%s lists the steps of pnpm verify as the script runs them", (guide) => {
+  it.each(CHECKED)("%s lists the steps of pnpm verify as the script runs them", (guide) => {
     expect(verifyProblems(read(guide), readPackage().scripts.verify!)).toEqual([]);
   });
 
-  it.each(GUIDES)("%s names only repo paths that exist", (guide) => {
+  it.each(CHECKED)("%s names only repo paths that exist", (guide) => {
     const text = read(guide);
     const top = topLevelNames();
     const exists = repoHas();
@@ -528,7 +626,7 @@ describe("the guides", () => {
   });
 
   it("name every path in the list of paths that live in another repo, and give each a reason", () => {
-    expect(unusedElsewhere(GUIDES.map(read), topLevelNames(), ELSEWHERE)).toEqual([]);
+    expect(unusedElsewhere(CHECKED.map(read), topLevelNames(), ELSEWHERE)).toEqual([]);
     for (const [file, reason] of Object.entries(ELSEWHERE)) expect(reason.length, file).toBeGreaterThan(10);
   });
 
@@ -549,7 +647,7 @@ describe("the guides", () => {
     expect(versionProblems(text, "pnpm", pnpmVersion(readPackage()))).toEqual([]);
   });
 
-  it.each(GUIDES)("%s uses no GitHub-only alert syntax and no email address", (guide) => {
+  it.each(CHECKED)("%s uses no GitHub-only alert syntax and no email address", (guide) => {
     const text = read(guide);
     expect(ALERT.test(text)).toBe(false);
     expect(EMAIL.test(text)).toBe(false);
@@ -591,5 +689,43 @@ describe("the guides", () => {
     expect(text).toContain("Do not suggest rewrites.");
     expect(text).toMatch(/reports go to Michael/);
     expect(text).toMatch(/rewrites nothing/);
+  });
+});
+
+describe("the figures skill", () => {
+  it("carries the spec's library table word for word, and the rule under it", () => {
+    const spec = read(SPEC);
+    const table = libraryTable(spec);
+    const rule = ruleLine(spec);
+    expect(table).toHaveLength(9);
+    expect(rule).not.toBeNull();
+    expect(read(FIGURES_SKILL)).toContain(`${table.join("\n")}\n\n${rule}`);
+  });
+
+  it("has the frontmatter a skill needs, with a description that says when to use it", () => {
+    const text = read(FIGURES_SKILL);
+    expect(text).toMatch(/^---\nname: figures\ndescription: Use when [^\n]+\n---\n/);
+  });
+
+  it("gives a checklist to tick", () => {
+    expect(read(FIGURES_SKILL).match(/^- \[ \] /gm)?.length).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe("the library table and lib/figure-libraries.ts", () => {
+  it("stands for every package ALLOWED holds, apart from those used for something other than a figure", () => {
+    const rows = tableRows(libraryTable(read(SPEC)));
+    const allowed = rows.filter((row) => row.use !== NOT_USED).flatMap((row) => PACKAGES_OF_ROW[row.library] ?? [`no packages for ${row.library}`]);
+    expect([...allowed, ...Object.keys(ALLOWED_BEYOND_TABLE)].sort()).toEqual([...ALLOWED].sort());
+  });
+
+  it("refuses exactly the libraries the table marks as not used, with the table's reasons", () => {
+    const rows = tableRows(libraryTable(read(SPEC))).filter((row) => row.use === NOT_USED);
+    const refused = Object.fromEntries(rows.flatMap((row) => (PACKAGES_OF_ROW[row.library] ?? [`no packages for ${row.library}`]).map((name) => [name, row.why])));
+    expect(refused).toEqual(REFUSED);
+  });
+
+  it("gives a reason for each package allowed beyond the table", () => {
+    for (const [name, reason] of Object.entries(ALLOWED_BEYOND_TABLE)) expect(reason.length, name).toBeGreaterThan(10);
   });
 });
