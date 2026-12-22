@@ -59,24 +59,26 @@ function unknownScripts(text: string, scripts: Record<string, string>): string[]
 // ---- Rule 2: the steps of pnpm verify, in order ----------------------------------------------
 
 /**
- * The commands a guide lists after "in order" on the line that also names `pnpm verify`, up to the
- * end of that sentence, or null when no line does.
+ * Every list of commands a guide gives after "in order", one for each line that also names
+ * `pnpm verify`, each up to the end of its sentence. Empty when no line does.
  */
-function listedVerifySteps(text: string): string[] | null {
-  const line = proseOf(text)
+function verifyLists(text: string): string[][] {
+  return proseOf(text)
     .split("\n")
-    .find((candidate) => candidate.includes("`pnpm verify`") && candidate.includes("in order"));
-  if (line === undefined) return null;
-  const sentence = line.slice(line.indexOf("in order")).split(/\.\s/)[0]!;
-  return [...sentence.matchAll(/`([^`]+)`/g)].map((match) => match[1]!);
+    .filter((line) => line.includes("`pnpm verify`") && line.includes("in order"))
+    .slice(0, 1)
+    .map((line) => line.slice(line.indexOf("in order")).split(/\.\s/)[0]!)
+    .map((sentence) => [...sentence.matchAll(/`([^`]+)`/g)].map((match) => match[1]!));
 }
 
-/** What is wrong with the verify steps a guide lists, against the script's own. */
+/** What is wrong with each verify list a guide gives, against the script's own steps. */
 function verifyProblems(text: string, verify: string): string[] {
-  const listed = listedVerifySteps(text);
-  if (listed === null) return ["no line says what `pnpm verify` runs, in order"];
+  const lists = verifyLists(text);
+  if (lists.length === 0) return ["no line says what `pnpm verify` runs, in order"];
   const steps = verify.split(" && ").map((step) => step.trim());
-  return listed.join(" | ") === steps.join(" | ") ? [] : [`lists ${listed.join(", ")}; the script runs ${steps.join(", ")}`];
+  return lists
+    .filter((listed) => listed.join(" | ") !== steps.join(" | "))
+    .map((listed) => `lists ${listed.join(", ")}; the script runs ${steps.join(", ")}`);
 }
 
 // ---- Rule 3: every repo path in backticks exists ---------------------------------------------
@@ -97,15 +99,31 @@ const GENERATED = new Set([
 const FILE_NAME = /[\w-]\.(?:ts|tsx|js|mjs|json|md|yaml|yml|css|txt|svg|java)$/;
 
 /**
- * The repo path an inline code span names, or null when it is not one. A path has no space, no
- * glob or placeholder (`*`, `<`, `>`, `{`, `|`), is not an address (`://`, or a leading `/` for a
+ * The folder a template or glob names before its first placeholder or glob character: the
+ * prefix up to its last slash, when that starts at a top-level entry that is not output.
+ * `content/guides/<path>/index.md` names `content/guides`; `animations/<name>.svg` starts at no
+ * top-level entry and names nothing.
+ */
+function fixedFolder(prefix: string, topLevel: ReadonlySet<string>): string | null {
+  const slash = prefix.lastIndexOf("/");
+  if (slash === -1) return null;
+  const folder = prefix.slice(0, slash);
+  const [first = ""] = folder.split("/");
+  return topLevel.has(first) && !GENERATED.has(first) ? folder : null;
+}
+
+/**
+ * The repo path an inline code span names, or null when it is not one. A path has no space, is
+ * not an address (`://`, or a leading `/` for a
  * page of the site) and is not a package name (a leading `@`). It is a path when it ends in a file
  * extension (a bare name starting with `.` is an extension, not a file) or has a slash and starts
- * at a top-level entry of the repo. Output folders (`GENERATED`) are never paths here. A figure id
+ * at a top-level entry of the repo. A span with a glob or placeholder (`*`, `<`, `>`, `{`, `|`)
+ * names the folder before it (`fixedFolder`). Output folders (`GENERATED`) are never paths here. A figure id
  * such as `hash-map/put` starts at no top-level entry and ends in no extension, so it is not one.
  */
 function repoPath(span: string, topLevel: ReadonlySet<string>): string | null {
-  if (/[\s*<>{|]|:\/\/|^[/@]/.test(span)) return null;
+  if (/\s|:\/\/|^[/@]/.test(span)) return null;
+  if (/[*<>{|]/.test(span)) return null;
   const clean = span.replace(/\/$/, "");
   const [first = ""] = clean.split("/");
   if (GENERATED.has(first)) return null;
@@ -114,10 +132,32 @@ function repoPath(span: string, topLevel: ReadonlySet<string>): string | null {
   return hasSlash && topLevel.has(first) ? clean : null;
 }
 
-/** The distinct repo paths a guide names that `exists` says are not there. */
-function missingPaths(text: string, topLevel: ReadonlySet<string>, exists: (file: string) => boolean): string[] {
+/**
+ * Paths a guide names that live in another repo, so they are not here. Each is matched exactly,
+ * never by pattern, and has its reason. An entry that no guide names fails
+ * (`unusedElsewhere`), so the list cannot outlive the sentence that needed it.
+ */
+const ELSEWHERE: Readonly<Record<string, string>> = {
+  ".claude/skills/architecture-diagrams/SKILL.md":
+    "the learning repo's diagram standard, which CLAUDE.md sends diagram authors to; this repo has no copy",
+  "scripts/check-diagrams.py": "the learning repo's diagram check, which runs there and not in this repo",
+};
+
+/** The distinct repo paths a guide names that `exists` says are not there, except those `elsewhere` allows. */
+function missingPaths(
+  text: string,
+  topLevel: ReadonlySet<string>,
+  exists: (file: string) => boolean,
+  elsewhere: Readonly<Record<string, string>> = {},
+): string[] {
   const named = inlineCode(text).flatMap((span) => repoPath(span, topLevel) ?? []);
   return [...new Set(named)].filter((file) => !exists(file));
+}
+
+/** The entries of `elsewhere` that none of the guides names as a path. */
+function unusedElsewhere(texts: string[], topLevel: ReadonlySet<string>, elsewhere: Readonly<Record<string, string>>): string[] {
+  const named = new Set(texts.flatMap((text) => inlineCode(text).flatMap((span) => repoPath(span, topLevel) ?? [])));
+  return named.size < 0 ? Object.keys(elsewhere) : [];
 }
 
 /** Folders the walk for file names leaves out. */
@@ -212,21 +252,31 @@ describe("scriptsNamed and unknownScripts", () => {
   });
 });
 
-describe("listedVerifySteps and verifyProblems", () => {
+describe("verifyLists and verifyProblems", () => {
   const verify = "pnpm spell && pnpm typecheck && pnpm exec playwright test";
   const good = "`pnpm verify` runs, in order: `pnpm spell`, `pnpm typecheck` and `pnpm exec playwright test`. CI runs `pnpm spell` too.";
 
   it("lists the commands after 'in order' up to the end of the sentence", () => {
-    expect(listedVerifySteps(good)).toEqual(["pnpm spell", "pnpm typecheck", "pnpm exec playwright test"]);
+    expect(verifyLists(good)).toEqual([["pnpm spell", "pnpm typecheck", "pnpm exec playwright test"]]);
   });
 
-  it("is null when no line names `pnpm verify` and says 'in order'", () => {
-    expect(listedVerifySteps("Run `pnpm verify`.\nIt goes in order: `pnpm spell`.")).toBeNull();
-    expect(listedVerifySteps("It runs, in order: `pnpm spell`.")).toBeNull();
+  it("is empty when no line names `pnpm verify` and says 'in order'", () => {
+    expect(verifyLists("Run `pnpm verify`.\nIt goes in order: `pnpm spell`.")).toEqual([]);
+    expect(verifyLists("It runs, in order: `pnpm spell`.")).toEqual([]);
   });
 
   it("ignores a line inside a fenced block", () => {
-    expect(listedVerifySteps("```\n`pnpm verify` runs in order `pnpm spell`\n```\n")).toBeNull();
+    expect(verifyLists("```\n`pnpm verify` runs in order `pnpm spell`\n```\n")).toEqual([]);
+  });
+
+  it("gives every list in a guide, one for each line", () => {
+    expect(verifyLists(`${good}\n\nlater\n\n${good}`)).toHaveLength(2);
+  });
+
+  it("fails a second list that is stale when the first is right", () => {
+    const stale = "`pnpm verify` runs, in order: `pnpm spell` and `pnpm typecheck`.";
+    expect(verifyProblems(`${good}\n\n${stale}`, verify)).toHaveLength(1);
+    expect(verifyProblems(`${stale}\n\n${good}`, verify)).toHaveLength(1);
   });
 
   it("accepts the script's own steps, in order", () => {
@@ -262,16 +312,22 @@ describe("repoPath", () => {
     [".github/workflows/site.yml", ".github/workflows/site.yml"],
     ["libs/site.ts", "libs/site.ts"],
     ["lib/figures", "lib/figures"],
+    ["lib/**/*.ts", "lib"],
+    ["lib/*.{ts,tsx}", "lib"],
+    ["docs/superpowers/<plan>.md", "docs/superpowers"],
+    ["docs/*", "docs"],
+    ["lib/a|b.ts", "lib"],
   ])("%s is the path %s", (span, path) => {
     expect(repoPath(span, top)).toBe(path);
   });
 
   it.each([
-    ["a glob", "lib/**/*.ts"],
-    ["a glob with braces", "lib/*.{ts,tsx}"],
-    ["a placeholder", "content/guides/<path>/index.md"],
     ["a placeholder on its own", "<name>.trace.json"],
     ["an alternative", "a.ts|b.ts"],
+    ["a template with no top-level folder before it", "animations/<name>.svg"],
+    ["a glob that starts at once", "*.test.ts"],
+    ["a template inside a bare name", "lib<x>"],
+    ["a glob under build output", "out/**/*.html"],
     ["a command", "pnpm build"],
     ["an address", "https://github.com/wrightm/x.md"],
     ["a page of the site", "/guides/hash-map/"],
@@ -287,6 +343,11 @@ describe("repoPath", () => {
     ["a host", "wrightm.github.io"],
   ])("%s, %s, is not a path", (_why, span) => {
     expect(repoPath(span, top)).toBeNull();
+  });
+
+  it("names the folder before a placeholder, so a wrong one can be found", () => {
+    expect(repoPath("content/gides/<path>/index.md", new Set(["content"]))).toBe("content/gides");
+    expect(repoPath("content/guides/<path>/index.md", new Set(["content"]))).toBe("content/guides");
   });
 
   it("leaves out build output, which a fresh clone does not have", () => {
@@ -323,6 +384,30 @@ describe("missingPaths", () => {
 
   it("names a missing bare file name", () => {
     expect(missingPaths("Edit `nothing.json`.", top, there)).toEqual(["nothing.json"]);
+  });
+
+  it("finds a wrong folder in a template path", () => {
+    const folders = (file: string) => file === "lib" || file === "lib/site.ts";
+    expect(missingPaths("`lib/<name>.ts` and `lib/**/*.ts`", top, folders)).toEqual([]);
+    expect(missingPaths("`lib/gides/<name>/index.md`", top, folders)).toEqual(["lib/gides"]);
+    expect(missingPaths("`lib/{a,b}/x.ts` and `lib/gone/*`", top, folders)).toEqual(["lib/gone"]);
+  });
+
+  it("lets through a path that another repo holds, only when it is on the list exactly", () => {
+    const other = { "lib/theirs.ts": "it lives in the other repo" };
+    expect(missingPaths("`lib/theirs.ts`", top, there, other)).toEqual([]);
+    expect(missingPaths("`lib/theirs.ts`", top, there)).toEqual(["lib/theirs.ts"]);
+    expect(missingPaths("`lib/theirs.tsx` and `lib/their.ts` and `lib/theirs.ts`", top, there, other)).toEqual([
+      "lib/theirs.tsx",
+      "lib/their.ts",
+    ]);
+  });
+
+  it("fails an entry of the list that no guide names, and none that one does", () => {
+    const other = { "lib/theirs.ts": "x", "lib/gone.ts": "y" };
+    expect(unusedElsewhere(["See `lib/theirs.ts`.", "nothing"], top, other)).toEqual(["lib/gone.ts"]);
+    expect(unusedElsewhere(["See `lib/theirs.ts`.", "and `lib/gone.ts`"], top, other)).toEqual([]);
+    expect(unusedElsewhere(["lib/theirs.ts and lib/gone.ts in prose"], top, other)).toEqual(["lib/theirs.ts", "lib/gone.ts"]);
   });
 
   it("passes paths that exist", () => {
@@ -429,7 +514,7 @@ describe("the guides", () => {
     expect(unknownScripts(text, readPackage().scripts)).toEqual([]);
   });
 
-  it.each(["CLAUDE.md", "CONTRIBUTING.md"])("%s lists the steps of pnpm verify as the script runs them", (guide) => {
+  it.each(GUIDES)("%s lists the steps of pnpm verify as the script runs them", (guide) => {
     expect(verifyProblems(read(guide), readPackage().scripts.verify!)).toEqual([]);
   });
 
@@ -439,7 +524,17 @@ describe("the guides", () => {
     const exists = repoHas();
     const named = inlineCode(text).filter((span) => repoPath(span, top) !== null);
     expect(named.length).toBeGreaterThan(5);
-    expect(missingPaths(text, top, exists)).toEqual([]);
+    expect(missingPaths(text, top, exists, ELSEWHERE)).toEqual([]);
+  });
+
+  it("name every path in the list of paths that live in another repo, and give each a reason", () => {
+    expect(unusedElsewhere(GUIDES.map(read), topLevelNames(), ELSEWHERE)).toEqual([]);
+    for (const [file, reason] of Object.entries(ELSEWHERE)) expect(reason.length, file).toBeGreaterThan(10);
+  });
+
+  it("find no path of the list in this repo, so an entry is dropped once the file is copied here", () => {
+    const exists = repoHas();
+    expect(Object.keys(ELSEWHERE).filter((file) => exists(file))).toEqual([]);
   });
 
   it.each(GUIDES)("%s names the Node version package.json asks for", (guide) => {
