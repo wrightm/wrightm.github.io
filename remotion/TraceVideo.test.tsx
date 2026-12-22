@@ -14,7 +14,10 @@ import { StepCard, TitleCard, TraceVideo } from "./TraceVideo";
 // Remotion supplies the frame number while it renders; here each test sets it.
 const frame = vi.hoisted(() => ({ now: 0 }));
 // The font loader needs Remotion's browser; here it only records what it is asked for.
-const fonts = vi.hoisted(() => ({ loadFont: vi.fn(async () => {}) }));
+const fonts = vi.hoisted(() => {
+  const asked: unknown[] = [];
+  return { asked, loadFont: async (options: unknown) => void asked.push(options) };
+});
 vi.mock("@remotion/fonts", () => fonts);
 vi.mock("remotion", async (real) => ({ ...(await real<typeof import("remotion")>()), useCurrentFrame: () => frame.now }));
 
@@ -89,7 +92,7 @@ const opacities = (doc: Document) => Array.from(doc.querySelectorAll("svg > g"),
 
 describe("TraceVideo fonts", () => {
   it("loads the site's faces when the composition loads, so no frame falls back to a system font", () => {
-    expect(fonts.loadFont.mock.calls.map(([options]) => options)).toEqual(
+    expect(fonts.asked).toEqual(
       FACES.map((face) => ({ ...face, style: "normal", format: "woff2" })),
     );
   });
@@ -122,19 +125,26 @@ describe("TraceVideo frames", () => {
     expect(opacities(doc).every((o) => o === "1")).toBe(true);
     // The drawing is the notebook's, not another palette's.
     expect(doc.querySelector(`[stroke="${NOTEBOOK.bucketStroke}"]`)).not.toBeNull();
-    expect(doc.querySelector(`[stroke="${NOTEBOOK.nodeStroke}"]`)).not.toBeNull();
   });
 
-  it("eases the next step in: new items fade in and items leaving fade out, sized for the new step", () => {
+  it("eases the next step in: a new item fades in, sized for the new step", () => {
     // 3 frames into a 15-frame move is t = 0.2, eased to 0.2 * 0.2 * (3 - 0.4) = 0.104.
     const moving = videoAt(second!.start + 3);
     const settled = videoAt(second!.start + tl.transition);
     expect(moving.body.textContent).toContain("Step 2 of 13");
-    const shown = opacities(moving).map(Number);
-    expect(shown.some((o) => Math.abs(o - 0.104) < 1e-9)).toBe(true);
-    expect(shown.some((o) => Math.abs(o - 0.896) < 1e-9)).toBe(true);
+    expect(opacities(moving).map(Number).some((o) => Math.abs(o - 0.104) < 1e-9)).toBe(true);
     expect(moving.querySelector("svg")!.getAttribute("viewBox")).toBe(settled.querySelector("svg")!.getAttribute("viewBox"));
     expect(opacities(settled).every((o) => o === "1")).toBe(true);
+    // The drawing is the notebook's, not another palette's: the node being put is drawn in its green.
+    expect(settled.querySelector(`[stroke="${NOTEBOOK.newStroke}"]`)).not.toBeNull();
+  });
+
+  it("eases an item that the next step lacks out", () => {
+    // The put trace read backwards: the node in step 2 is gone from step 3.
+    const reversed = { ...put, steps: [put.steps[1]!, put.steps[0]!] };
+    const start = timeline(reversed).steps[1]!.start;
+    const shown = opacities(videoAt(start + 3, { trace: reversed })).map(Number);
+    expect(shown.some((o) => Math.abs(o - 0.896) < 1e-9)).toBe(true);
   });
 
   it("ends on a card giving the article's address on the site, or the site alone without a page", () => {

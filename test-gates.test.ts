@@ -55,10 +55,14 @@ function isStrykerSetup(relative: string): boolean {
 }
 
 /** Source files coverage leaves out on purpose, each with its reason. */
-const NOT_COVERED: Record<string, string> = {};
+const NOT_COVERED: Record<string, string> = {
+  "remotion/index.ts":
+    "Remotion's bundle entry: it only calls registerRoot, which needs Remotion's bundler; `pnpm video` bundles and runs it, and Root, which it registers, is tested",
+};
 
 /** Source files mutation testing leaves out on purpose, each with its reason. */
 const NOT_MUTATED: Record<string, string> = {
+  "remotion/index.ts": "Remotion's bundle entry, excluded from coverage for the same reason: only `pnpm video` runs it",
   "stryker.ignorers.mjs":
     "Stryker's own plugin, loaded by the Stryker process from the unmutated file; its rule is covered by stryker.ignorers.test.ts",
 };

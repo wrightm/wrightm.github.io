@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { LoadFontOptions } from "@remotion/fonts";
 import { describe, expect, it, vi } from "vitest";
 import { FONT } from "../lib/tokens";
 import { FACES, loadFonts } from "./fonts";
@@ -27,7 +28,7 @@ describe("the video's fonts", () => {
   });
 
   it("loads every face, normal style and woff2, and finishes when the last does", async () => {
-    const load = vi.fn(async () => {});
+    const load = vi.fn(async (_options: LoadFontOptions) => {});
     await loadFonts(load);
     expect(load.mock.calls.map(([options]) => options)).toEqual(
       FACES.map((face) => ({ ...face, style: "normal", format: "woff2" })),
@@ -35,7 +36,7 @@ describe("the video's fonts", () => {
   });
 
   it("fails when a face cannot be loaded", async () => {
-    const load = vi.fn(async ({ weight }: { weight: string }) => {
+    const load = vi.fn(async ({ weight }: LoadFontOptions) => {
       if (weight === "600") throw new Error("no such font");
     });
     await expect(loadFonts(load)).rejects.toThrow("no such font");

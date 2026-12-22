@@ -14,10 +14,16 @@ export default defineConfig({
         "app/**/*.{ts,tsx}",
         "components/**/*.{ts,tsx}",
         "lib/**/*.{ts,tsx}",
+        "remotion/**/*.{ts,tsx}",
         "scripts/**/*.{ts,tsx}",
         "stryker.ignorers.mjs",
       ],
-      exclude: ["**/*.test.{ts,tsx}"],
+      exclude: [
+        "**/*.test.{ts,tsx}",
+        // Remotion's bundle entry: it only calls registerRoot, which needs Remotion's bundler.
+        // `pnpm video` bundles and runs it; Root, which it registers, is tested.
+        "remotion/index.ts",
+      ],
       reporter: ["text-summary", "text", "html"],
       reportsDirectory: "reports/coverage",
       thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },

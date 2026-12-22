@@ -15,8 +15,11 @@ export default {
     "app/**/*.{ts,tsx}",
     "components/**/*.{ts,tsx}",
     "lib/**/*.{ts,tsx}",
+    "remotion/**/*.{ts,tsx}",
     "scripts/**/*.{ts,tsx}",
     "!**/*.test.{ts,tsx}",
+    // Remotion's bundle entry, excluded from coverage for the same reason: only `pnpm video` runs it.
+    "!remotion/index.ts",
   ],
   // Stryker warns when static mutants (changes to module-level code, such as constants and page
   // metadata, which run once on load) are estimated to take 40% or more of the run time and each

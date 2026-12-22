@@ -1,10 +1,13 @@
 import { isValidElement } from "react";
 import { Composition } from "remotion";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Trace } from "../lib/trace/types";
 import { FPS, timeline } from "./interpolate";
 import { Root } from "./Root";
 import { SIZE, TraceVideo } from "./TraceVideo";
+
+// Importing the composition starts loading its fonts, which needs Remotion's browser.
+vi.mock("@remotion/fonts", () => ({ loadFont: async () => {} }));
 
 describe("Remotion root", () => {
   const element = Root();
