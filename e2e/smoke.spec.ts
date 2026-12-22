@@ -624,4 +624,22 @@ test.describe("the hash table figures", () => {
     await page.waitForLoadState("networkidle");
     expect(asked.filter((p) => p.startsWith("/figures/"))).toEqual([]);
   });
+
+  // Without JavaScript the player cannot run, so the page shows each figure's still and its captions.
+  test.describe("with JavaScript off", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("put shows its still and every caption, and no player", async ({ page }) => {
+      await page.goto("/kit/");
+      const still = page.locator('img[src="/figures/hash-map/put.svg"]');
+      await expect(still).toBeVisible();
+      await expect(still).toHaveAttribute("alt", /^An eight-bucket hash table taking five puts/);
+      await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      await expect(page.locator("[data-figure-player]")).toHaveCount(2);
+      for (const player of await page.locator("[data-figure-player]").all()) await expect(player).toBeHidden();
+      const captions = page.locator("ol > li[id^='put-']");
+      await expect(captions).toHaveCount(13);
+      await expect(captions.first()).toHaveText(/^put\("alice"\): hashCode\(\) is 0x05899680/);
+    });
+  });
 });

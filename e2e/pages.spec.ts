@@ -94,13 +94,20 @@ function decodeEntities(text: string): string {
     .replace(/&amp;/g, "&");
 }
 
-/** The `src` of every animation still a built page carries for readers without JavaScript. */
+/** The `src` of every figure still a built page carries for readers without JavaScript: `/figures/<id>.svg`. */
 function stillsIn(file: string): string[] {
   const html = fs.readFileSync(file, "utf8");
   return Array.from(html.matchAll(/<noscript>(.*?)<\/noscript>/gs), (m) => m[1]!).flatMap((noscript) =>
-    Array.from(noscript.matchAll(/<img[^>]*\ssrc="([^"]*\/animations\/[^"]*)"/g), (m) => decodeEntities(m[1]!)),
+    Array.from(noscript.matchAll(/<img[^>]*\ssrc="([^"]*\/figures\/[^"]*\.svg)"/g), (m) => decodeEntities(m[1]!)),
   );
 }
+
+/** The name a still's address ends in: `/figures/hash-map/put.svg` is "put", the id of its figure on the page. */
+function nameOfStill(src: string): string {
+  return src.slice(src.lastIndexOf("/") + 1, -".svg".length);
+}
+
+const STILLS_DIR = path.resolve(import.meta.dirname, "..", "content", "guides", "hash-map", "animations");
 
 /** Waits for every image to finish loading, including any the browser would have loaded lazily. */
 async function settleImages(page: Page) {
@@ -148,6 +155,21 @@ test("an address with no page answers 404 with the not-found page", async ({ pag
   await expect(page.locator("h1:visible")).toHaveText("Page not found");
   await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
   expect(await accessibilityViolations(page)).toEqual([]);
+});
+
+// The route writes each committed still to out/ as it is. This checks what was built and what a
+// reader's browser is told, not only that the route's code is right.
+test("each exported still is the committed still, served as image/svg+xml", async ({ request }) => {
+  const committed = fs.readdirSync(STILLS_DIR).filter((name) => name.endsWith(".svg")).sort();
+  expect(committed).toEqual(["high-bits.svg", "put.svg", "resize.svg"]);
+  for (const name of committed) {
+    const bytes = fs.readFileSync(path.join(STILLS_DIR, name));
+    expect(fs.readFileSync(path.join(OUT, "figures", "hash-map", name)).equals(bytes), `out/figures/hash-map/${name}`).toBe(true);
+    const response = await request.get(`/figures/hash-map/${name}`);
+    expect(response.status(), name).toBe(200);
+    expect(response.headers()["content-type"], name).toBe("image/svg+xml");
+    expect((await response.body()).equals(bytes), `${name} as served`).toBe(true);
+  }
 });
 
 test.describe("every page", () => {
@@ -205,11 +227,14 @@ test.describe("every page", () => {
         expect(image.alt?.trim(), `${image.src} has no alt text`).toBeTruthy();
       }
 
-      // Each animation's still is built, and the page shows a figure for every still, not only the still.
+      // Each figure's still is built, and the page has one player for each still and no other:
+      // the players' names are the stills' names.
       const stills = stillsIn(fileFor(url)!);
       expect(stills.filter((src) => fileFor(new URL(src, origin).pathname) === null)).toEqual([]);
+      expect(await page.locator("[data-figure-player]").count(), "one player for each still").toBe(stills.length);
+      const players = await page.locator("[data-figure-player] figure[data-figure]").evaluateAll((els) => els.map((el) => el.id));
+      expect([...players].sort()).toEqual(stills.map(nameOfStill).sort());
       const figures = await page.locator("figure[data-figure]").all();
-      expect(figures.length, "a figure for each animation still").toBeGreaterThanOrEqual(stills.length);
 
       // Each figure opens at step 1 of the steps it declares, and Next moves it on a step.
       for (const figure of figures) {
