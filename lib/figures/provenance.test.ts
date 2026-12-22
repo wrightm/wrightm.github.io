@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { tempDir, writeFiles } from "../../test/temp";
 import { CONTENT } from "./load";
 import { checkProvenance, figureGuides } from "./provenance";
@@ -29,6 +30,17 @@ function provenanceOf(files: Record<string, string>, commit = COMMIT) {
   };
 }
 
+/** Make the file system list every folder backwards, as Linux may list it in any order. */
+function listBackwards() {
+  const real = fs.readdirSync;
+  vi.spyOn(fs, "readdirSync").mockImplementation(((...args: Parameters<typeof real>) =>
+    (real(...args) as unknown[]).reverse()) as typeof real);
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("figureGuides", () => {
   it("finds every folder holding animations or sources, however deep, sorted", () => {
     const root = tempDir("guides");
@@ -37,9 +49,17 @@ describe("figureGuides", () => {
       "a/b/sources/Map.java": "",
       "m/sources/Set.java": "",
       "m/animations/s.trace.json": "{}",
+      "m/sources/animations/old.trace.json": "{}",
       "plain/notes.md": "",
     });
     expect(figureGuides(root)).toEqual(["a/b", "m", "z"].map((g) => path.join(root, g)));
+  });
+
+  it("sorts what it finds, whatever order the file system lists it in", () => {
+    const root = tempDir("guides");
+    writeFiles(root, { "a/c/sources/Map.java": "", "a-b/sources/Map.java": "", "z/sources/Map.java": "" });
+    listBackwards();
+    expect(figureGuides(root)).toEqual(["a-b", "a/c", "z"].map((g) => path.join(root, g)));
   });
 
   it("finds the hash map guide in the site's content by default", () => {
@@ -73,6 +93,16 @@ describe("checkProvenance", () => {
     ]);
   });
 
+  it("lists the files that are not listed in order, whatever order the file system lists them in", () => {
+    const files = { ...FILES, "animations/a.trace.json": "{}", "animations/b.trace.json": "{}" };
+    const dir = guide(provenanceOf(FILES), files);
+    listBackwards();
+    expect(checkProvenance(dir)).toEqual([
+      "g/animations/a.trace.json: not listed in provenance.json",
+      "g/animations/b.trace.json: not listed in provenance.json",
+    ]);
+  });
+
   it("does not ask for a still, or anything else in animations, to be listed", () => {
     const files = { ...FILES, "animations/put.svg": "<svg/>", "animations/notes.txt": "" };
     expect(checkProvenance(guide(provenanceOf(FILES), files))).toEqual([]);
@@ -90,7 +120,7 @@ describe("checkProvenance", () => {
     ]);
   });
 
-  it.each([COMMIT.slice(1), `${COMMIT}0`, COMMIT.toUpperCase(), `${COMMIT.slice(1)}g`, 182132])(
+  it.each([COMMIT.slice(1), `${COMMIT}0`, COMMIT.toUpperCase(), `${COMMIT.slice(1)}g`, 182132, [COMMIT]])(
     "fails a commit that is not 40 lower-case hexadecimal characters: %j",
     (commit) => {
       expect(checkProvenance(guide({ ...provenanceOf(FILES), commit }))).toEqual([
@@ -99,7 +129,13 @@ describe("checkProvenance", () => {
     },
   );
 
-  it.each([[undefined], [null], [[]], ["x"], [{ "sources/Map.java": 1 }]])("fails a files record that is not a map of SHA-256s: %j", (files) => {
+  it.each([[undefined], [null], [[]], ["x"], [{ "sources/Map.java": 1 }],
+    [{ "sources/Map.java": [sha(FILES["sources/Map.java"])] }],
+    [{ "sources/Map.java": "not a SHA-256" }],
+    [{ "sources/Map.java": `x${sha(FILES["sources/Map.java"])}` }],
+    [{ "sources/Map.java": `${sha(FILES["sources/Map.java"])}x` }],
+    [{ ...provenanceOf(FILES).files, "sources/Map.java": 1 }],
+  ])("fails a files record that is not a map of SHA-256s: %j", (files) => {
     expect(checkProvenance(guide({ ...provenanceOf(FILES), files }))).toEqual([
       "g/provenance.json: files must map each copied file to its SHA-256",
     ]);

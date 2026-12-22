@@ -193,6 +193,15 @@ describe("figureIds", () => {
     expect(figureIds(root)).toEqual(["a/b/c", "z/a", "z/b"]);
   });
 
+  it("sorts the ids whatever order the file system lists them in", () => {
+    const root = tempDir("figure-ids-order");
+    writeFiles(root, { "a/animations/z.trace.json": "{}", "a/b/animations/c.trace.json": "{}", "m/animations/x.trace.json": "{}" });
+    const real = fs.readdirSync;
+    vi.spyOn(fs, "readdirSync").mockImplementation(((...args: Parameters<typeof real>) =>
+      (real(...args) as unknown[]).reverse()) as typeof real);
+    expect(figureIds(root)).toEqual(["a/b/c", "a/z", "m/x"]);
+  });
+
   it("fails, naming the file, on a trace whose name breaks the rule", () => {
     const root = tempDir("figure-ids-bad");
     writeFiles(root, { "g/animations/Bad_Name.trace.json": "{}" });
