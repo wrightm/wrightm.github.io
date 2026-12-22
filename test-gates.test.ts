@@ -185,6 +185,19 @@ describe("the Playwright settings", () => {
     expect(webServer.reuseExistingServer).toBe(false);
   });
 
+  // A page's weight is the same bytes in every browser, so it is measured once, in Chrome. The
+  // other two projects leave out the tests tagged for Chrome alone, rather than skipping them.
+  it("run the tests tagged @chromium-only in chromium and no other project", () => {
+    const projects = Object.fromEntries((playwright.projects ?? []).map((p) => [p.name, p]));
+    expect(Object.keys(projects)).toEqual(["chromium", "webkit", "phone"]);
+    expect(projects.chromium!.grepInvert).toBeUndefined();
+    for (const name of ["webkit", "phone"]) {
+      const invert = projects[name]!.grepInvert as RegExp;
+      expect(invert.test("every page's weight / @chromium-only")).toBe(true);
+      expect(invert.test("every page / @other")).toBe(false);
+    }
+  });
+
   it("test the address that pnpm serve listens on by default", () => {
     expect(webServer.url).toBe(local);
     expect(playwright.use?.baseURL).toBe(local);

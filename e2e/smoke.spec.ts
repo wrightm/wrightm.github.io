@@ -271,7 +271,7 @@ test.describe("the kit page", () => {
     await expect(page.locator(".dots :is(a, button, input, select, textarea, [tabindex], [contenteditable])")).toHaveCount(0);
 
     // Walk the whole page with Tab, from the top, until focus comes back round to where it has been.
-    const reached: { figure: string; name: string; inDots: boolean; outline: string }[] = [];
+    const reached: { figure: string; name: string; inDots: boolean; outline: string; ringInFrame: boolean }[] = [];
     for (let presses = 0; presses < 300; presses++) {
       await page.keyboard.press(tab);
       const here = await page.evaluate(() => {
@@ -279,11 +279,27 @@ test.describe("the kit page", () => {
         if (!el || el === document.body || el.hasAttribute("data-walked")) return null;
         el.setAttribute("data-walked", "");
         const s = getComputedStyle(el);
+        const figure = el.closest("figure[data-figure]");
+        // The frame hides whatever overflows it, so a control's ring is seen only if all of it,
+        // grown from the control's box by the outline's width and offset, lies inside the frame.
+        // The figure's own ring is drawn outside the frame and is not clipped by it.
+        let ringInFrame = true;
+        if (figure && figure !== el) {
+          const grow = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset);
+          const ring = el.getBoundingClientRect();
+          const frame = figure.getBoundingClientRect();
+          ringInFrame =
+            ring.left - grow >= frame.left &&
+            ring.top - grow >= frame.top &&
+            ring.right + grow <= frame.right &&
+            ring.bottom + grow <= frame.bottom;
+        }
         return {
-          figure: el.closest("figure[data-figure]")?.id ?? "",
+          figure: figure?.id ?? "",
           name: el.tagName === "FIGURE" ? "figure" : el.textContent!.replace(/[◀▶]/g, "").trim(),
           inDots: el.closest(".dots") !== null,
           outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
+          ringInFrame,
         };
       });
       if (here === null) break;
@@ -302,6 +318,7 @@ test.describe("the kit page", () => {
       ].flatMap(([figure, controls]) => ["figure", ...(controls as string[])].map((name) => `${figure}: ${name}`)),
     );
     for (const r of inFigures) expect(r.outline, `${r.figure}: ${r.name}`).toBe("solid 2px rgb(200, 64, 30)");
+    expect(inFigures.filter((r) => !r.ringInFrame).map((r) => `${r.figure}: ${r.name}`)).toEqual([]);
   });
 });
 

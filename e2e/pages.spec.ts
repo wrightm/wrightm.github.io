@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
+import { unaccounted } from "../lib/page-weight";
 
 // One smoke test per page the build exported: every `index.html` under out/ is a page, so a new
 // page is covered the moment it is built.
@@ -384,19 +385,37 @@ test.describe("every page at 360 × 740", () => {
 });
 
 // What each page costs a reader to load, before they press anything. `pnpm serve` sends every file
-// as it is, uncompressed, so the bytes are the built files' own sizes and the same on any machine
-// that builds the same source. GitHub Pages compresses, so a reader receives less than this.
+// as it is, uncompressed, so the bytes are the built files' own sizes. GitHub Pages compresses, so
+// a reader receives less than this. The bytes are the same in every browser, so the weight is
+// measured in Chrome alone: the other projects leave out tests tagged @chromium-only.
 test.describe("every page's weight", () => {
   test.describe.configure({ mode: "parallel" });
 
   for (const url of PAGES) {
-    test(url, async ({ page }) => {
+    test(url, { tag: "@chromium-only" }, async ({ page }) => {
+      const finished: string[] = [];
       const sizes: Promise<{ url: string; bytes: number }>[] = [];
       page.on("requestfinished", (request) => {
+        finished.push(request.url());
         sizes.push(request.sizes().then((s) => ({ url: request.url(), bytes: s.responseBodySize })));
       });
       await page.goto(url);
       await page.waitForLoadState("networkidle");
+      // Network idle can come before the page has finished loading (once, in Safari, after 14 of a
+      // page's 23 responses), and a short count passes a page it should fail. So every address the
+      // page asked for must have a finished response before the bytes are summed: the document,
+      // each script, style sheet, preload and prefetch it names, and every resource the browser
+      // fetched for it, Next's prefetches included.
+      const asked = await page.evaluate(() => [
+        location.href,
+        ...Array.from(document.querySelectorAll<HTMLScriptElement>("script[src]"), (s) => s.src),
+        ...Array.from(
+          document.querySelectorAll<HTMLLinkElement>("link[href]:is([rel~=stylesheet], [rel~=preload], [rel~=modulepreload], [rel~=prefetch])"),
+          (link) => link.href,
+        ),
+        ...performance.getEntriesByType("resource").map((entry) => entry.name),
+      ]);
+      expect(unaccounted(asked, finished), `${url}: asked for, but no finished response counted`).toEqual([]);
       const responses = await Promise.all(sizes);
       expect(responses.length).toBeGreaterThan(0);
       const kb = responses.reduce((sum, r) => sum + r.bytes, 0) / 1024;
