@@ -3,12 +3,18 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
-/** Waits until React has hydrated a figure, so a press reaches its handlers. */
+/**
+ * Waits until React has hydrated a figure, so a press reaches its handlers, and until every diagram
+ * on its page is drawn or has failed. A drawn diagram is not the height of its source, so one that
+ * lands between Playwright aiming a click and making it moves the button away from the click (on
+ * the kit, by a thousand pixels on a phone) and the press is lost.
+ */
 async function hydratedFigure(figure: Locator) {
   const next = figure.getByRole("button", { name: "Next" });
   await expect
     .poll(() => next.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$"))))
     .toBe(true);
+  await expect(figure.page().locator('pre.mermaid-source:not([data-mermaid="failed"])')).toHaveCount(0);
 }
 
 test("no request leaves the site", async ({ page, baseURL }) => {
