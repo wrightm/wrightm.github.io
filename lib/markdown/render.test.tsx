@@ -55,9 +55,23 @@ describe("renderMarkdown", () => {
     expect(body.innerHTML).toBe('<pre class="mermaid-source" tabindex="0">flowchart LR\n    a --&gt;|sends| b</pre>');
   });
 
-  it("keeps any other code block as pre > code, with its language", async () => {
+  it("keeps any other code block as pre > code, with its language, reached by Tab so a reader on a keyboard can scroll it", async () => {
     const body = await page("```java\nint a = b < c ? 1 : 2;\n```\n");
-    expect(body.innerHTML).toBe('<pre><code class="language-java">int a = b &lt; c ? 1 : 2;\n</code></pre>');
+    expect(body.innerHTML).toBe('<pre tabindex="0"><code class="language-java">int a = b &lt; c ? 1 : 2;\n</code></pre>');
+  });
+
+  it("reaches by Tab a code block wherever it stands, inside a list or a quotation as well", async () => {
+    const body = await page("- one\n\n  ```\n  a\n  ```\n\n> ```\n> b\n> ```\n");
+    expect(Array.from(body.querySelectorAll("pre"), (pre) => [pre.parentElement!.tagName, pre.getAttribute("tabindex")])).toEqual([
+      ["LI", "0"],
+      ["BLOCKQUOTE", "0"],
+    ]);
+    expect(body.querySelectorAll("[tabindex]")).toHaveLength(2);
+  });
+
+  it("reaches by Tab a pre written as raw HTML, keeping its own attributes", async () => {
+    const body = await page('<pre class="out">a</pre>\n');
+    expect(body.innerHTML).toBe('<pre class="out" tabindex="0">a</pre>');
   });
 
   it("resolves a relative link against the GitHub base", async () => {
@@ -105,6 +119,11 @@ describe("renderMarkdown", () => {
   it("reads tables", async () => {
     const body = await page("| a | b |\n| - | - |\n| 1 | 2 |\n");
     expect(Array.from(body.querySelectorAll("td"), (td) => td.textContent)).toEqual(["1", "2"]);
+  });
+
+  it("reaches a table by Tab, since a wide one scrolls sideways inside itself on a phone", async () => {
+    const body = await page("| a | b |\n| - | - |\n| 1 | 2 |\n");
+    expect(Array.from(body.querySelectorAll("[tabindex]"), (el) => [el.tagName, el.getAttribute("tabindex")])).toEqual([["TABLE", "0"]]);
   });
 
   it("renders the fixture guide with its figure", async () => {

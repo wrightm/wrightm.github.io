@@ -109,8 +109,19 @@ code {
   font-family: var(--mono);
 }
 
+/* A name in running text, such as a test's, can be wider than a phone; it breaks anywhere rather than
+   push the page sideways. Code in a pre keeps its lines and scrolls inside its box. */
+:not(pre) > code {
+  overflow-wrap: anywhere;
+}
+
+/* A table wider than the page scrolls sideways inside itself, as a pre does; renderMarkdown puts it
+   in the order of Tab so a reader on a keyboard can scroll it. */
 table {
   border-collapse: collapse;
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 th,

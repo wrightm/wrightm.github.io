@@ -2,3 +2,10 @@ HashMap
 Lucene
 CERN
 Higgs
+doublings
+lossage
+treeify
+untreeify
+fastutil
+Cormen
+Leiserson

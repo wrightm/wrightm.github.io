@@ -34,6 +34,7 @@ export async function ArticleView({
   const body = await renderMarkdown(guide.body, {
     path: guide.path,
     root,
+    github: guide.source,
     figurePrefix,
     headingOffset: nested ? 1 : 0,
   });

@@ -18,14 +18,28 @@ function remarkDropTitle(): Transformer {
   };
 }
 
+type HastNode = { tagName?: string; properties: Record<string, unknown>; children?: HastNode[] };
+
+/** What scrolls sideways when it is wider than the page: a code block with a long line, a table with many columns. */
+const SCROLLS = ["pre", "table"];
+
+/** Puts every code block and table in the order of Tab, since a reader on a keyboard scrolls what has focus. */
+function rehypeFocusableScrolling() {
+  const visit = (node: HastNode) => {
+    if (SCROLLS.includes(node.tagName!)) node.properties.tabIndex = 0;
+    node.children?.forEach(visit);
+  };
+  return visit;
+}
+
 /**
  * An article's Markdown body as React elements. It is read as Markdown, not MDX, so `<` and `{` in
  * prose stay text, while inline HTML such as `<kbd>` passes through as elements.
  *
  * The order matters. GitHub's tables and the like are read first. The title goes before anything
  * looks at headings. Figure and Mermaid elements are made in remark, and rehype-raw is told to pass
- * them through untouched, or it fails on them. Slugs come last, so a heading written as raw HTML
- * gets an id too.
+ * them through untouched, or it fails on them. Slugs, and the place in the order of Tab of what
+ * scrolls, come after rehype-raw, so a heading, pre or table written as raw HTML gets them too.
  *
  * `path` is the article's folder under guides/ and starts every error; `root` is the guides folder
  * it came from, where its figures' traces are; `github` is the address relative links resolve against.
@@ -45,7 +59,7 @@ export async function renderMarkdown(
       remarkMermaid,
       [remarkLinks, { path: options.path, github: options.github }],
     ],
-    rehypePlugins: [[rehypeRaw, { passThrough: nodeTypes }], rehypeSlug],
+    rehypePlugins: [[rehypeRaw, { passThrough: nodeTypes }], rehypeSlug, rehypeFocusableScrolling],
   });
   const { figurePrefix, headingOffset } = options;
   return <Content components={markdownComponents(options.root, { figurePrefix, headingOffset })} />;

@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { posix } from "../posix";
-import { type FrontMatter, splitFrontMatter } from "./frontmatter";
+import { readJson } from "../read-json";
+import { type FrontMatter, SOURCE, splitFrontMatter } from "./frontmatter";
 import { loadPopular } from "./popular";
 import { figureCount, readingMinutes } from "./reading";
 import { loadSeries, type Series } from "./series";
@@ -41,13 +42,29 @@ function guideFolders(base: string, dir = base): string[] {
   return found.sort();
 }
 
+/**
+ * A guide's source must name the repository and commit its provenance.json records, so its links show
+ * the code its figures were recorded from. A guide with no source, or no provenance.json, has nothing to check.
+ */
+function checkSource(source: string | undefined, folder: string, dir: string) {
+  const file = path.join(dir, "provenance.json");
+  if (source === undefined || !fs.existsSync(file)) return;
+  const recorded = readJson(file, `guides/${folder}/provenance.json`) as { repo: string; commit: string };
+  const [, repo, commit] = SOURCE.exec(source)!;
+  if (repo === recorded.repo && commit === recorded.commit) return;
+  const named = repo === recorded.repo ? `commit ${commit}` : `${repo} at ${commit}`;
+  throw new Error(
+    `guides/${folder}/${INDEX}: source names ${named}, but provenance.json records that the guide's files were copied from ${recorded.repo} at ${recorded.commit}; the links must show the code the figures were recorded from`,
+  );
+}
+
 /** Newest first. Dates are YYYY-MM-DD, so comparing them as text compares the days. */
 const newestFirst = (a: Guide, b: Guide) => b.date.localeCompare(a.date);
 
 /**
  * Every guide under `root/guides`, read and checked against series.yaml and popular.yaml. A folder
- * with no index.md is not a guide, so a folder that holds only figures (the hash map's, before its
- * article arrives) is skipped. Any contradiction throws an error that starts with the file at fault.
+ * with no index.md is not a guide, so a folder that holds only figures is skipped. Any contradiction,
+ * a source that disagrees with its provenance.json among them, throws an error that starts with the file at fault.
  */
 export function loadLibrary(root = CONTENT_ROOT): Library {
   const series = loadSeries(root);
@@ -81,6 +98,7 @@ export function loadLibrary(root = CONTENT_ROOT): Library {
           : `${file}: a guide that is in no series cannot be in guides/${first}/, the folder of a series`,
       );
     }
+    checkSource(data.source, folder, path.join(guidesDir, folder));
     return { ...data, path: folder, url: `/guides/${folder}/`, body, minutes: readingMinutes(body), figures: figureCount(body) };
   });
   // The folders were read in order of path and a sort keeps the order of equals, so one day's guides stay in order of path.
