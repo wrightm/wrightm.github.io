@@ -37,7 +37,7 @@ A new kind of trace needs more than a copy: a type in `lib/trace/types.ts`, its 
 
 ## Make a video
 
-`pnpm video <figure id> <output.mp4>` renders a figure's trace as a short video with the same drawing the site uses, for example `pnpm video hash-map/put put.mp4`. The end card names the guide's address. It draws hash tables only: a video of another kind of trace is in `docs/backlog.md`. The first render downloads Remotion's headless browser. The code is in `remotion/`, and Remotion is used only by this script, never by a page.
+`pnpm video <figure id> <output.mp4>` renders a figure's trace as a short video with the same drawing the site uses, for example `pnpm video hash-map/put put.mp4`. The end card names the guide's address. It draws hash tables only, and refuses a trace of any other kind, naming it: a video of another kind of trace is in `docs/backlog.md`. The first render downloads Remotion's headless browser. The code is in `remotion/`, and Remotion is used only by this script, never by a page.
 
 A video is never committed, and it is never posted without the owner's approval of the exact text that goes with it.
 
