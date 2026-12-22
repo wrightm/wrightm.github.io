@@ -758,6 +758,24 @@ test.describe("the diagrams", () => {
 });
 
 test.describe("the guide pages", () => {
+  // From the foot of the site header to the top of the page head's first line: the h1 on /guides/, the kicker
+  // above the title on a series page.
+  const gapUnderHeader = (page: Page) =>
+    page.evaluate(() => {
+      const header = document.querySelector("body > header")!.getBoundingClientRect();
+      const first = document.querySelector("main h1")!.closest("main")!.querySelector("h1, .kicker")!;
+      return first.getBoundingClientRect().top - header.bottom;
+    });
+
+  test("/guides/ leaves the same space above its h1 as a series page above its head", async ({ page }) => {
+    await page.goto("/guides/lucene/");
+    const series = await gapUnderHeader(page);
+    await page.goto("/guides/");
+    const index = await gapUnderHeader(page);
+    expect(series).toBeGreaterThanOrEqual(56);
+    expect(index).toBe(series);
+  });
+
   // The kit ends with the fixture's first part, laid out as its guide page would be.
   const part = (page: Page) => page.locator("section[aria-labelledby='kit-a-part-page']");
   const partFigure = (page: Page) => part(page).locator("figure#part-put[data-figure]");

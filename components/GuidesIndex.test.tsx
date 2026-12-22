@@ -17,6 +17,10 @@ describe("GuidesIndex", () => {
     expect(main.className).toBe("wrap");
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Guides"]);
     expect(main.contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
+    // The h1 sits in the same head as a series page's title, so the space above both is one rule.
+    const head = main.firstElementChild!;
+    expect(`${head.tagName}.${head.className}`).toBe("HEADER.art-head");
+    expect(Array.from(head.children, (el) => el.tagName)).toEqual(["H1"]);
   });
 
   it("lists each series as a card first, then the standalone guides", () => {

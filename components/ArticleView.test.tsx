@@ -31,7 +31,9 @@ describe("ArticleView", () => {
     const { container } = await view();
     const article = container.firstElementChild!;
     expect(article.tagName).toBe("ARTICLE");
-    expect(article.className).toBe("article");
+    // No hand-written class: a page of its own is marked by nothing.
+    expect(article.getAttribute("class")).toBeNull();
+    expect(article.hasAttribute("data-nested")).toBe(false);
     expect(Array.from(article.children, (el) => `${el.tagName}.${el.className}`)).toEqual([
       "HEADER.art-head",
       "DIV.prose",
@@ -55,6 +57,10 @@ describe("ArticleView", () => {
     await view();
     const prose = document.querySelector(".prose")!;
     expect(Array.from(prose.querySelectorAll("h2"), (h) => h.textContent)).toEqual(["A figure", "Some prose"]);
+    // The prose names the controls a figure really has: Back and Next, no Play.
+    expect(prose.querySelectorAll("p")[1]!.textContent).toBe(
+      "The figure below puts three keys into a hash table. Press Next to step through it, or read the caption under each step.",
+    );
     expect(prose.querySelector("p")!.textContent).toBe(
       "This is a fixture, used by the tests and the kit page, and it is never published.",
     );
@@ -111,7 +117,9 @@ describe("ArticleView", () => {
       ["A figure", "a-figure"],
       ["Some prose", "some-prose"],
     ]);
-    expect(container.firstElementChild!.className).toBe("article nested");
+    // The nesting is carried as data-nested, which the CSS selects on to size the moved headings.
+    expect(container.firstElementChild!.getAttribute("class")).toBeNull();
+    expect(container.firstElementChild!.getAttribute("data-nested")).toBe("");
   });
 
   it("prefixes its figures' names when asked, so they cannot clash with another figure on the page", async () => {

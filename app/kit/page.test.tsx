@@ -234,7 +234,8 @@ describe("the kit page", async () => {
     render(await Kit());
     const part = section("A part page");
     const article = part.querySelector(":scope > article")!;
-    expect(article.className).toBe("article nested");
+    expect(article.getAttribute("class")).toBeNull();
+    expect(article.getAttribute("data-nested")).toBe("");
     expect(article.querySelector(".kicker")!.textContent).toBe("An example series · Part 1");
     expect(within(article as HTMLElement).getByRole("heading", { level: 2 }).textContent).toBe(
       "The first part of the example series",
