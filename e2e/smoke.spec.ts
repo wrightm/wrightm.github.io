@@ -902,6 +902,19 @@ test.describe("the kit's homepage", () => {
     await expect(page).toHaveURL(/#home-put-2$/);
   });
 
+  test("keeps the figure and its link inside the viewport, with no sideways scroll", async ({ page }) => {
+    await page.goto("/kit/");
+    const figure = home(page).locator("figure#home-put[data-figure]");
+    const link = figure.getByRole("link", { name: "Read the part →" });
+    await expect(link).toBeVisible();
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    for (const box of [await figure.boundingBox(), await link.boundingBox()]) {
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  });
+
   test("has sections for the latest guide, popular and series, and no h1 of its own", async ({ page }) => {
     await page.goto("/kit/");
     await expect(home(page).getByRole("region", { name: "Latest guide" })).toBeVisible();

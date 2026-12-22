@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import About, { metadata } from "./page";
+
+// The page is loaded inside each test, not at the top of this file: its metadata is computed when
+// it loads, so a fault there fails a named test instead of the whole file.
+const load = () => import("./page");
 
 afterEach(cleanup);
 
 describe("the about page", () => {
   it("has About as its one h1, in its main content, in the text column", async () => {
-    render(await About());
+    render(await (await load()).default());
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["About"]);
     const main = screen.getByRole("main");
     expect(main.className).toBe("wrap");
@@ -15,7 +18,7 @@ describe("the about page", () => {
   });
 
   it("shows what content/about.md says, and not the note that marks it as placeholder wording", async () => {
-    render(await About());
+    render(await (await load()).default());
     const prose = screen.getByRole("main").querySelector(".prose")!;
     expect(Array.from(prose.querySelectorAll("p"), (p) => p.textContent)).toEqual([
       "Physicist turned engineer. I take hard systems apart and show how they work.",
@@ -24,8 +27,8 @@ describe("the about page", () => {
     expect(prose.textContent).not.toMatch(/placeholder/i);
   });
 
-  it("is titled About and names its own address", () => {
-    expect(metadata).toEqual({
+  it("is titled About and names its own address", async () => {
+    expect((await load()).metadata).toEqual({
       title: "About",
       alternates: {
         canonical: "https://wrightm.github.io/about/",

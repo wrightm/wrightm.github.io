@@ -46,10 +46,15 @@ describe("titleSize", () => {
 });
 
 describe("OgCard", () => {
-  const card = OgCard({ title: "A title", kicker: "A kicker" }) as Node;
-  const [kicker, title, name] = card.props.children as Node[];
+  // Built inside each test, so a fault in OgCard fails a named test.
+  const built = () => {
+    const card = OgCard({ title: "A title", kicker: "A kicker" }) as Node;
+    const [kicker, title, name] = card.props.children as Node[];
+    return { card, kicker, title, name };
+  };
 
   it("is a column on the page background in Newsreader, with an accent rule down its left edge", () => {
+    const { card } = built();
     expect(card.props.style).toEqual({
       display: "flex",
       flexDirection: "column",
@@ -65,6 +70,7 @@ describe("OgCard", () => {
   });
 
   it("has the kicker in the accent, capitals, then the title in the text colour, then the site name", () => {
+    const { kicker, title, name } = built();
     expect(kicker!.props.children).toBe("A kicker");
     expect(kicker!.props.style).toEqual({
       display: "flex",

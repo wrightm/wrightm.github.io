@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import Home, { metadata } from "./page";
+
+// The page is loaded inside each test, not at the top of this file: its metadata is computed when
+// it loads, so a fault there fails a named test instead of the whole file.
+const load = () => import("./page");
 
 afterEach(cleanup);
 
 describe("the homepage", () => {
-  it("is Michael's headline as its one h1, in its main content, which is the wide column", () => {
+  it("is Michael's headline as its one h1, in its main content, which is the wide column", async () => {
+    const { default: Home } = await load();
     render(<Home />);
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
       "Physicist turned engineer. I take hard systems apart and show how they work.",
@@ -19,7 +23,8 @@ describe("the homepage", () => {
     );
   });
 
-  it("has, while no guide is published, no latest guide and no popular list, and shows the Lucene series coming", () => {
+  it("has, while no guide is published, no latest guide and no popular list, and shows the Lucene series coming", async () => {
+    const { default: Home } = await load();
     render(<Home />);
     expect(screen.queryByRole("region", { name: "Latest guide" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Popular on LinkedIn" })).toBeNull();
@@ -30,8 +35,8 @@ describe("the homepage", () => {
     expect(screen.getByRole("main").textContent).not.toMatch(/opensearch/i);
   });
 
-  it("names its own address, with the feed, so that a search engine knows which page this is", () => {
-    expect(metadata).toEqual({
+  it("names its own address, with the feed, so that a search engine knows which page this is", async () => {
+    expect((await load()).metadata).toEqual({
       alternates: {
         canonical: "https://wrightm.github.io/",
         types: { "application/atom+xml": "https://wrightm.github.io/feed.xml" },
