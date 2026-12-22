@@ -14,11 +14,13 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: "list",
   use: { baseURL: site },
-  // Desktop Chrome, desktop Safari and a phone: every page is checked in all three.
+  // Desktop Chrome, desktop Safari and a phone: every page is checked in all three. A test tagged
+  // @chromium-only measures something the same in every browser (a page's weight), so it runs in
+  // Chrome alone; the other two leave it out rather than skip it. test-gates.test.ts pins this.
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
-    { name: "phone", use: { ...devices["iPhone 15"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, grepInvert: /@chromium-only/ },
+    { name: "phone", use: { ...devices["iPhone 15"] }, grepInvert: /@chromium-only/ },
   ],
   webServer: liveOrigin
     ? undefined

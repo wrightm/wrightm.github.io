@@ -405,10 +405,11 @@ test.describe("every page's weight", () => {
       // page's 23 responses), and a short count passes a page it should fail. So every address the
       // page asked for must have a finished response before the bytes are summed: the document,
       // each script, style sheet, preload and prefetch it names, and every resource the browser
-      // fetched for it, Next's prefetches included.
+      // fetched for it, Next's prefetches included. A `nomodule` script (Next's polyfills) is for
+      // browsers that cannot run modules, and every browser here can, so none fetches it.
       const asked = await page.evaluate(() => [
         location.href,
-        ...Array.from(document.querySelectorAll<HTMLScriptElement>("script[src]"), (s) => s.src),
+        ...Array.from(document.querySelectorAll<HTMLScriptElement>("script[src]:not([nomodule])"), (s) => s.src),
         ...Array.from(
           document.querySelectorAll<HTMLLinkElement>("link[href]:is([rel~=stylesheet], [rel~=preload], [rel~=modulepreload], [rel~=prefetch])"),
           (link) => link.href,
