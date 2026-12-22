@@ -24,6 +24,8 @@ A figure is React and SVG by default. A library may work out positions; it may n
 
 `figure-libraries.test.ts` enforces this: it fails when `package.json` gains a figure or diagram library that is not on the allowed list in `lib/figure-libraries.ts`, and names the list. React Flow and Cytoscape are refused, with their reasons. Adding to the allowed list is a deliberate edit, to that file and to the test, that Michael sees in review.
 
+Every figure has a still, `content/guides/<guide>/animations/<name>.svg`, which a reader without JavaScript sees and a link preview may show. The still is drawn from the trace's last step by `pnpm stills`, never by hand, and committed beside the trace. `stills-fresh.test.ts` fails on a stale or missing still, and says to run `pnpm stills`. `app/figures/[...id]/route.ts` copies each committed still to `out/figures/<id>.svg`; it fails the build for a figure with no still, because a static export would otherwise write a "Not found" body as the file. `provenance.json` records only the copied traces and sources, not the stills, which are drawn here.
+
 ## Testing the site
 
 The site's tests are a gate, not a report. These hold for every change, however small.

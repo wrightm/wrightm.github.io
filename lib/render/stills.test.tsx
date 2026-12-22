@@ -20,6 +20,9 @@ function parse(svg: string): Document {
   return doc;
 }
 
+/** The lines of a text block, joined as a reader reads them. */
+const textOf = (text: Element) => Array.from(text.querySelectorAll("tspan"), (t) => t.textContent).join(" ");
+
 /** The still's own text blocks: title, caption lines and note, not the drawing's labels. */
 function blocks(doc: Document) {
   return Array.from(doc.documentElement.querySelectorAll(":scope > g > text"));
@@ -119,7 +122,7 @@ describe("renderStill", () => {
     expect(title!.getAttribute("font-family")).toBe(FONT.serif);
     expect(title!.getAttribute("font-size")).toBe("22");
     expect(title!.getAttribute("font-weight")).toBe("600");
-    expect(title!.textContent).toBe(put.title);
+    expect(textOf(title!)).toBe(put.title);
     expect(caption!.getAttribute("font-family")).toBe(FONT.serif);
     expect(caption!.getAttribute("font-size")).toBe("17.5");
     expect(caption!.getAttribute("font-weight")).toBe("400");
@@ -131,7 +134,7 @@ describe("renderStill", () => {
     const doc = parse(renderStill(put));
     const all = blocks(doc);
     expect(all.length).toBe(3);
-    expect(all.at(-1)!.textContent).toBe("Step through this figure at wrightm.github.io");
+    expect(textOf(all.at(-1)!)).toBe("Step through this figure at wrightm.github.io");
   });
 
   it("escapes text from the trace into well-formed XML", () => {

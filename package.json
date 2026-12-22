@@ -9,6 +9,7 @@
   "scripts": {
     "build": "next build",
     "serve": "tsx scripts/run/serve.ts",
+    "stills": "tsx scripts/run/render-stills.ts",
     "e2e": "playwright test",
     "mutation": "stryker run",
     "mutation:full": "stryker run --force",
