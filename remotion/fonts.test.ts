@@ -23,7 +23,10 @@ describe("the video's fonts", () => {
     for (const { family, weight, url } of FACES) {
       const slug = family.toLowerCase().replaceAll(" ", "-");
       expect(url).toMatch(new RegExp(`/@fontsource/${slug}/files/${slug}-latin-${weight}-normal\\.woff2$`));
-      expect(fs.existsSync(path.join(process.cwd(), url)), url).toBe(true);
+      // Vite serves a file inside the project from the project's root and one outside it (Stryker's
+      // sandbox links node_modules) as /@fs/<absolute path>.
+      const file = url.startsWith("/@fs/") ? url.slice("/@fs".length) : path.join(process.cwd(), url);
+      expect(fs.existsSync(file), url).toBe(true);
     }
   });
 
