@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Figure } from "../../components/Figure";
 import { Kicker } from "../../components/Kicker";
 import { MarginNote } from "../../components/MarginNote";
 import { SourceExcerpt } from "../../components/SourceExcerpt";
@@ -31,6 +32,15 @@ export default function Kit() {
       </Part>
       <Part name="Figure frame">
         <KitFrame />
+        <p>The same frame holding a recorded trace, in each of the hash table&apos;s two layouts: chains, then a grid.</p>
+        <Figure
+          id="hash-map/put"
+          alt="An eight-bucket hash table taking five puts: alice, bob, carol and dave each go to a bucket, carol into the same bucket as alice, and a second put of alice replaces its value"
+        />
+        <Figure
+          id="hash-map/high-bits"
+          alt="A grid of 1024 buckets coloured by chain length, as whole-number floats are put in: without spreading the hash every key lands in bucket 0, and with spreading each lands in a bucket of its own"
+        />
       </Part>
       <Part name="Step caption">
         <p>

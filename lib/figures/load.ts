@@ -1,0 +1,97 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { Excerpt } from "../../components/SourceExcerpt";
+import { CONTEXT_LINES } from "../../components/SourceExcerpt";
+import { posix } from "../posix";
+import { readJson } from "../read-json";
+import type { Trace } from "../trace/types";
+import { validateTrace } from "../trace/validate";
+import { FIGURE_ID } from "./name";
+
+/** Where the guides and their figures are kept: content/guides, under the folder the build runs in. */
+export const CONTENT = path.join(process.cwd(), "content", "guides");
+
+const TRACE = ".trace.json";
+
+/** "hash-map/put" is the guide "hash-map" and the name "put". */
+function split(id: string): { guide: string; name: string } {
+  const at = id.lastIndexOf("/");
+  return { guide: id.slice(0, at), name: id.slice(at + 1) };
+}
+
+/** The trace of a figure: `<guide>/animations/<name>.trace.json`. */
+export function tracePath(id: string, root = CONTENT): string {
+  const { guide, name } = split(id);
+  return path.join(root, guide, "animations", `${name}${TRACE}`);
+}
+
+/** The still of a figure, beside its trace: `<guide>/animations/<name>.svg`. */
+export function stillPath(id: string, root = CONTENT): string {
+  const { guide, name } = split(id);
+  return path.join(root, guide, "animations", `${name}.svg`);
+}
+
+/** The validated trace of a figure. Every error starts with `<id>.trace.json`. */
+export function loadTrace(id: string, root = CONTENT): Trace {
+  if (!FIGURE_ID.test(id)) {
+    throw new Error(`Figure: an id is folders then a name, such as "hash-map/put", found ${JSON.stringify(id)}`);
+  }
+  const shown = `${id}${TRACE}`;
+  const file = tracePath(id, root);
+  if (!fs.existsSync(file)) throw new Error(`${shown}: no trace at ${posix(path.relative(root, file))}`);
+  return validateTrace(readJson(file, shown), shown);
+}
+
+/**
+ * The excerpt for every line the trace names, keyed `<file>:<line>`, cut from the guide's
+ * `sources/` folder. Throws on a file that is not there or a line past its end.
+ */
+export function excerptsOf(trace: Trace, id: string, root = CONTENT): Record<string, Excerpt> {
+  const shown = `${id}${TRACE}`;
+  const { guide } = split(id);
+  const files = new Map<string, string[]>();
+  const excerpts: Record<string, Excerpt> = {};
+  for (const step of trace.steps) {
+    if (step.source === null) continue;
+    const { file, line } = step.source;
+    if (!files.has(file)) {
+      const from = path.join(root, guide, "sources", file);
+      if (!fs.existsSync(from)) throw new Error(`${shown}: source file not found: ${guide}/sources/${file}`);
+      files.set(file, fs.readFileSync(from, "utf8").replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n"));
+    }
+    const lines = files.get(file)!;
+    if (line < 1 || line > lines.length) {
+      throw new Error(`${shown}: line ${line} is outside ${file}, which has ${lines.length} lines`);
+    }
+    const start = Math.max(1, line - CONTEXT_LINES);
+    excerpts[`${file}:${line}`] = { file, line, start, lines: lines.slice(start - 1, line + CONTEXT_LINES) };
+  }
+  return excerpts;
+}
+
+/** The id of every trace in an `animations/` folder under `root`, sorted. Fails on a name that breaks the rule. */
+export function figureIds(root = CONTENT): string[] {
+  const ids: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.name !== "animations") {
+        walk(full);
+        continue;
+      }
+      for (const file of fs.readdirSync(full)) {
+        if (!file.endsWith(TRACE)) continue;
+        const id = path.posix.join(posix(path.relative(root, dir)), file.slice(0, -TRACE.length));
+        if (!FIGURE_ID.test(id)) {
+          throw new Error(
+            `${posix(path.relative(root, path.join(full, file)))}: ${JSON.stringify(id)} is not a figure id: folders then a name, in lower-case letters, digits and hyphens`,
+          );
+        }
+        ids.push(id);
+      }
+    }
+  };
+  walk(root);
+  return ids.sort();
+}

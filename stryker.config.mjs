@@ -43,14 +43,14 @@ export default {
   // has to be killed by a test.
   tsconfigFile: "",
   tempDirName: ".stryker-tmp",
-  // Anchored to the repo root, so nested folders of the same name are still copied.
+  // Anchored to the repo root, so nested folders of the same name are still copied. content/ is
+  // copied: the figure tests read the committed traces and sources from it.
   ignorePatterns: [
     "/.next",
     "/out",
     "/test-results",
     "/playwright-report",
     "/reports",
-    "/content",
     "/fixtures",
     "/docs",
     // Git-ignored scratch notes, never read by a test.
