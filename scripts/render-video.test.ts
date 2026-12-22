@@ -56,6 +56,27 @@ describe("pnpm video", () => {
     });
   });
 
+  it("refuses a trace of a kind the video cannot draw, before bundling anything", async () => {
+    const { deps, typed, out, err } = setUp();
+    // The site has one kind, which loadTrace checks; a mocked loadTrace stands in for a second.
+    const probe = { version: 1, id: "probe", title: "Probe", kind: "probe", steps: [{ caption: "One.", source: null, state: {} }] };
+    vi.resetModules();
+    vi.doMock("../lib/figures/load", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("../lib/figures/load")>()),
+      loadTrace: () => probe,
+    }));
+    try {
+      const { main: fresh } = await import("./render-video");
+      expect(await fresh([ID, "a.mp4"], typed)).toBe(1);
+    } finally {
+      vi.doUnmock("../lib/figures/load");
+      vi.resetModules();
+    }
+    expect(err).toEqual([`${ID}.trace.json: a "probe" trace, where only a "hash-table" trace will do`]);
+    expect(out).toEqual([]);
+    expect(deps.bundle).not.toHaveBeenCalled();
+  });
+
   it("names the guide of a figure in folders by everything before its name", async () => {
     const { site, deps, typed } = setUp();
     const nested = path.join(site, "content/guides/series/hash-map/animations");

@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { HashTableTrace, Trace, TraceOf } from "./types";
-import { validateTrace } from "./validate";
+import { ofKind, validateTrace } from "./validate";
 
 // A small valid trace, kept here because the mutation sandbox does not copy /fixtures.
 // Untyped: each test breaks the parsed trace in its own way.
@@ -70,13 +70,13 @@ describe("validateTrace", () => {
   });
 
   it("accepts the grid layout", () => {
-    expect(validateTrace({ ...load(), layout: "grid" }, "g.trace.json").layout).toBe("grid");
+    expect(ofKind(validateTrace({ ...load(), layout: "grid" }, "g.trace.json"), "hash-table", "g.trace.json").layout).toBe("grid");
   });
 
   it("accepts a focus on a node", () => {
     const t = load();
     t.steps[1].state.focus = { bucket: 1, node: "k:a" };
-    expect(validateTrace(t, "f.trace.json").steps[1]!.state.focus).toEqual({ bucket: 1, node: "k:a" });
+    expect(ofKind(validateTrace(t, "f.trace.json"), "hash-table", "f.trace.json").steps[1]!.state.focus).toEqual({ bucket: 1, node: "k:a" });
   });
 
   // Each case breaks one thing in the fixture; the message names the file and what is wrong.
@@ -132,5 +132,21 @@ describe("validateTrace", () => {
       },
     };
     expect(() => validateTrace(trace, "t.trace.json")).toThrow(failure);
+  });
+});
+
+describe("ofKind", () => {
+  it("returns the trace itself when it is of the kind named, typed as that kind", () => {
+    const trace = validateTrace(load(), "p.trace.json");
+    expect(ofKind(trace, "hash-table", "p.trace.json")).toBe(trace);
+    expectTypeOf(ofKind<"hash-table">).returns.toEqualTypeOf<HashTableTrace>();
+  });
+
+  it("refuses a trace of another kind, naming the file and both kinds", () => {
+    // The site has one kind; the cast stands in for a second.
+    const other = { ...validateTrace(load(), "p.trace.json"), kind: "probe" } as unknown as Trace;
+    expect(() => ofKind(other, "hash-table", "p.trace.json")).toThrow(
+      new Error('p.trace.json: a "probe" trace, where only a "hash-table" trace will do'),
+    );
   });
 });

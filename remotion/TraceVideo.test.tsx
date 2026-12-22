@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadTrace } from "../lib/figures/load";
 import { layoutTrace, slimState } from "../lib/render/hash-table/layout";
-import type { Trace } from "../lib/trace/types";
+import type { HashTableTrace } from "../lib/trace/types";
 import { NOTEBOOK } from "../lib/render/hash-table/palette";
 import { FONT, TOKENS } from "../lib/tokens";
 import { FACES } from "./fonts";
@@ -26,7 +26,7 @@ afterEach(cleanup);
 // A quote, a backslash, markup characters, a newline and a non-ASCII letter.
 const awkward = 'a"b\\c<&\nü';
 
-const trace: Trace = {
+const trace: HashTableTrace = {
   version: 1,
   id: "test/awkward",
   title: `Title ${awkward}`,
@@ -79,10 +79,11 @@ describe("TraceVideo text", () => {
   });
 });
 
-const put = loadTrace("hash-map/put");
+// A hash table trace, whatever kinds the union gains.
+const put = loadTrace("hash-map/put") as HashTableTrace;
 
 /** The video at frame `at`, parsed. */
-function videoAt(at: number, props: { trace: Trace; page?: string } = { trace: put, page: "hash-map" }) {
+function videoAt(at: number, props: { trace: HashTableTrace; page?: string } = { trace: put, page: "hash-map" }) {
   frame.now = at;
   return parse(renderToStaticMarkup(<TraceVideo {...props} />));
 }
@@ -161,7 +162,7 @@ describe("TraceVideo frames", () => {
 describe("TraceVideo layout", () => {
   const FILL = "position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:flex;flex-direction:column;";
   const state = { capacity: 1, size: 0, threshold: 0, buckets: [[]], focus: null, pipeline: null };
-  const two: Trace = {
+  const two: HashTableTrace = {
     ...trace,
     title: "T",
     steps: [

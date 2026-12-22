@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { HashTableState, Node } from "../../trace/types";
+import type { HashTableState, HashTableTrace, Node } from "../../trace/types";
 import { validateTrace } from "../../trace/validate";
 import { type GridState, type SceneItem, fit, heatLevel, layoutHashTable, layoutTrace, slimState } from "./layout";
 
@@ -11,7 +11,8 @@ const animations = path.resolve(import.meta.dirname, "../../../content/guides/ha
 
 function committed(name: string) {
   const file = path.join(animations, `${name}.trace.json`);
-  return validateTrace(JSON.parse(fs.readFileSync(file, "utf8")), file);
+  // Read as a hash table trace: these files are hash tables, whatever kinds the union gains.
+  return validateTrace(JSON.parse(fs.readFileSync(file, "utf8")), file) as HashTableTrace;
 }
 
 const nodesOf = (items: SceneItem[]) => items.filter((i) => i.kind === "node");

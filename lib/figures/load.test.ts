@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tempDir, writeFiles } from "../../test/temp";
 import type { Step, Trace } from "../trace/types";
+import { ofKind } from "../trace/validate";
 import {
   CONTENT,
   excerptsOf,
@@ -118,7 +119,7 @@ describe("tracePath and stillPath", () => {
 
 describe("loadTrace", () => {
   it("returns the validated trace from the site's content", () => {
-    const trace = loadTrace(ID);
+    const trace = ofKind(loadTrace(ID), "hash-table", ID);
     expect(trace.title).toBe("Five puts into an eight-bucket table");
     expect(trace.layout).toBe("chains");
     expect(trace.steps).toHaveLength(13);
