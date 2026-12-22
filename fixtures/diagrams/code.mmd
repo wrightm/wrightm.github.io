@@ -1,0 +1,17 @@
+---
+title: "Code: placing a bet"
+---
+classDiagram
+    class BetController {
+        +place(slip)
+    }
+    class PriceChecker {
+        +check(slip)
+    }
+    class BetPlacer {
+        +place(pricedBet)
+    }
+    class BetRepository
+    BetController --> PriceChecker : checks each slip with
+    BetController --> BetPlacer : hands the priced bet to
+    BetPlacer ..> BetRepository : saves the bet with

@@ -1,0 +1,111 @@
+// @vitest-environment jsdom
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { FIXTURES, loadLibrary } from "../content/guides";
+import { FIXTURE_GUIDES } from "../figures/load";
+import { renderMarkdown } from "./render";
+
+const OPTIONS = { path: "example/first-part", root: FIXTURE_GUIDES };
+const ALT = "An eight-bucket hash table taking five puts";
+
+/** The page a Markdown body renders to, parsed as the browser would read it. */
+async function page(body: string, options: Parameters<typeof renderMarkdown>[1] = OPTIONS) {
+  const markup = renderToStaticMarkup(await renderMarkdown(body, options));
+  return new DOMParser().parseFromString(`<body>${markup}</body>`, "text/html").body;
+}
+
+describe("renderMarkdown", () => {
+  it("keeps < and { in prose as text", async () => {
+    const body = await page("a < b and {x}");
+    expect(body.innerHTML).toBe("<p>a &lt; b and {x}</p>");
+    expect(body.textContent).toBe("a < b and {x}");
+  });
+
+  it("passes inline HTML such as <kbd> through as an element", async () => {
+    const body = await page("Press <kbd>K</kbd> to step.");
+    expect(body.querySelector("p > kbd")!.textContent).toBe("K");
+  });
+
+  it("keeps a figure, a <kbd> and text with < and { in the same document", async () => {
+    const body = await page(`Press <kbd>K</kbd> when a < b and {x}.\n\n![${ALT}](animations/put.svg)\n\nAfter.\n`);
+    expect(body.querySelector("p > kbd")!.textContent).toBe("K");
+    expect(body.querySelector("p")!.textContent).toBe("Press K when a < b and {x}.");
+    expect(body.querySelector("[data-figure-player] figure#put")).not.toBeNull();
+    expect(body.querySelector("noscript img")!.getAttribute("src")).toBe("/figures/example/first-part/put.svg");
+    expect(body.querySelector("noscript img")!.getAttribute("alt")).toBe(ALT);
+    expect(body.lastElementChild!.outerHTML).toBe("<p>After.</p>");
+  });
+
+  it("turns a figure image into a Figure read from the root the page was loaded from", async () => {
+    const body = await page(`![${ALT}](animations/put.svg)`);
+    expect(Array.from(body.children, (el) => el.tagName)).toEqual(["DIV", "NOSCRIPT"]);
+    expect(body.querySelector("figure")!.getAttribute("aria-label")).toBe("Figure: Five puts into an eight-bucket table");
+  });
+
+  it.each([
+    ["with no alt text", "![](animations/put.svg)", "example/first-part: animations/put.svg needs alt text"],
+    ["with no committed trace", "![alt](animations/gone.svg)", "example/first-part: animations/gone.svg has no committed trace"],
+    ["inside a list", "- ![alt](animations/put.svg)", "example/first-part: animations/put.svg must stand in a paragraph of its own"],
+  ])("fails on a figure image %s, naming the page and the image", async (_name, body, message) => {
+    await expect(renderMarkdown(body, OPTIONS)).rejects.toThrow(message);
+  });
+
+  it("turns a mermaid block into a Mermaid diagram, whose source shows until the browser draws it", async () => {
+    const body = await page("```mermaid\nflowchart LR\n    a -->|sends| b\n```\n");
+    expect(body.innerHTML).toBe('<pre class="mermaid-source" tabindex="0">flowchart LR\n    a --&gt;|sends| b</pre>');
+  });
+
+  it("keeps any other code block as pre > code, with its language", async () => {
+    const body = await page("```java\nint a = b < c ? 1 : 2;\n```\n");
+    expect(body.innerHTML).toBe('<pre><code class="language-java">int a = b &lt; c ? 1 : 2;\n</code></pre>');
+  });
+
+  it("resolves a relative link against the GitHub base", async () => {
+    const body = await page("[the code](ChainedHashMap.java) and [up](../../y.md)", {
+      ...OPTIONS,
+      github: "https://github.com/o/r/blob/main/x/",
+    });
+    expect(Array.from(body.querySelectorAll("a"), (a) => a.getAttribute("href"))).toEqual([
+      "https://github.com/o/r/blob/main/x/ChainedHashMap.java",
+      "https://github.com/o/r/blob/y.md",
+    ]);
+  });
+
+  it("fails on a relative link without a GitHub base, naming the page and the link", async () => {
+    await expect(renderMarkdown("[the code](ChainedHashMap.java)", OPTIONS)).rejects.toThrow(
+      'example/first-part: the relative link "ChainedHashMap.java"',
+    );
+  });
+
+  it("gives headings slug ids, so in-page links resolve", async () => {
+    const body = await page("## The idea\n\nSee [the idea](#the-idea).\n\n### The idea\n\n<h2>Raw heading</h2>\n");
+    expect(Array.from(body.querySelectorAll("h2, h3"), (h) => h.id)).toEqual(["the-idea", "the-idea-1", "raw-heading"]);
+    expect(body.querySelector("a")!.getAttribute("href")).toBe("#the-idea");
+  });
+
+  it("drops the first # heading, since the page prints the title itself, and keeps any later one", async () => {
+    const body = await page("Intro.\n\n# Title\n\n## Part\n\n# Second\n");
+    expect(Array.from(body.children, (el) => el.outerHTML)).toEqual([
+      "<p>Intro.</p>",
+      '<h2 id="part">Part</h2>',
+      '<h1 id="second">Second</h1>',
+    ]);
+  });
+
+  it("keeps everything when there is no # heading", async () => {
+    const body = await page("## Part\n\nLast.\n");
+    expect(Array.from(body.children, (el) => el.outerHTML)).toEqual(['<h2 id="part">Part</h2>', "<p>Last.</p>"]);
+  });
+
+  it("reads tables", async () => {
+    const body = await page("| a | b |\n| - | - |\n| 1 | 2 |\n");
+    expect(Array.from(body.querySelectorAll("td"), (td) => td.textContent)).toEqual(["1", "2"]);
+  });
+
+  it("renders the fixture guide with its figure", async () => {
+    const guide = loadLibrary(FIXTURES).all.find((g) => g.path === "example/first-part")!;
+    const body = await page(guide.body, { path: guide.path, root: FIXTURE_GUIDES });
+    expect(Array.from(body.querySelectorAll("h2"), (h) => h.id)).toEqual(["a-figure", "some-prose"]);
+    expect(body.querySelectorAll("[data-figure-player] figure")).toHaveLength(1);
+  });
+});

@@ -643,3 +643,114 @@ test.describe("the hash table figures", () => {
     });
   });
 });
+
+test.describe("the diagrams", () => {
+  const NAMES = ["Context", "Containers", "Components", "Code", "Sequence", "States"];
+
+  /** The kit's diagram section, once Mermaid has drawn every diagram in it. */
+  async function drawn(page: Page) {
+    await page.goto("/kit/");
+    const part = page.getByRole("region", { name: "Diagram" });
+    await expect(part.locator(".mermaid-diagram svg")).toHaveCount(6);
+    return part;
+  }
+
+  /** The computed style of the shape that draws the first box of a kind. */
+  function shape(part: Locator, kind: string) {
+    return part
+      .locator(`.mermaid-diagram .node.${kind} .label-container`)
+      .first()
+      .evaluate((el) => {
+        const drawnBy = el.tagName === "g" ? el.querySelector("path")! : el;
+        const s = getComputedStyle(drawnBy);
+        return { fill: s.fill, stroke: s.stroke, width: s.strokeWidth, dash: s.strokeDasharray, rx: s.rx };
+      });
+  }
+
+  test("draws each of the six, titled with its level, with no source left showing", async ({ page }) => {
+    const part = await drawn(page);
+    await expect(part.locator("pre.mermaid-source")).toHaveCount(0);
+    const titles = await part.locator(".mermaid-diagram svg").evaluateAll((svgs) =>
+      svgs.map((svg) => svg.querySelector("[class*='itle']")?.textContent ?? ""),
+    );
+    expect(titles.map((t) => t.split(":")[0])).toEqual(NAMES);
+  });
+
+  test("dashes an external box and draws every kind on a card with a 1.5px edge in the text colour", async ({ page }) => {
+    const part = await drawn(page);
+    for (const kind of ["person", "internal", "external", "store", "queue"]) {
+      const s = await shape(part, kind);
+      expect(s.stroke, kind).toBe("rgb(20, 32, 31)");
+      expect(s.width, kind).toBe("1.5px");
+    }
+    expect((await shape(part, "external")).dash).toBe("5px, 5px");
+    expect((await shape(part, "internal")).dash).toBe("none");
+    expect(await shape(part, "internal")).toMatchObject({ fill: "rgb(253, 254, 254)", rx: "2px" });
+    expect((await shape(part, "external")).fill).toBe("rgb(253, 254, 254)");
+  });
+
+  test("tints a store with term 2, a queue with term 4 and a person with term 1", async ({ page }) => {
+    const part = await drawn(page);
+    expect((await shape(part, "store")).fill).toBe("rgb(221, 233, 241)");
+    expect((await shape(part, "queue")).fill).toBe("rgb(235, 227, 242)");
+    expect((await shape(part, "person")).fill).toBe("rgb(247, 227, 216)");
+  });
+
+  test("sets edge labels in Plex Sans on the page's background", async ({ page }) => {
+    const part = await drawn(page);
+    const label = await part
+      .locator(".mermaid-diagram .edgeLabel")
+      .filter({ hasText: "sends the bet slip" })
+      .first()
+      .evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { font: s.fontFamily, background: s.backgroundColor };
+      });
+    expect(label.font).toMatch(/^"IBM Plex Sans"/);
+    expect(label.background).toBe("rgb(246, 248, 248)");
+  });
+
+  test("shows a chart Mermaid cannot read as its source, marked failed, and still draws the rest", async ({ page }) => {
+    await page.route("**/kit/", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace("stateDiagram-v2", "notadiagram");
+      await route.fulfill({ response, body });
+    });
+    await page.goto("/kit/");
+    const part = page.getByRole("region", { name: "Diagram" });
+    const failed = part.locator('pre.mermaid-source[data-mermaid="failed"]');
+    await expect(failed).toHaveCount(1);
+    await expect(failed).toContainText("notadiagram");
+    await expect(failed).toContainText("pending --> accepted: the stake is reserved");
+    await expect(part.locator(".mermaid-diagram svg")).toHaveCount(5);
+    await expect(page.getByText("Syntax error in text")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kit");
+  });
+
+  test("leaves Mermaid out of a page with no diagram, and loads it only where one is drawn", async ({ page }) => {
+    const scripts: Promise<string>[] = [];
+    page.on("response", (response) => {
+      if (response.request().resourceType() === "script") scripts.push(response.text());
+    });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    expect((await Promise.all(scripts)).some((js) => js.includes("flowchart-v2"))).toBe(false);
+    await drawn(page);
+    expect((await Promise.all(scripts)).some((js) => js.includes("flowchart-v2"))).toBe(true);
+  });
+
+  test.describe("with JavaScript off", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("shows each diagram's source as readable text, and draws none", async ({ page }) => {
+      await page.goto("/kit/");
+      const part = page.getByRole("region", { name: "Diagram" });
+      const sources = part.locator("pre.mermaid-source");
+      await expect(sources).toHaveCount(6);
+      await expect(sources.first()).toContainText('title: "Context: sportsbook bet placement"');
+      await expect(sources.last()).toContainText("pending --> accepted: the stake is reserved");
+      for (const source of await sources.all()) await expect(source).toBeVisible();
+      await expect(part.locator("svg")).toHaveCount(0);
+    });
+  });
+});

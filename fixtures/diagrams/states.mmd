@@ -1,0 +1,15 @@
+---
+title: "States: the life of a bet"
+---
+stateDiagram-v2
+    direction LR
+    state "Pending" as pending
+    state "Accepted" as accepted
+    state "Rejected" as rejected
+    state "Settled" as settled
+    [*] --> pending
+    pending --> accepted: the stake is reserved
+    pending --> rejected: the price has moved
+    accepted --> settled: the result of the event arrives
+    rejected --> [*]
+    settled --> [*]

@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { KIT_PARTS, kitId } from "../../lib/kit";
+import { INVENTED, KIT_DIAGRAMS, readDiagram } from "../../lib/kit-diagrams";
 import Kit, { metadata } from "./page";
+
+// Mermaid draws in a browser; here a stand-in shows which chart each diagram was given.
+vi.mock("../../components/Mermaid", () => ({
+  Mermaid: ({ chart }: { chart: string }) => <pre data-testid="mermaid">{chart}</pre>,
+}));
 
 // Pressing Next in the kit's frame writes its address; clear it, so the next render starts at step 1.
 afterEach(() => {
@@ -19,6 +25,7 @@ const BUILT = [
   "Margin note",
   "Code block",
   "Source excerpt",
+  "Diagram",
 ];
 
 function section(name: string): HTMLElement {
@@ -172,5 +179,21 @@ describe("the kit page", () => {
     expect(part.querySelector("p:not(.excerpt-file)")?.textContent).toBe(
       "With no line for a step, the excerpt keeps its height and says so.",
     );
+  });
+
+  it("shows the six diagrams, each with its sentence before it and its key and text version after it", () => {
+    render(<Kit />);
+    const part = section("Diagram");
+    expect(part.querySelector(":scope > p")!.textContent).toBe(INVENTED);
+    const charts = within(part).getAllByTestId("mermaid");
+    expect(charts.map((c) => c.textContent)).toEqual(KIT_DIAGRAMS.map((d) => readDiagram(d.name)));
+    KIT_DIAGRAMS.forEach((d, i) => {
+      const chart = charts[i]!;
+      expect(chart.previousElementSibling!.textContent).toBe(d.before);
+      expect(chart.nextElementSibling!.textContent).toBe(`Key: ${d.key}`);
+      expect(chart.nextElementSibling!.querySelector("strong")!.textContent).toBe("Key:");
+      expect(chart.nextElementSibling!.nextElementSibling!.textContent).toBe(`In words: ${d.words}`);
+      expect(chart.nextElementSibling!.nextElementSibling!.querySelector("strong")!.textContent).toBe("In words:");
+    });
   });
 });

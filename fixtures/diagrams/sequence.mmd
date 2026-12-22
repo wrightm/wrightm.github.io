@@ -1,0 +1,15 @@
+---
+title: "Sequence: one bet slip"
+---
+sequenceDiagram
+    autonumber
+    actor fan as Customer
+    participant api as Bet API
+    participant pricer as Price service
+    participant wallet as Payments provider
+    fan->>api: sends the bet slip, a stake of 10 at 2.50
+    api->>pricer: asks for the current price
+    pricer-->>api: returns 2.50
+    api->>wallet: reserves the stake of 10
+    wallet-->>api: confirms the reservation
+    api-->>fan: returns the accepted bet
