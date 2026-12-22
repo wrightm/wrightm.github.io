@@ -49,7 +49,7 @@ describe("loadPopular", () => {
     expect(failure("- a\n- b\n- a")).toBe('popular.yaml: "a" is listed twice, as entries 1 and 3');
   });
 
-  it("reads the committed list: empty, as there is no guide yet", () => {
+  it("reads the committed list: empty, until Michael names the guides to put first", () => {
     expect(loadPopular()).toEqual([]);
   });
 });

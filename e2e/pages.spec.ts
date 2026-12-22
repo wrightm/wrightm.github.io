@@ -16,6 +16,7 @@ const EXPECTED = [
   "/",
   "/about/",
   "/guides/",
+  "/guides/hash-map/",
   "/guides/lucene/",
   "/kit/",
   // Next exports the not-found page twice. Nothing links to either copy, but both are built
@@ -169,6 +170,7 @@ test("at least one built page carries a figure", () => {
     Array.from(targetsIn(fileFor(url)!).values()).some((steps) => typeof steps === "number"),
   );
   expect(withFigures).toContain("/kit/");
+  expect(withFigures).toContain("/guides/hash-map/");
 });
 
 // A link to a step of a figure is checked by `resolves`, so check `resolves` against a real one:

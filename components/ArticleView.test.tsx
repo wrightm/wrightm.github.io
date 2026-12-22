@@ -122,6 +122,21 @@ describe("ArticleView", () => {
     expect(container.firstElementChild!.getAttribute("data-nested")).toBe("");
   });
 
+  it("resolves a relative link in the body against the guide's source, its folder on GitHub", async () => {
+    const source = `https://github.com/o/r/blob/${"a".repeat(40)}/x/y/`;
+    await view({ guide: { ...at("alone"), source, body: "See [the map](Map.java) and [the notes](../notes.md).\n" } });
+    expect(Array.from(document.querySelectorAll(".prose a"), (a) => a.getAttribute("href"))).toEqual([
+      `https://github.com/o/r/blob/${"a".repeat(40)}/x/y/Map.java`,
+      `https://github.com/o/r/blob/${"a".repeat(40)}/x/notes.md`,
+    ]);
+  });
+
+  it("fails on a relative link in a guide with no source, naming the guide", async () => {
+    await expect(element({ guide: { ...at("alone"), body: "See [the map](Map.java).\n" } })).rejects.toThrow(
+      'alone: the relative link "Map.java" has no GitHub base to resolve it against',
+    );
+  });
+
   it("prefixes its figures' names when asked, so they cannot clash with another figure on the page", async () => {
     await view({ figurePrefix: "part-" });
     expect(screen.getByRole("figure").id).toBe("part-put");

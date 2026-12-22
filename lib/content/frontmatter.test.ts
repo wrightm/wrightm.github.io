@@ -28,6 +28,20 @@ describe("splitFrontMatter", () => {
     expect(data).toMatchObject({ series: "lucene", part: 3 });
   });
 
+  it("keeps the source, the address on GitHub of the folder the guide was written in, at one commit", () => {
+    const source = "https://github.com/wrightm/dsa-and-system-design-patterns/blob/182132d30a7c2cee4b3b3a2fc6a37be3ccd9c9ed/data-structures/src/";
+    expect(splitFrontMatter(page([...MINIMUM, `source: ${source}`]), FILE).data.source).toBe(source);
+  });
+
+  it("accepts a source at the root of a repository", () => {
+    const source = `https://github.com/o/r.js/blob/${"a".repeat(40)}/`;
+    expect(splitFrontMatter(page([...MINIMUM, `source: ${source}`]), FILE).data.source).toBe(source);
+  });
+
+  it("has no source unless one is given", () => {
+    expect(splitFrontMatter(page(MINIMUM), FILE).data).not.toHaveProperty("source");
+  });
+
   it("accepts an empty list of tags", () => {
     expect(splitFrontMatter(page(["title: T", "summary: S", "date: 2026-02-28", "tags: []"]), FILE).data.tags).toEqual([]);
   });
@@ -139,19 +153,19 @@ describe("splitFrontMatter", () => {
       ["Title: Again"],
     ])("on a key the site does not know: %s", (line) => {
       expect(failure(page([...MINIMUM, line]))).toBe(
-        `${FILE}: unknown key "${line.split(":")[0]}"; the keys are title, summary, date, tags, series and part`,
+        `${FILE}: unknown key "${line.split(":")[0]}"; the keys are title, summary, date, tags, series, part and source`,
       );
     });
 
     it("on three unknown keys, listed with commas and an and", () => {
       expect(failure(page([...MINIMUM, "a: 1", "b: 2", "c: 3"]))).toBe(
-        `${FILE}: unknown keys "a", "b" and "c"; the keys are title, summary, date, tags, series and part`,
+        `${FILE}: unknown keys "a", "b" and "c"; the keys are title, summary, date, tags, series, part and source`,
       );
     });
 
     it("on every unknown key, not just the first", () => {
       expect(failure(page([...MINIMUM, "status: x", "series: s", "part: 1", "prerequisites: y"]))).toBe(
-        `${FILE}: unknown keys "status" and "prerequisites"; the keys are title, summary, date, tags, series and part`,
+        `${FILE}: unknown keys "status" and "prerequisites"; the keys are title, summary, date, tags, series, part and source`,
       );
     });
 
@@ -166,6 +180,30 @@ describe("splitFrontMatter", () => {
     it.each([["0"], ["-1"], ["1.5"], ["'1'"], ["one"], ["[1]"]])("on part: %s", (part) => {
       expect(failure(page([...MINIMUM, "series: lucene", `part: ${part}`]))).toMatch(
         new RegExp(`^${FILE}: part must be a whole number, 1 or more, found `),
+      );
+    });
+
+    it.each([
+      ["a branch", "https://github.com/o/r/blob/main/x/"],
+      ["a tag", "https://github.com/o/r/blob/v1.0/x/"],
+      ["a short commit", `https://github.com/o/r/blob/${"a".repeat(39)}/x/`],
+      ["a long commit", `https://github.com/o/r/blob/${"a".repeat(41)}/x/`],
+      ["a commit in capitals", `https://github.com/o/r/blob/${"A".repeat(40)}/x/`],
+      ["a file, not a folder", `https://github.com/o/r/blob/${"a".repeat(40)}/x/A.java`],
+      ["no folder after the commit", `https://github.com/o/r/blob/${"a".repeat(40)}`],
+      ["a tree, not a blob", `https://github.com/o/r/tree/${"a".repeat(40)}/x/`],
+      ["another host", `https://gitlab.com/o/r/blob/${"a".repeat(40)}/x/`],
+      ["plain http", `http://github.com/o/r/blob/${"a".repeat(40)}/x/`],
+      ["no repository", `https://github.com/o/blob/${"a".repeat(40)}/x/`],
+      ["a space", `https://github.com/o/r/blob/${"a".repeat(40)}/x y/`],
+      ["text before the address", `see https://github.com/o/r/blob/${"a".repeat(40)}/x/`],
+      ["a number", "5"],
+      ["an empty value", "''"],
+    ])("on a source that is %s", (_what, source) => {
+      expect(failure(page([...MINIMUM, `source: ${source}`]))).toMatch(
+        new RegExp(
+          `^${FILE}: source must be the address on GitHub of a folder at one commit, such as https://github\\.com/<owner>/<repo>/blob/<40-character commit>/<folder>/, found `,
+        ),
       );
     });
 

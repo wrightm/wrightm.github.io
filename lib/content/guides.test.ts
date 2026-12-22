@@ -37,6 +37,11 @@ const lazy = <T,>(make: () => T) => {
 };
 const paths = (guides: Guide[]) => guides.map((g) => g.path);
 
+const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+const OTHER = "fedcba9876543210fedcba9876543210fedcba98";
+/** A guide's provenance.json, naming the repository and commit its files were copied from. */
+const provenance = (repo: string, commit: string) => JSON.stringify({ repo, commit, files: {} });
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("FIXTURES", () => {
@@ -115,7 +120,7 @@ describe("loadLibrary", () => {
     expect(paths(loadLibrary(root).all)).toEqual(["plain", "s/one"]);
   });
 
-  it("is not troubled by a folder that has figures and no index.md, as the hash map guide has", () => {
+  it("is not troubled by a folder that has figures and no index.md, as a guide's has before its article arrives", () => {
     const root = content({});
     writeFiles(root, {
       "guides/hash-map/animations/put.trace.json": "{}",
@@ -141,6 +146,24 @@ describe("loadLibrary", () => {
 
   it("reads a guide folder that has both an index.md and a guide below it", () => {
     expect(paths(loadLibrary(content({ g: page("2026-01-02"), "g/h": page("2026-01-01") })).all)).toEqual(["g", "g/h"]);
+  });
+
+  it("keeps a guide's source when it names the repository and commit its provenance.json records", () => {
+    const source = `https://github.com/o/r/blob/${COMMIT}/x/`;
+    const root = content({ g: page("2026-01-01", [`source: ${source}`]) });
+    writeFiles(root, { "guides/g/provenance.json": provenance("o/r", COMMIT) });
+    expect(loadLibrary(root).all[0]!.source).toBe(source);
+  });
+
+  it("keeps a source as it is when the guide has no provenance.json, as a guide with no figures has none", () => {
+    const source = `https://github.com/o/r/blob/${COMMIT}/x/`;
+    expect(loadLibrary(content({ g: page("2026-01-01", [`source: ${source}`]) })).all[0]!.source).toBe(source);
+  });
+
+  it("reads a guide with a provenance.json and no source", () => {
+    const root = content({ g: page("2026-01-01") });
+    writeFiles(root, { "guides/g/provenance.json": provenance("o/r", COMMIT) });
+    expect(loadLibrary(root).all[0]).not.toHaveProperty("source");
   });
 
   it("reads Windows line endings in a guide", () => {
@@ -205,6 +228,28 @@ describe("loadLibrary", () => {
       );
     });
 
+    it("on a source whose commit is not the one provenance.json records the guide's files were copied from", () => {
+      const root = content({ g: page("2026-01-01", [`source: https://github.com/o/r/blob/${OTHER}/x/`]) });
+      writeFiles(root, { "guides/g/provenance.json": provenance("o/r", COMMIT) });
+      expect(failure(root)).toBe(
+        `guides/g/index.md: source names commit ${OTHER}, but provenance.json records that the guide's files were copied from o/r at ${COMMIT}; the links must show the code the figures were recorded from`,
+      );
+    });
+
+    it("on a source in another repository from the one provenance.json names", () => {
+      const root = content({ g: page("2026-01-01", [`source: https://github.com/o/other/blob/${COMMIT}/x/`]) });
+      writeFiles(root, { "guides/g/provenance.json": provenance("o/r", COMMIT) });
+      expect(failure(root)).toBe(
+        `guides/g/index.md: source names o/other at ${COMMIT}, but provenance.json records that the guide's files were copied from o/r at ${COMMIT}; the links must show the code the figures were recorded from`,
+      );
+    });
+
+    it("on a provenance.json that is not JSON, naming it", () => {
+      const root = content({ g: page("2026-01-01", [`source: https://github.com/o/r/blob/${COMMIT}/x/`]) });
+      writeFiles(root, { "guides/g/provenance.json": "{" });
+      expect(failure(root)).toMatch(/^guides\/g\/provenance\.json: not valid JSON \(/);
+    });
+
     it("on a popular entry that is no guide", () => {
       expect(failure(content({ a: page("2026-01-01"), b: page("2026-01-02") }, { popular: "- a\n- nope\n" }))).toBe(
         'popular.yaml: "nope" is not a guide; the guides are b, a',
@@ -255,15 +300,32 @@ describe("neighbours", () => {
 
 describe("the committed content", () => {
   const library = lazy(() => loadLibrary());
+  const hashMap = () => library().all.find((g) => g.path === "hash-map")!;
 
   it("declares the Lucene series, which has no parts yet", () => {
     expect(library().series.map((s) => [s.slug, s.parts])).toEqual([["lucene", []]]);
   });
 
-  it("has no popular guide, no standalone guide and no guide at all yet", () => {
+  it("has one guide, the hash map, standing alone, with three figures, dated 18 November 2026", () => {
+    expect(paths(library().all)).toEqual(["hash-map"]);
+    expect(paths(library().standalone)).toEqual(["hash-map"]);
+    expect(hashMap()).toMatchObject({
+      title: "Hash map: from a list of pairs to java.util.HashMap",
+      date: "2026-11-18",
+      tags: ["data-structures", "hashing", "jdk-source"],
+      url: "/guides/hash-map/",
+      figures: 3,
+    });
+    expect(hashMap().series).toBeUndefined();
+  });
+
+  it("has no popular guide", () => {
     expect(library().popular).toEqual([]);
-    expect(library().standalone).toEqual([]);
-    expect(library().all).toEqual([]);
+  });
+
+  it("has the hash map's links resolve against its folder in the learning repo at the commit its figures were copied from", () => {
+    const { repo, commit } = JSON.parse(fs.readFileSync(path.join(process.cwd(), "content", "guides", "hash-map", "provenance.json"), "utf8"));
+    expect(hashMap().source).toBe(`https://github.com/${repo}/blob/${commit}/data-structures/src/main/java/learn/ds/hashmap/`);
   });
 });
 
@@ -325,6 +387,9 @@ describe("latestGuide", () => {
 
   it("is null for a library with no guide", () => {
     expect(latestGuide({ series: [], standalone: [], all: [], popular: [] })).toBeNull();
-    expect(latestGuide(loadLibrary())).toBeNull();
+  });
+
+  it("is the hash map for the committed content, its one guide", () => {
+    expect(latestGuide(loadLibrary())!.path).toBe("hash-map");
   });
 });

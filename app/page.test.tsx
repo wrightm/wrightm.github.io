@@ -25,12 +25,23 @@ describe("the homepage", () => {
     );
   });
 
-  it("has, while no guide is published, no latest guide and no popular list, and shows the Lucene series coming", async () => {
+  it("shows the hash map as the latest guide, with its put figure and a link to read it", async () => {
     const { default: Home } = await load();
     render(<Home />);
-    expect(screen.queryByRole("region", { name: "Latest guide" })).toBeNull();
+    const latest = screen.getByRole("region", { name: "Latest guide" });
+    expect(latest.querySelector(".kicker")!.textContent).toBe("Latest · Guide");
+    expect(within(latest).getByRole("heading", { level: 2 }).textContent).toBe("Hash map: from a list of pairs to java.util.HashMap");
+    const figures = Array.from(latest.querySelectorAll("figure[data-figure]"));
+    expect(figures.map((f) => [f.id, f.getAttribute("data-steps")])).toEqual([["put", "13"]]);
+    const link = within(latest).getByRole("link", { name: "Read the guide →" });
+    expect(link.getAttribute("href")).toBe("/guides/hash-map/");
+    expect(figures[0]!.contains(link)).toBe(true);
+  });
+
+  it("has no popular list while popular.yaml is empty, and shows the Lucene series coming", async () => {
+    const { default: Home } = await load();
+    render(<Home />);
     expect(screen.queryByRole("region", { name: "Popular on LinkedIn" })).toBeNull();
-    expect(screen.queryByRole("figure")).toBeNull();
     const series = screen.getByRole("region", { name: "Series" });
     expect(within(series).getByRole("link", { name: "The Definitive Guide to Lucene" }).getAttribute("href")).toBe("/guides/lucene/");
     expect(series.textContent).toContain("In progress, first part coming");

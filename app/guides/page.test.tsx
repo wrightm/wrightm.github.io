@@ -19,10 +19,23 @@ describe("the guides page", () => {
     expect(screen.getByRole("main").contains(heading)).toBe(true);
   });
 
-  it("lists the site's one series as a card linking to its page, and no empty list of standalone guides", async () => {
+  it("lists the hash map as a standalone guide, linking to its page, with its summary", async () => {
     const { default: Guides } = await load();
     render(<Guides />);
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Series"]);
+    const standalone = screen.getByRole("region", { name: "Standalone guides" });
+    const items = within(standalone).getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    const link = within(items[0]!).getByRole("link");
+    expect([link.textContent, link.getAttribute("href")]).toEqual(["Hash map: from a list of pairs to java.util.HashMap", "/guides/hash-map/"]);
+    expect(items[0]!.querySelector("p")!.textContent).toBe(
+      "Build a hash map in Java starting from the slow version, then read the JDK's HashMap to see which shortcuts it refused to take and why.",
+    );
+  });
+
+  it("lists the site's one series as a card linking to its page, before the standalone guides", async () => {
+    const { default: Guides } = await load();
+    render(<Guides />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Series", "Standalone guides"]);
     const series = screen.getByRole("region", { name: "Series" });
     const link = within(series).getByRole("link", { name: "The Definitive Guide to Lucene" });
     expect(link.getAttribute("href")).toBe("/guides/lucene/");
