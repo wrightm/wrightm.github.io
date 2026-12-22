@@ -1,4 +1,14 @@
-import { type Page, expect, test } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { type Locator, type Page, expect, test } from "@playwright/test";
+
+/** Waits until React has hydrated a figure, so a press reaches its handlers. */
+async function hydratedFigure(figure: Locator) {
+  const next = figure.getByRole("button", { name: "Next" });
+  await expect
+    .poll(() => next.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$"))))
+    .toBe(true);
+}
 
 test("no request leaves the site", async ({ page, baseURL }) => {
   const origin = new URL(baseURL!).origin;
@@ -262,10 +272,7 @@ test.describe("the figure frame", () => {
 
   /** Waits until React has hydrated the figure, so a press reaches its handlers. */
   async function hydrated(page: Page) {
-    const next = figureOn(page).getByRole("button", { name: "Next" });
-    await expect
-      .poll(() => next.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps$"))))
-      .toBe(true);
+    await hydratedFigure(figureOn(page));
   }
 
   test("Next changes the caption, and the address follows without adding to history", async ({ page }) => {
@@ -481,5 +488,140 @@ test.describe("the figure frame", () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
     ).toBe(true);
+  });
+});
+
+test.describe("the hash table figures", () => {
+  // The kit shows put (chains, 13 steps) and high-bits (a grid) after the frame.
+  const put = (page: Page) => page.locator("figure#put[data-figure]");
+  const highBits = (page: Page) => page.locator("figure#high-bits[data-figure]");
+  const drawing = (figure: Locator) => figure.locator('.stage svg[role="img"]');
+  const JAVA = fs
+    .readFileSync(path.resolve(import.meta.dirname, "../content/guides/hash-map/sources/ChainedHashMap.java"), "utf8")
+    .split("\n");
+  // Step 2 of put adds "alice" to bucket 1: a node that appears, drawn with the new node's thick stroke.
+  const NEW_NODE = 'svg[role="img"] g:has(> rect[stroke-width="3"])';
+
+  test("Next on put changes the drawing and the caption", async ({ page }) => {
+    await page.goto("/kit/");
+    await hydratedFigure(put(page));
+    const caption = put(page).locator("[aria-live]");
+    await expect(caption).toHaveText(/^Step 1 of 13put\("alice"\): hashCode\(\) is 0x05899680/);
+    const before = await drawing(put(page)).innerHTML();
+    await put(page).getByRole("button", { name: "Next" }).click();
+    await expect(caption).toHaveText(/^Step 2 of 13Bucket 1 was empty, so "alice" becomes its only node/);
+    await expect.poll(() => drawing(put(page)).innerHTML()).not.toBe(before);
+  });
+
+  test("Show code shows the line of ChainedHashMap.java each step names", async ({ page }) => {
+    await page.goto("/kit/");
+    await hydratedFigure(put(page));
+    const show = put(page).getByRole("button", { name: "Show code" });
+    await expect(show).toHaveAttribute("aria-pressed", "false");
+    await expect(put(page).locator(".fig-code")).toHaveCount(0);
+    await show.click();
+    await expect(show).toHaveAttribute("aria-pressed", "true");
+    const file = put(page).locator(".fig-code .excerpt-file");
+    const current = put(page).locator(".fig-code [data-current]");
+    await expect(file).toHaveText("ChainedHashMap.java, line 68");
+    await expect(current).toHaveText(`Current line: 68${JAVA[67]}`);
+    await put(page).getByRole("button", { name: "Next" }).click();
+    await expect(file).toHaveText("ChainedHashMap.java, line 85");
+    await expect(current).toHaveText(`Current line: 85${JAVA[84]}`);
+  });
+
+  test("by default a node that appears is tweened by Motion", async ({ page }) => {
+    await page.goto("/kit/");
+    await hydratedFigure(put(page));
+    await put(page).getByRole("button", { name: "Next" }).click();
+    const node = put(page).locator(NEW_NODE);
+    await expect(node).toHaveCount(1);
+    // Motion positions it with an inline style transform, not the plain attribute.
+    expect(await node.getAttribute("transform")).toBeNull();
+    await expect(node).toHaveAttribute("style", /transform/);
+  });
+
+  test.describe("with reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    test("a node that appears is drawn at once in its place", async ({ page }) => {
+      await page.goto("/kit/");
+      await hydratedFigure(put(page));
+      await put(page).getByRole("button", { name: "Next" }).click();
+      await expect(put(page).locator("[aria-live] b")).toHaveText("Step 2 of 13");
+      const node = put(page).locator(NEW_NODE);
+      await expect(node).toHaveCount(1);
+      const placed = await node.getAttribute("transform");
+      expect(placed).toMatch(/^translate\([\d.]+ [\d.]+\)$/);
+      expect(await node.getAttribute("style")).toBeNull();
+      // Nothing in the drawing is driven by Motion, which writes its transforms as inline styles.
+      await expect(put(page).locator('svg[role="img"] [style*="transform"]')).toHaveCount(0);
+      // Longer than a tween: the node was already where it ends up.
+      await page.waitForTimeout(1000);
+      await expect(node).toHaveAttribute("transform", placed!);
+    });
+  });
+
+  test("the longest key in put fits inside its node, and every other text inside its box", async ({ page }) => {
+    // At the last step every key is in the table and "alice" is in the pipeline.
+    await page.goto("/kit/#put-13");
+    await expect(put(page).locator("[aria-live] b")).toHaveText("Step 13 of 13");
+    await page.evaluate(() => document.fonts.ready);
+    const boxes = await drawing(put(page)).evaluate((svg) =>
+      Array.from(svg.querySelectorAll(":scope > g"))
+        .filter((g) => g.querySelector(":scope > rect") && g.querySelector(":scope > text"))
+        .map((g) => {
+          const box = g.querySelector(":scope > rect")!.getBoundingClientRect();
+          const text = g.querySelector(":scope > text")!.getBoundingClientRect();
+          return { text: g.textContent!, inside: text.left >= box.left && text.right <= box.right };
+        }),
+    );
+    const keys = ["alice", "bob", "carol", "dave"];
+    expect(boxes.filter((b) => keys.includes(b.text)).map((b) => b.text).sort()).toEqual([
+      "alice",
+      "alice",
+      "bob",
+      "carol",
+      "dave",
+    ]);
+    expect(boxes.filter((b) => !b.inside)).toEqual([]);
+  });
+
+  test("an address opens and scrolls to its figure only", async ({ page }) => {
+    await page.goto("/kit/#put-2");
+    await expect(put(page).locator("[aria-live] b")).toHaveText("Step 2 of 13");
+    await expect(page.locator("figure#frame [aria-live] b")).toHaveText("Step 1 of 3");
+    await expect(highBits(page).locator("[aria-live] b")).toHaveText("Step 1 of 32");
+    await expect
+      .poll(() => put(page).evaluate((el) => Math.abs(Math.round(el.getBoundingClientRect().top))))
+      .toBe(0);
+  });
+
+  // The drawing scales down to the stage's width, so a stage never scrolls and needs no focus.
+  test("neither drawing makes its stage scroll sideways", async ({ page }) => {
+    await page.goto("/kit/");
+    for (const figure of [put(page), highBits(page)]) {
+      const stage = await figure.locator(".stage").evaluate((el) => ({ scroll: el.scrollWidth, width: el.clientWidth }));
+      expect(stage.scroll).toBeLessThanOrEqual(stage.width);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    ).toBe(true);
+  });
+
+  test("high-bits draws the grid, and Next moves it on", async ({ page }) => {
+    await page.goto("/kit/");
+    await hydratedFigure(highBits(page));
+    await expect(drawing(highBits(page))).toContainText("longest");
+    await highBits(page).getByRole("button", { name: "Next" }).click();
+    await expect(highBits(page).locator("[aria-live] b")).toHaveText("Step 2 of 32");
+  });
+
+  test("with JavaScript on, the page asks for no still", async ({ page }) => {
+    const asked: string[] = [];
+    page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+    await page.goto("/kit/");
+    await page.waitForLoadState("networkidle");
+    expect(asked.filter((p) => p.startsWith("/figures/"))).toEqual([]);
   });
 });

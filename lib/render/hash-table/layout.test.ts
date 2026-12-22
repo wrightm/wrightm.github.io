@@ -5,11 +5,9 @@ import type { HashTableState, Node } from "../../trace/types";
 import { validateTrace } from "../../trace/validate";
 import { type GridState, type SceneItem, fit, heatLevel, layoutHashTable, layoutTrace, slimState } from "./layout";
 
-// Recorded traces, copied byte for byte from the learning repo's
-// data-structures/src/main/java/learn/ds/hashmap/animations/ at commit 182132d3. They are kept
-// beside the tests because the mutation sandbox does not copy /content, where the published
-// figures are kept.
-const animations = path.join(import.meta.dirname, "traces");
+// The recorded traces the site publishes, copied byte for byte from the learning repo at the commit
+// in content/guides/hash-map/provenance.json (lib/figures/provenance.test.ts checks every byte).
+const animations = path.resolve(import.meta.dirname, "../../../content/guides/hash-map/animations");
 
 function committed(name: string) {
   const file = path.join(animations, `${name}.trace.json`);

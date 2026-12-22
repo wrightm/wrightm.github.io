@@ -1,0 +1,211 @@
+import fs from "node:fs";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { tempDir, writeFiles } from "../../test/temp";
+import type { Step, Trace } from "../trace/types";
+import { CONTENT, excerptsOf, figureIds, loadTrace, stillPath, tracePath } from "./load";
+
+const SITE = path.resolve(import.meta.dirname, "..", "..");
+const ID = "hash-map/put";
+const putJson = fs.readFileSync(path.join(SITE, "content/guides/hash-map/animations/put.trace.json"), "utf8");
+const twenty = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join("\n");
+
+/** A content/guides folder of its own, holding one guide, "g", with a trace "g/t" and three sources. */
+function guides(files: Record<string, string> = {}) {
+  const root = tempDir("figures");
+  writeFiles(root, {
+    "g/animations/t.trace.json": putJson,
+    "g/sources/Twenty.java": twenty,
+    "g/sources/Windows.java": "one\r\ntwo\r\nthree\r\n",
+    ...files,
+  });
+  return root;
+}
+
+const state: Step["state"] = { capacity: 2, size: 0, threshold: 1, buckets: [[], []], focus: null, pipeline: null };
+const at = (file: string, line: number): Step => ({ caption: `${file}:${line}`, source: { file, line }, state });
+const traceOf = (...steps: Step[]): Trace => ({ version: 1, id: "t", title: "T", kind: "hash-table", layout: "chains", steps });
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("CONTENT", () => {
+  it("is the site's content/guides folder, where the build runs", () => {
+    expect(CONTENT).toBe(path.join(SITE, "content", "guides"));
+  });
+});
+
+describe("tracePath and stillPath", () => {
+  it("find a figure in its guide's animations folder", () => {
+    expect(tracePath("hash-map/put", "/r")).toBe(path.join("/r", "hash-map", "animations", "put.trace.json"));
+    expect(stillPath("hash-map/put", "/r")).toBe(path.join("/r", "hash-map", "animations", "put.svg"));
+  });
+
+  it("keep every folder of a guide nested deeper", () => {
+    expect(tracePath("search/lucene/postings", "/r")).toBe(path.join("/r", "search", "lucene", "animations", "postings.trace.json"));
+    expect(stillPath("search/lucene/postings", "/r")).toBe(path.join("/r", "search", "lucene", "animations", "postings.svg"));
+  });
+
+  it("look in the site's content by default", () => {
+    expect(tracePath(ID)).toBe(path.join(CONTENT, "hash-map", "animations", "put.trace.json"));
+    expect(stillPath(ID)).toBe(path.join(CONTENT, "hash-map", "animations", "put.svg"));
+  });
+});
+
+describe("loadTrace", () => {
+  it("returns the validated trace from the site's content", () => {
+    const trace = loadTrace(ID);
+    expect(trace.title).toBe("Five puts into an eight-bucket table");
+    expect(trace.layout).toBe("chains");
+    expect(trace.steps).toHaveLength(13);
+  });
+
+  it("reads from the root it is given", () => {
+    expect(loadTrace("g/t", guides()).steps).toHaveLength(13);
+  });
+
+  it.each([["put"], ["Hash-map/put"], [`${ID}/`], [`../${ID}`], [`x ${ID}`], [`${ID} x`]])(
+    "rejects the id %j before reading anything",
+    (id) => {
+      const exists = vi.spyOn(fs, "existsSync");
+      expect(() => loadTrace(id)).toThrow(
+        new Error(`Figure: an id is folders then a name, such as "hash-map/put", found ${JSON.stringify(id)}`),
+      );
+      expect(exists).not.toHaveBeenCalled();
+    },
+  );
+
+  it("names the missing trace and where it looked", () => {
+    expect(() => loadTrace("nope/x")).toThrow(new Error("nope/x.trace.json: no trace at nope/animations/x.trace.json"));
+  });
+
+  it("names a trace that is not JSON, with the parser's reason", () => {
+    const root = guides({ "g/animations/t.trace.json": "{ nope" });
+    expect(() => loadTrace("g/t", root)).toThrow(/^g\/t\.trace\.json: not valid JSON \(.+\)$/);
+  });
+
+  it("names a trace that is not a valid trace", () => {
+    const root = guides({ "g/animations/t.trace.json": JSON.stringify({ version: 2 }) });
+    expect(() => loadTrace("g/t", root)).toThrow(new Error("g/t.trace.json: version must be 1, found 2"));
+  });
+});
+
+describe("excerptsOf", () => {
+  const root = guides();
+  const excerpts = (...steps: Step[]) => excerptsOf(traceOf(...steps), "g/t", root);
+
+  it("cuts three lines either side of each step's line, keyed by file and line", () => {
+    expect(excerpts(at("Twenty.java", 10))).toEqual({
+      "Twenty.java:10": {
+        file: "Twenty.java",
+        line: 10,
+        start: 7,
+        lines: ["line 7", "line 8", "line 9", "line 10", "line 11", "line 12", "line 13"],
+      },
+    });
+  });
+
+  it("stops at the start and the end of the file", () => {
+    expect(excerpts(at("Twenty.java", 2), at("Twenty.java", 4), at("Twenty.java", 20))).toEqual({
+      "Twenty.java:2": { file: "Twenty.java", line: 2, start: 1, lines: ["line 1", "line 2", "line 3", "line 4", "line 5"] },
+      "Twenty.java:4": {
+        file: "Twenty.java",
+        line: 4,
+        start: 1,
+        lines: ["line 1", "line 2", "line 3", "line 4", "line 5", "line 6", "line 7"],
+      },
+      "Twenty.java:20": { file: "Twenty.java", line: 20, start: 17, lines: ["line 17", "line 18", "line 19", "line 20"] },
+    });
+  });
+
+  it("reads Windows line endings and drops the final newline", () => {
+    expect(excerpts(at("Windows.java", 3))["Windows.java:3"]!.lines).toEqual(["one", "two", "three"]);
+  });
+
+  it("skips steps with no line and repeats of a line already cut", () => {
+    const none: Step = { caption: "none", source: null, state };
+    expect(Object.keys(excerpts(none, at("Twenty.java", 5), at("Twenty.java", 5), none))).toEqual(["Twenty.java:5"]);
+    expect(excerpts(none)).toEqual({});
+  });
+
+  it("reads each file once however many lines it names", () => {
+    const read = vi.spyOn(fs, "readFileSync");
+    excerpts(at("Twenty.java", 1), at("Twenty.java", 9), at("Windows.java", 1));
+    expect(read.mock.calls.map(([file]) => path.basename(String(file)))).toEqual(["Twenty.java", "Windows.java"]);
+  });
+
+  it("names a source file that is not in the guide's sources folder", () => {
+    expect(() => excerpts(at("Missing.java", 1))).toThrow(
+      new Error("g/t.trace.json: source file not found: g/sources/Missing.java"),
+    );
+  });
+
+  it.each([0, 21])("names line %i, outside the file, with the file's length", (line) => {
+    expect(() => excerpts(at("Twenty.java", line))).toThrow(
+      new Error(`g/t.trace.json: line ${line} is outside Twenty.java, which has 20 lines`),
+    );
+  });
+
+  it("reads the guide's sources from the site's content by default", () => {
+    const java = fs.readFileSync(path.join(CONTENT, "hash-map/sources/ChainedHashMap.java"), "utf8").split("\n");
+    const found = excerptsOf(loadTrace(ID), ID);
+    expect(Object.keys(found)).toEqual([
+      "ChainedHashMap.java:68",
+      "ChainedHashMap.java:85",
+      "ChainedHashMap.java:74",
+      "ChainedHashMap.java:79",
+    ]);
+    for (const excerpt of Object.values(found)) {
+      expect(excerpt.lines).toHaveLength(7);
+      expect(excerpt.start).toBe(excerpt.line - 3);
+      expect(excerpt.lines).toEqual(java.slice(excerpt.start - 1, excerpt.line + 3));
+    }
+  });
+
+  // The traces and the Java file are copied from one commit, so every line a step quotes is there.
+  it.each(["hash-map/put", "hash-map/resize", "hash-map/high-bits"])("finds every line %s quotes in the copied Java", (id) => {
+    const trace = loadTrace(id);
+    const found = excerptsOf(trace, id);
+    for (const step of trace.steps) {
+      if (step.source === null) continue;
+      const excerpt = found[`${step.source.file}:${step.source.line}`]!;
+      expect(excerpt.lines[excerpt.line - excerpt.start]).toBeDefined();
+    }
+  });
+});
+
+describe("figureIds", () => {
+  it("lists every committed trace in the site's content, sorted", () => {
+    expect(figureIds()).toEqual(["hash-map/high-bits", "hash-map/put", "hash-map/resize"]);
+  });
+
+  it("finds traces in nested guides, ignores every other file, and sorts the ids", () => {
+    const root = tempDir("figure-ids");
+    writeFiles(root, {
+      "z/animations/b.trace.json": "{}",
+      "z/animations/a.trace.json": "{}",
+      "z/animations/a.svg": "",
+      "z/animations/notes.json": "{}",
+      "z/sources/Map.java": "",
+      "a/b/animations/c.trace.json": "{}",
+      "a/traces/d.trace.json": "{}",
+      "top.trace.json": "{}",
+    });
+    expect(figureIds(root)).toEqual(["a/b/c", "z/a", "z/b"]);
+  });
+
+  it("fails, naming the file, on a trace whose name breaks the rule", () => {
+    const root = tempDir("figure-ids-bad");
+    writeFiles(root, { "g/animations/Bad_Name.trace.json": "{}" });
+    expect(() => figureIds(root)).toThrow(
+      new Error('g/animations/Bad_Name.trace.json: "g/Bad_Name" is not a figure id: folders then a name, in lower-case letters, digits and hyphens'),
+    );
+  });
+
+  it("fails on an animations folder with no guide around it", () => {
+    const root = tempDir("figure-ids-top");
+    writeFiles(root, { "animations/put.trace.json": "{}" });
+    expect(() => figureIds(root)).toThrow(
+      new Error('animations/put.trace.json: "put" is not a figure id: folders then a name, in lower-case letters, digits and hyphens'),
+    );
+  });
+});

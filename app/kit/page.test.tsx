@@ -58,7 +58,7 @@ describe("the kit page", () => {
   it("shows a three-step figure frame, named frame, whose stage shows the step's caption as text", () => {
     render(<Kit />);
     const part = section("Figure frame");
-    const figure = within(part).getByRole("figure");
+    const figure = within(part).getByRole("figure", { name: "Figure: The figure frame" });
     expect(figure.id).toBe("frame");
     expect(figure.getAttribute("data-figure")).toBe("");
     expect(figure.getAttribute("data-steps")).toBe("3");
@@ -78,6 +78,23 @@ describe("the kit page", () => {
       "Next and Back move one step, and so do the arrow keys while the figure has focus.",
       "This is the last step, so Next is switched off. Back still works.",
     ]);
+  });
+
+  it("shows the hash table's two layouts after the frame: put in chains, then high-bits in a grid", () => {
+    render(<Kit />);
+    const part = section("Figure frame");
+    const figures = Array.from(part.querySelectorAll("figure"));
+    expect(figures.map((f) => [f.id, f.getAttribute("data-steps"), f.getAttribute("aria-label")])).toEqual([
+      ["frame", "3", "Figure: The figure frame"],
+      ["put", "13", "Figure: Five puts into an eight-bucket table"],
+      ["high-bits", "32", "Figure: Whole-number floats with and without spreading"],
+    ]);
+    for (const figure of figures.slice(1)) {
+      expect(figure.parentElement!.hasAttribute("data-figure-player")).toBe(true);
+      expect(figure.querySelector('svg[role="img"]')).not.toBeNull();
+    }
+    expect(figures[1]!.querySelector('svg[role="img"]')!.textContent).not.toContain("longest");
+    expect(figures[2]!.querySelector('svg[role="img"]')!.textContent).toContain("longest");
   });
 
   it("points the step caption at the figure above rather than drawing a second one", () => {

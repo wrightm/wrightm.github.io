@@ -1,0 +1,10 @@
+{
+  "repo": "wrightm/dsa-and-system-design-patterns",
+  "commit": "182132d30a7c2cee4b3b3a2fc6a37be3ccd9c9ed",
+  "files": {
+    "animations/high-bits.trace.json": "548cca165a4eb85dd9c524acbe331dd8b1856fafb2448574786bfad5278a8fc9",
+    "animations/put.trace.json": "4fdec2af132a6560c965ab34c37d319f237a921ebc6962401cf8dd5c8707e129",
+    "animations/resize.trace.json": "b4a3815ca3b806dea8bfd413ae0888aad8cb45f5450d9ae8b5fe0dc759b42ea9",
+    "sources/ChainedHashMap.java": "cf03cfea499c861c8e0f79e250c82b3e8b4e3932e2176e94fc5ab99f6ef08490"
+  }
+}
