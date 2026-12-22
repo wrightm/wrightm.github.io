@@ -20,7 +20,7 @@ These would make the site a failure even if it works.
 
 ## Figures
 
-A figure is React and SVG by default. A library may work out positions; it may not run the algorithm or bring its own look. No figure library is added without following the figures skill, which the build's last task writes; until it exists, `CONTRIBUTING.md` says how a figure is added.
+A figure is React and SVG by default. A library may work out positions; it may not run the algorithm or bring its own look. A new kind of drawing, or a figure library, is added by following the figures skill, `.claude/skills/figures/SKILL.md`, which holds the spec's library table, the steps and a checklist. Copying a trace of a kind the site already draws is in `CONTRIBUTING.md`.
 
 `figure-libraries.test.ts` enforces this: it fails when `package.json` gains a figure or diagram library that is not on the allowed list in `lib/figure-libraries.ts`, and names the list. React Flow and Cytoscape are refused, with their reasons. Adding to the allowed list is a deliberate edit, to that file and to the test, that Michael sees in review.
 
@@ -74,4 +74,4 @@ The site's tests are a gate, not a report. These hold for every change, however 
 
 ## Keeping the guides accurate
 
-`README.md`, `CONTRIBUTING.md` and this file are part of every change, not a follow-up. `docs.test.ts` fails when a guide names a `pnpm` script that does not exist, lists the steps of `pnpm verify` in another order than the script runs them, names a repo path in backticks that is not there, or names a Node or pnpm version other than `package.json`'s. It cannot read prose: before a pull request, read each guide against the diff and fix what the change made untrue. The guides say what the files do, never that something has been deployed unless a workflow has run. A guide for readers is not published until the fresh-reader review in `CONTRIBUTING.md` has been run and its reports have gone to Michael.
+`README.md`, `CONTRIBUTING.md`, this file and `.claude/skills/figures/SKILL.md` are part of every change, not a follow-up. `docs.test.ts` fails when a guide names a `pnpm` script that does not exist, lists the steps of `pnpm verify` in another order than the script runs them, names a repo path in backticks that is not there, or names a Node or pnpm version other than `package.json`'s. It cannot read prose: before a pull request, read each guide against the diff and fix what the change made untrue. The guides say what the files do, never that something has been deployed unless a workflow has run. A guide for readers is not published until the fresh-reader review in `CONTRIBUTING.md` has been run and its reports have gone to Michael.

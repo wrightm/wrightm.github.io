@@ -29,7 +29,7 @@ A figure is never drawn by hand. Its trace is recorded by the real code in the l
 3. In `index.md`, write the figure as an image of `animations/<name>.svg` in a paragraph of its own, with alt text. The build finds the trace beside it. A figure's id is its guide's folders then its name, such as `hash-map/put`.
 4. Run `pnpm stills` to draw the still, and commit it beside the trace. `stills-fresh.test.ts` fails on a stale or missing still.
 
-A new kind of trace needs more than a copy: a type in `lib/trace/types.ts`, its checks in `lib/trace/validate.ts`, a drawing and a player, and an entry in `FIGURES` in `lib/figures/registry.ts`, which the type checker demands. A figure is React and SVG. A library may work out positions; it may not run the algorithm or bring its own look. `lib/figure-libraries.ts` lists the libraries allowed, and `figure-libraries.test.ts` fails when `package.json` gains another. Adding to the list is a deliberate edit that the owner sees in review.
+A new kind of trace needs more than a copy: a type in `lib/trace/types.ts`, its checks in `lib/trace/validate.ts`, a drawing and a player, and an entry in `FIGURES` in `lib/figures/registry.ts`, which the type checker demands. The figures skill, `.claude/skills/figures/SKILL.md`, has the steps, the tests each one changes, the library table and a checklist. A figure is React and SVG. A library may work out positions; it may not run the algorithm or bring its own look. `lib/figure-libraries.ts` lists the libraries allowed, and `figure-libraries.test.ts` fails when `package.json` gains another. Adding to the list is a deliberate edit that the owner sees in review.
 
 ## Redraw the stills
 
@@ -58,7 +58,7 @@ Work on a branch and open a pull request. `main` deploys the site when it change
 - Coverage of 100% for statements, branches, functions and lines. `vitest.config.ts` names the source folders it measures, and `test-gates.test.ts` fails on a source file that coverage or mutation does not see.
 - Every mutant killed, with the threshold in `stryker.config.mjs`. `pnpm mutation` is incremental and only for iteration. `pnpm verify` and CI run every mutant.
 - Every built page tested by Playwright in three browsers, with a page weight budget in `e2e/pages.spec.ts`. The budgets are provisional until the owner sets them.
-- This guide, `README.md` and `CLAUDE.md` checked by `docs.test.ts`: the `pnpm` scripts they name exist, the steps of `pnpm verify` are the script's, the paths they name exist, and the Node and pnpm versions are `package.json`'s.
+- This guide, `README.md` and `CLAUDE.md` checked by `docs.test.ts`: the `pnpm` scripts they name exist, the steps of `pnpm verify` are the script's, the paths they name exist, and the Node and pnpm versions are `package.json`'s. The figures skill is checked by the same rules, apart from the versions, and must carry the spec's library table word for word.
 
 The `deploy` and `smoke-live` jobs run only for a push to `main`. `.github/workflows/links.yml` checks links to other sites every Monday and on request. A schedule runs only on the default branch, so it starts once the workflow is on `main`. It is not part of `pnpm verify`, because it depends on other people's servers.
 
