@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Figure } from "../../components/Figure";
 import { Kicker } from "../../components/Kicker";
 import { MarginNote } from "../../components/MarginNote";
+import { Mermaid } from "../../components/Mermaid";
 import { SourceExcerpt } from "../../components/SourceExcerpt";
 import { Term } from "../../components/Term";
 import { kitId } from "../../lib/kit";
+import { INVENTED, KIT_DIAGRAMS, readDiagram } from "../../lib/kit-diagrams";
 import { KitFrame } from "./KitFrame";
 
 export const metadata: Metadata = { title: "Kit" };
@@ -104,6 +106,21 @@ export default function Kit() {
         />
         <p>With no line for a step, the excerpt keeps its height and says so.</p>
         <SourceExcerpt excerpt={null} />
+      </Part>
+      <Part name="Diagram">
+        <p>{INVENTED}</p>
+        {KIT_DIAGRAMS.map((d) => (
+          <Fragment key={d.name}>
+            <p>{d.before}</p>
+            <Mermaid chart={readDiagram(d.name)} />
+            <p>
+              <strong>Key:</strong> {d.key}
+            </p>
+            <p>
+              <strong>In words:</strong> {d.words}
+            </p>
+          </Fragment>
+        ))}
       </Part>
     </main>
   );

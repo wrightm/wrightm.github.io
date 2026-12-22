@@ -670,10 +670,9 @@ test.describe("the diagrams", () => {
   test("draws each of the six, titled with its level, with no source left showing", async ({ page }) => {
     const part = await drawn(page);
     await expect(part.locator("pre.mermaid-source")).toHaveCount(0);
-    const titles = await part.locator(".mermaid-diagram svg").evaluateAll((svgs) =>
-      svgs.map((svg) => svg.querySelector("[class*='itle']")?.textContent ?? ""),
-    );
-    expect(titles.map((t) => t.split(":")[0])).toEqual(NAMES);
+    // Each type draws its title in its own way (the sequence diagram's text has no class), so read the whole drawing.
+    const texts = await part.locator(".mermaid-diagram svg").evaluateAll((svgs) => svgs.map((svg) => svg.textContent!));
+    texts.forEach((text, i) => expect(text).toContain(`${NAMES[i]}: `));
   });
 
   test("dashes an external box and draws every kind on a card with a 1.5px edge in the text colour", async ({ page }) => {
@@ -706,14 +705,16 @@ test.describe("the diagrams", () => {
         const s = getComputedStyle(el);
         return { font: s.fontFamily, background: s.backgroundColor };
       });
-    expect(label.font).toMatch(/^"IBM Plex Sans"/);
+    // Chromium quotes a family name with spaces, WebKit does not.
+    expect(label.font).toMatch(/^"?IBM Plex Sans"?,/);
     expect(label.background).toBe("rgb(246, 248, 248)");
   });
 
   test("shows a chart Mermaid cannot read as its source, marked failed, and still draws the rest", async ({ page }) => {
     await page.route("**/kit/", async (route) => {
       const response = await route.fetch();
-      const body = (await response.text()).replace("stateDiagram-v2", "notadiagram");
+      // Both the HTML and the data React hydrates from carry the chart, so change every copy.
+      const body = (await response.text()).replaceAll("stateDiagram-v2", "notadiagram");
       await route.fulfill({ response, body });
     });
     await page.goto("/kit/");

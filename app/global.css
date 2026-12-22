@@ -408,3 +408,46 @@ th {
   padding: 0 22px 16px;
   background: var(--card);
 }
+
+/* Diagrams. Mermaid draws in its base theme (lib/mermaid-theme.ts); these rules style the five kinds
+   of box the learning repo's diagram standard names, by the class each box carries (`:::store`).
+   Mermaid's own style sheet sits inside each SVG, scoped by its id, and beats a class selector, so
+   each rule here needs !important to win. A person is drawn as a group of paths, the others as one
+   shape. Only a plain box has corners to round. */
+.mermaid-diagram {
+  margin: 24px 0;
+  overflow-x: auto;
+}
+
+.mermaid-diagram :is(.person, .internal, .external, .store, .queue) > .label-container,
+.mermaid-diagram :is(.person, .internal, .external, .store, .queue) > .label-container > path {
+  fill: var(--card) !important;
+  stroke: var(--text) !important;
+  stroke-width: 1.5px !important;
+}
+
+.mermaid-diagram :is(.internal, .external) > rect.label-container {
+  rx: 2px;
+  ry: 2px;
+}
+
+.mermaid-diagram .external > .label-container {
+  stroke-dasharray: 5 5 !important;
+}
+
+.mermaid-diagram .person > .label-container > path {
+  fill: var(--tint-1) !important;
+}
+
+.mermaid-diagram .store > .label-container {
+  fill: var(--tint-2) !important;
+}
+
+.mermaid-diagram .queue > .label-container {
+  fill: var(--tint-4) !important;
+}
+
+.mermaid-diagram :is(.edgeLabel, .labelBkg) {
+  font-family: var(--sans) !important;
+  background-color: var(--bg) !important;
+}

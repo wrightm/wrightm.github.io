@@ -92,6 +92,11 @@ describe("renderMarkdown", () => {
     ]);
   });
 
+  it("drops a # heading that opens the body", async () => {
+    const body = await page("# Title\n\nFirst.\n");
+    expect(body.innerHTML).toBe("<p>First.</p>");
+  });
+
   it("keeps everything when there is no # heading", async () => {
     const body = await page("## Part\n\nLast.\n");
     expect(Array.from(body.children, (el) => el.outerHTML)).toEqual(['<h2 id="part">Part</h2>', "<p>Last.</p>"]);

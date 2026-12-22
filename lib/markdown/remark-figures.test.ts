@@ -97,6 +97,14 @@ describe("remarkFigures", () => {
     );
   });
 
+  it("finds a figure in a later child of a node, not only the first", () => {
+    const quote: RootContent = {
+      type: "blockquote",
+      children: [paragraph({ type: "text", value: "first" }), paragraph(image("animations/put.svg", "alt"))],
+    };
+    expect(() => run(quote)).toThrow('animations/put.svg must stand in a paragraph of its own (it is in a node of type "blockquote")');
+  });
+
   it("leaves a list, a blockquote and a link with no figure in them alone", () => {
     const before: RootContent[] = [
       { type: "list", children: [{ type: "listItem", children: [paragraph({ type: "text", value: "item" })] }] },

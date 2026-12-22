@@ -13,9 +13,9 @@ flowchart LR
     end
 
     fan -->|sends the bet slip| controller
-    controller -->|passes the slip| checker
+    controller -->|passes the slip to check| checker
     checker -->|asks for the current price| pricer
-    checker -->|passes the priced bet| placer
+    controller -->|hands over the priced bet| placer
     placer -->|reserves the stake| wallet
     placer -->|writes the accepted bet| bets
     classDef external stroke-dasharray: 5 5

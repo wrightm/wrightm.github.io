@@ -1,11 +1,11 @@
-import type { Root, RootContent } from "mdast";
+import type { Paragraph, Root, RootContent } from "mdast";
 import { describe, expect, it } from "vitest";
 import { remarkLinks } from "./remark-links";
 
 const PAGE = "hash-map";
 const GITHUB = "https://github.com/o/r/blob/main/x/";
 
-const link = (url: string): RootContent => ({
+const link = (url: string): Paragraph => ({
   type: "paragraph",
   children: [{ type: "link", url, children: [{ type: "text", value: "a link" }] }],
 });
@@ -31,7 +31,7 @@ describe("remarkLinks", () => {
     expect(urlOf(run(GITHUB, link("Bucket.java#L12")))).toBe("https://github.com/o/r/blob/main/x/Bucket.java#L12");
   });
 
-  it.each(["/guides/", "#the-idea", "https://example.org/a", "mailto:someone@example.org", "HTTP://example.org/", "//example.org/a"])(
+  it.each(["/guides/", "#the-idea", "https://example.org/a", "mailto:someone@example.org", "HTTP://example.org/", "//example.org/a", "s3://bucket/a", "a+b.c-d:x"])(
     "leaves %s alone, with or without a GitHub base",
     (url) => {
       expect(urlOf(run(GITHUB, link(url)))).toBe(url);
@@ -45,7 +45,7 @@ describe("remarkLinks", () => {
     );
   });
 
-  it.each(["x:y/z.md", "1http://example.org"])("treats %s as relative, since it does not start with a scheme", (url) => {
+  it.each(["./a:b.md", "1http://example.org"])("treats %s as relative, since it does not start with a scheme", (url) => {
     expect(() => run(undefined, link(url))).toThrow(`the relative link "${url}"`);
   });
 

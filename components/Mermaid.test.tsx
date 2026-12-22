@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import { MERMAID_CONFIG } from "../lib/mermaid-theme";
 
 const CHART = "graph TD; A-->B";
@@ -24,7 +24,7 @@ function fakeMermaid({ parses = true as boolean | "throws", renders = true } = {
 }
 
 let mermaid: ReturnType<typeof fakeMermaid>;
-let imported: ReturnType<typeof vi.fn>;
+let imported: Mock<() => void>;
 
 /** Mermaid.tsx loaded afresh, so its cache of loads and drawings starts empty. */
 async function load(api: ReturnType<typeof fakeMermaid> | "fails" | "never" = mermaid) {

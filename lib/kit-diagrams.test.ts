@@ -28,12 +28,9 @@ function boxes(chart: string): number {
 
 /** Every arrow, message, transition or relation with no label. Arrows from or to [*] need none. */
 function unlabelled(chart: string): string[] {
-  return lines(chart).filter((line) => {
-    if (/^\w+\s*(?:-->|-\.->|==>)/.test(line)) return !/\|[^|]+\|/.test(line);
-    if (/^\w+\s*-{1,2}>>/.test(line)) return !/:\s*\S/.test(line);
-    if (/^\w+\s*(?:-->|\.\.>)\s*\w+/.test(line)) return !/:\s*\S/.test(line);
-    return false;
-  });
+  const arrow = /^(?:\w+|\[\*\])\s*(?:-->|-\.->|==>|\.\.>|-{1,2}>>)/;
+  const label = /\|[^|]+\||:\s*\S/;
+  return lines(chart).filter((line) => arrow.test(line) && !line.includes("[*]") && !label.test(line));
 }
 
 describe("the kit's diagrams", () => {
