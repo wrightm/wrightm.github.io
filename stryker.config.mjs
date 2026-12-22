@@ -49,14 +49,14 @@ export default {
   // Anchored to the repo root, so nested folders of the same name are still copied. content/ is
   // copied: the figure tests read the committed traces and sources from it. fixtures/ is copied for
   // the same reason: the content and figure tests read fixtures/content, and the spelling test
-  // reads cspell.json. fixtures/ holds no source, so `mutate` has nothing to leave out of it.
+  // reads cspell.json. docs/ is copied too: backlog.test.ts reads docs/backlog.md and docs.test.ts
+  // checks that the paths the guides name exist, docs/ among them. fixtures/ holds no source, so `mutate` has nothing to leave out of it.
   ignorePatterns: [
     "/.next",
     "/out",
     "/test-results",
     "/playwright-report",
     "/reports",
-    "/docs",
     // Git-ignored scratch notes, never read by a test.
     "/.superpowers",
   ],
