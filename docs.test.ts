@@ -66,7 +66,6 @@ function verifyLists(text: string): string[][] {
   return proseOf(text)
     .split("\n")
     .filter((line) => line.includes("`pnpm verify`") && line.includes("in order"))
-    .slice(0, 1)
     .map((line) => line.slice(line.indexOf("in order")).split(/\.\s/)[0]!)
     .map((sentence) => [...sentence.matchAll(/`([^`]+)`/g)].map((match) => match[1]!));
 }
@@ -123,7 +122,8 @@ function fixedFolder(prefix: string, topLevel: ReadonlySet<string>): string | nu
  */
 function repoPath(span: string, topLevel: ReadonlySet<string>): string | null {
   if (/\s|:\/\/|^[/@]/.test(span)) return null;
-  if (/[*<>{|]/.test(span)) return null;
+  const cut = span.search(/[*<>{|]/);
+  if (cut !== -1) return fixedFolder(span.slice(0, cut), topLevel);
   const clean = span.replace(/\/$/, "");
   const [first = ""] = clean.split("/");
   if (GENERATED.has(first)) return null;
@@ -151,13 +151,13 @@ function missingPaths(
   elsewhere: Readonly<Record<string, string>> = {},
 ): string[] {
   const named = inlineCode(text).flatMap((span) => repoPath(span, topLevel) ?? []);
-  return [...new Set(named)].filter((file) => !exists(file));
+  return [...new Set(named)].filter((file) => !exists(file) && !(file in elsewhere));
 }
 
 /** The entries of `elsewhere` that none of the guides names as a path. */
 function unusedElsewhere(texts: string[], topLevel: ReadonlySet<string>, elsewhere: Readonly<Record<string, string>>): string[] {
   const named = new Set(texts.flatMap((text) => inlineCode(text).flatMap((span) => repoPath(span, topLevel) ?? [])));
-  return named.size < 0 ? Object.keys(elsewhere) : [];
+  return Object.keys(elsewhere).filter((file) => !named.has(file));
 }
 
 /** Folders the walk for file names leaves out. */

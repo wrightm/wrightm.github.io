@@ -13,8 +13,10 @@ Guides are drafted in the learning repo (`wrightm/dsa-and-system-design-patterns
 3. If the guide has figures or quotes code, copy them as the next section says. When the folder has a `provenance.json`, `source` must name the repository and commit it records.
 4. A new series is declared in `content/series.yaml`, with a slug, a title and a summary. A guide to show first on the guides page is added to `content/popular.yaml`.
 5. Run `pnpm stills`, then `pnpm build`. `loadLibrary()` checks the whole of `content/` and the build fails, naming the file, on any contradiction: a part of an undeclared series, two parts with one number, a popular entry that is not a guide.
-6. The new page is built, so add its address to the `EXPECTED` list in `e2e/pages.spec.ts` or the page smoke test fails. A page heavier than its budget there fails too: say so in the pull request rather than raising the budget unasked.
-7. Run `pnpm spell`. The check is British English over `content/**/*.{md,yaml}` and skips code. Add a word to `cspell.words.txt` only if it is a name or a term of art, never to quieten a misspelling.
+6. Every new page is built, a series page (`/guides/<series>/`) included, so add its address to the `EXPECTED` list in `e2e/pages.spec.ts` or the page smoke test fails.
+7. A page that carries a Mermaid diagram is far heavier than the default, so it needs its own entry in `BUDGET_KB` in the same file, as the kit and `/guides/hash-map/` have. Any other page has the default. A page over its budget fails, naming its largest responses. The budgets are provisional and the owner's to set, so say in the pull request what you measured rather than raising one unasked.
+8. Run `pnpm test` while you work: it runs the unit tests once, including the checks of the content, the provenance and the stills.
+9. Run `pnpm spell`. The check is British English over `content/**/*.{md,yaml}` and skips code. Add a word to `cspell.words.txt` only if it is a name or a term of art, never to quieten a misspelling.
 
 Articles stay Markdown, with Mermaid for diagrams and no GitHub-only alert syntax. A diagram drawn by hand says that it was.
 

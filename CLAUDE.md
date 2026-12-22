@@ -16,7 +16,7 @@ These would make the site a failure even if it works.
 
 - Plain language and British spelling, in pages, articles, code comments, test names and commit messages. Pages are `lang="en-GB"`.
 - Standard Markdown, Mermaid for diagrams, no GitHub-only alert syntax. Articles stay `.md`, where `<` and `{` in prose are text.
-- Architecture diagrams follow the standard in the learning repo, in its `architecture-diagrams` skill, and are checked by that repo's diagram script. Diagrams are checked in the learning repo, where articles are drafted; this repo does not run that check. The kit's six example diagrams, `fixtures/diagrams/*.mmd`, are of an invented sportsbook; `lib/kit-diagrams.test.ts` checks the parts of the standard a few lines can (title level and type, nine boxes at most, every arrow labelled, external boxes dashed).
+- Architecture diagrams follow the standard in the learning repo: `.claude/skills/architecture-diagrams/SKILL.md` there, checked by its `scripts/check-diagrams.py`. Diagrams are checked in the learning repo, where articles are drafted; this repo does not run that check. The kit's six example diagrams, `fixtures/diagrams/*.mmd`, are of an invented sportsbook; `lib/kit-diagrams.test.ts` checks the parts of the standard a few lines can (title level and type, nine boxes at most, every arrow labelled, external boxes dashed).
 
 ## Figures
 
