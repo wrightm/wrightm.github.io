@@ -1,5 +1,6 @@
+import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { tempDir, writeFiles } from "../test/temp";
 import { outsideLinks } from "./outside-links";
 
@@ -10,6 +11,8 @@ function site(files: Record<string, string>): string {
   writeFiles(dir, files);
   return dir;
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("outsideLinks", () => {
   it("lists each link to another site with the pages that carry it", () => {
@@ -62,6 +65,20 @@ describe("outsideLinks", () => {
       "guides/hash-map/index.html": page("https://example.org/deep"),
     });
     expect(outsideLinks(dir)).toEqual([{ url: "https://example.org/deep", pages: ["guides/hash-map/index.html"] }]);
+  });
+
+  it("sorts the links and their pages whatever order the folders list them in", () => {
+    const dir = site({
+      "b.html": page("https://example.org/z", "https://example.org/a"),
+      "a.html": page("https://example.org/z"),
+      "c/index.html": page("https://example.org/a"),
+    });
+    const real = fs.readdirSync;
+    vi.spyOn(fs, "readdirSync").mockImplementation(((...args: Parameters<typeof real>) => (real(...args) as unknown[]).reverse()) as typeof real);
+    expect(outsideLinks(dir)).toEqual([
+      { url: "https://example.org/a", pages: ["b.html", "c/index.html"] },
+      { url: "https://example.org/z", pages: ["a.html", "b.html"] },
+    ]);
   });
 
   it("returns nothing for a site with no outside links", () => {

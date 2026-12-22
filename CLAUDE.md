@@ -52,6 +52,10 @@ The site's tests are a gate, not a report. These hold for every change, however 
 - Test output stays clean: no warnings, no stray logging, no React `act` notices.
 - A change is not done until `pnpm verify` passes. It runs, in order, stopping at the first failure: `pnpm spell`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm build`, `pnpm exec playwright test` and `pnpm mutation:full` (every mutant). CI runs the same steps in its `site build` and `mutation` jobs (`pnpm spell` is the first step of `site build`), and `workflows.test.ts` fails if they drift apart. Report the real numbers from that run (tests passed, coverage, mutants killed out of the total, smoke tests passed and pages covered), never a summary from memory.
 
+## Links to other sites
+
+`pnpm links:outside` (after `pnpm build`) checks every link in the built pages that goes to another site. `lib/outside-links.ts` lists them, each once with the pages that carry it, and `scripts/check-outside-links.ts` requests them one at a time with `HEAD` (`GET` when a server answers 405), sending only a generic user agent. A 429, a 5xx or a network error is tried three times, with a pause that grows; any other failure fails at once. LinkedIn addresses are listed as "not checked", since it refuses automated requests. The exit code is 1 when any link failed. Tests never touch the network: `main` takes `fetch` and the pause as dependencies. `.github/workflows/links.yml` runs it every Monday and on request, with read access only; it opens no issue, pushes nothing and needs no secret, so a failed run (GitHub emails it) is the whole report. A schedule only runs on the default branch, so it starts once the site is on `main`. It is not part of `pnpm verify`, because it depends on other people's servers.
+
 ## The backlog
 
 `docs/backlog.md` keeps everything the design and build leave out. `backlog.test.ts` checks its shape.

@@ -1,3 +1,4 @@
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { tempDir, writeFiles } from "../test/temp";
 import { DEFAULTS, main, USER_AGENT, type OutsideLinkDeps } from "./check-outside-links";
@@ -91,9 +92,10 @@ describe("pnpm links:outside", () => {
     expect(out[0]).toBe(`ok ${A}`);
   });
 
-  it("does not retry an answer that will not change, such as 403 or 404", async () => {
-    const { deps, calls, waits } = setUp({ "index.html": [A, B] }, { [`HEAD ${A}`]: [403], [`HEAD ${B}`]: [410] });
+  it("does not retry an answer that will not change, such as 400 or 410", async () => {
+    const { deps, calls, waits, err } = setUp({ "index.html": [A, B] }, { [`HEAD ${A}`]: [400], [`HEAD ${B}`]: [410] });
     expect(await main(deps)).toBe(1);
+    expect(err.filter((line) => line.startsWith("FAIL"))).toEqual([`FAIL ${A}: 400`, `FAIL ${B}: 410`]);
     expect(calls).toHaveLength(2);
     expect(waits).toEqual([]);
   });
@@ -159,7 +161,7 @@ describe("pnpm links:outside", () => {
   });
 
   it("uses the built site, the real fetch and the console", () => {
-    expect(DEFAULTS.outDir).toMatch(/[\\/]out$/);
+    expect(DEFAULTS.outDir).toBe(path.join(process.cwd(), "out"));
     expect(DEFAULTS.fetch).toBe(fetch);
     expect(DEFAULTS.log).toBe(console.log);
     expect(DEFAULTS.error).toBe(console.error);

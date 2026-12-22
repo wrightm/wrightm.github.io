@@ -1,0 +1,32 @@
+name: links
+
+# Checks that the links from the built pages to other sites still work, once a week and on request.
+# A schedule only runs on the default branch, so this starts once the site is on main. It reads the
+# code and nothing else: it opens no issue, pushes nothing and needs no secret. A failed run is
+# what tells Michael, through GitHub's own email about failed workflow runs.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: outside links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The pnpm version comes from the packageManager field.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: Check the links to other sites
+        run: pnpm links:outside
