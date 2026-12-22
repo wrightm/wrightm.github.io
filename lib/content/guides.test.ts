@@ -1,5 +1,6 @@
+import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { tempDir, writeFiles } from "../../test/temp";
 import { FIXTURES, loadLibrary, neighbours, type Guide } from "./guides";
 
@@ -29,7 +30,14 @@ const failure = (root: string) => {
   }
   return "did not throw";
 };
+/** Reads a library once, when a test first asks for it, so that a fault in the code fails a test and not the file. */
+const lazy = <T,>(make: () => T) => {
+  let made: { value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
+};
 const paths = (guides: Guide[]) => guides.map((g) => g.path);
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("FIXTURES", () => {
   it("is the absolute path of fixtures/content, where the build runs", () => {
@@ -123,6 +131,14 @@ describe("loadLibrary", () => {
     expect(loadLibrary(root)).toEqual({ series: [], standalone: [], all: [], popular: [] });
   });
 
+  it("reads the folders in order of path, whatever order the file system lists them in", () => {
+    const root = content({ b: page("2026-01-01"), a: page("2026-01-01"), "c/d": page("2026-01-01"), "c/e": page("2026-01-01") });
+    const real = fs.readdirSync;
+    vi.spyOn(fs, "readdirSync").mockImplementation(((...args: Parameters<typeof real>) =>
+      (real(...args) as unknown[]).reverse()) as typeof real);
+    expect(paths(loadLibrary(root).all)).toEqual(["a", "b", "c/d", "c/e"]);
+  });
+
   it("reads a guide folder that has both an index.md and a guide below it", () => {
     expect(paths(loadLibrary(content({ g: page("2026-01-02"), "g/h": page("2026-01-01") })).all)).toEqual(["g", "g/h"]);
   });
@@ -207,78 +223,80 @@ describe("loadLibrary", () => {
 });
 
 describe("neighbours", () => {
-  const library = loadLibrary(content({ "s/a": part("s", 1), "s/b": part("s", 2), "s/c": part("s", 3), "t/a": part("t", 1), alone: page("2026-01-01") }));
-  const guide = (p: string) => library.all.find((g) => g.path === p)!;
+  const library = lazy(() =>
+    loadLibrary(content({ "s/a": part("s", 1), "s/b": part("s", 2), "s/c": part("s", 3), "t/a": part("t", 1), alone: page("2026-01-01") })),
+  );
+  const guide = (p: string) => library().all.find((g) => g.path === p)!;
 
   it("gives the first part no previous and the next part", () => {
-    expect(neighbours(library, guide("s/a"))).toEqual({ previous: null, next: guide("s/b") });
+    expect(neighbours(library(), guide("s/a"))).toEqual({ previous: null, next: guide("s/b") });
   });
 
   it("gives a middle part both", () => {
-    expect(neighbours(library, guide("s/b"))).toEqual({ previous: guide("s/a"), next: guide("s/c") });
+    expect(neighbours(library(), guide("s/b"))).toEqual({ previous: guide("s/a"), next: guide("s/c") });
   });
 
   it("gives the last part no next", () => {
-    expect(neighbours(library, guide("s/c"))).toEqual({ previous: guide("s/b"), next: null });
+    expect(neighbours(library(), guide("s/c"))).toEqual({ previous: guide("s/b"), next: null });
   });
 
   it("gives a part alone in its series neither", () => {
-    expect(neighbours(library, guide("t/a"))).toEqual({ previous: null, next: null });
+    expect(neighbours(library(), guide("t/a"))).toEqual({ previous: null, next: null });
   });
 
   it("stays in the series", () => {
-    expect(neighbours(library, guide("s/c")).next).toBeNull();
+    expect(neighbours(library(), guide("s/c")).next).toBeNull();
   });
 
   it("gives a standalone guide neither", () => {
-    expect(neighbours(library, guide("alone"))).toEqual({ previous: null, next: null });
+    expect(neighbours(library(), guide("alone"))).toEqual({ previous: null, next: null });
   });
 });
 
 describe("the committed content", () => {
-  const library = loadLibrary();
+  const library = lazy(() => loadLibrary());
 
   it("declares the Lucene series, which has no parts yet", () => {
-    expect(library.series.map((s) => [s.slug, s.parts])).toEqual([["lucene", []]]);
+    expect(library().series.map((s) => [s.slug, s.parts])).toEqual([["lucene", []]]);
   });
 
   it("has no popular guide, no standalone guide and no guide at all yet", () => {
-    expect(library.popular).toEqual([]);
-    expect(library.standalone).toEqual([]);
-    expect(library.all).toEqual([]);
+    expect(library().popular).toEqual([]);
+    expect(library().standalone).toEqual([]);
+    expect(library().all).toEqual([]);
   });
 });
 
 describe("the fixtures", () => {
-  const library = loadLibrary(FIXTURES);
-  const guide = (p: string) => library.all.find((g) => g.path === p)!;
+  const loaded = lazy(() => loadLibrary(FIXTURES));
+  const guide = (p: string) => loaded().all.find((g) => g.path === p)!;
 
   it("declare the example series, with parts 1 and 2 in order", () => {
-    expect(library.series).toHaveLength(1);
-    const [example] = library.series;
+    expect(loaded().series).toHaveLength(1);
+    const [example] = loaded().series;
     expect(example).toMatchObject({ slug: "example", title: "An example series" });
     expect(example!.parts.map((g) => [g.path, g.part])).toEqual([["example/first-part", 1], ["example/second-part", 2]]);
   });
 
   it("have one standalone guide, and list every guide newest first", () => {
-    expect(paths(library.standalone)).toEqual(["alone"]);
-    expect(paths(library.all)).toEqual(["example/second-part", "example/first-part", "alone"]);
+    expect(paths(loaded().standalone)).toEqual(["alone"]);
+    expect(paths(loaded().all)).toEqual(["example/second-part", "example/first-part", "alone"]);
   });
 
   it("name two popular guides", () => {
-    expect(paths(library.popular)).toEqual(["alone", "example/first-part"]);
+    expect(paths(loaded().popular)).toEqual(["alone", "example/first-part"]);
   });
 
   it("have a first part whose neighbours are no previous and the second part", () => {
-    expect(neighbours(library, guide("example/first-part"))).toEqual({ previous: null, next: guide("example/second-part") });
+    expect(neighbours(loaded(), guide("example/first-part"))).toEqual({ previous: null, next: guide("example/second-part") });
   });
 
   it("have a standalone guide with neither neighbour", () => {
-    expect(neighbours(library, guide("alone"))).toEqual({ previous: null, next: null });
+    expect(neighbours(loaded(), guide("alone"))).toEqual({ previous: null, next: null });
   });
 
   it("say, in the first line of prose, that they are fixtures and never published", () => {
-    for (const g of library.all) {
+    for (const g of loaded().all) {
       const first = g.body.split("\n").find((line) => line.trim() !== "" && !line.startsWith("#"))!;
       expect(first, g.path).toMatch(/fixture/i);
       expect(first, g.path).toMatch(/never published/i);
@@ -286,14 +304,14 @@ describe("the fixtures", () => {
   });
 
   it("have no relative link, which the page renderer cannot place", () => {
-    for (const g of library.all) expect(g.body, g.path).not.toMatch(/(?<!!)\[[^\]]*\]\((?!https?:|\/|#|mailto:)/);
+    for (const g of loaded().all) expect(g.body, g.path).not.toMatch(/(?<!!)\[[^\]]*\]\((?!https?:|\/|#|mailto:)/);
   });
 
   it("show the first part's one figure, and no other guide shows any", () => {
-    expect(library.all.map((g) => [g.path, g.figures])).toEqual([["example/second-part", 0], ["example/first-part", 1], ["alone", 0]]);
+    expect(loaded().all.map((g) => [g.path, g.figures])).toEqual([["example/second-part", 0], ["example/first-part", 1], ["alone", 0]]);
   });
 
   it("take a minute or so to read", () => {
-    for (const g of library.all) expect(g.minutes, g.path).toBe(1);
+    for (const g of loaded().all) expect(g.minutes, g.path).toBe(1);
   });
 });

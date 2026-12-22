@@ -26,6 +26,22 @@ describe("readingMinutes", () => {
     expect(readingMinutes(`${words(150)}\n\n~~~\n${words(500)}\n~~~\n\n${words(51)}`)).toBe(2);
   });
 
+  it("does not let another kind of fence, a shorter one or one with text after it close a block", () => {
+    expect(readingMinutes(`\`\`\`\n${words(300)}\n~~~\n${words(300)}\n\`\`\`\n${words(10)}`)).toBe(1);
+    expect(readingMinutes(`\`\`\`\`\n${words(300)}\n\`\`\`\n${words(300)}\n\`\`\`\`\n${words(10)}`)).toBe(1);
+    expect(readingMinutes(`\`\`\`\n${words(300)}\n\`\`\`js\n${words(300)}\n\`\`\`\n${words(10)}`)).toBe(1);
+  });
+
+  it("closes a block with a longer fence, an indented one or one with spaces after it", () => {
+    expect(readingMinutes(`\`\`\`\ncode\n\`\`\`\`\n${words(201)}`)).toBe(2);
+    expect(readingMinutes(`\`\`\`\ncode\n   \`\`\`\n${words(201)}`)).toBe(2);
+    expect(readingMinutes(`\`\`\`\ncode\n\`\`\`  \n${words(201)}`)).toBe(2);
+  });
+
+  it("does not take three backticks in the middle of a line for a fence", () => {
+    expect(readingMinutes(`Write \`\`\` to start a block, then ${words(205)}`)).toBe(2);
+  });
+
   it("counts the prose after a code block", () => {
     expect(readingMinutes(`\`\`\`\ncode\n\`\`\`\n${words(201)}`)).toBe(2);
   });
@@ -48,6 +64,10 @@ describe("figureCount", () => {
   it("counts a still with a title, and one in a folder", () => {
     expect(figureCount('![x](animations/put.svg "A title")')).toBe(1);
     expect(figureCount("![x](../hash-map/animations/put.svg)")).toBe(1);
+  });
+
+  it("counts a still whose title is set off by more than one space", () => {
+    expect(figureCount('![x](animations/put.svg   "A title")')).toBe(1);
   });
 
   it("does not count other images, links to a still, or nothing", () => {

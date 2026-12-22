@@ -39,7 +39,7 @@ describe("loadSeries", () => {
     expect(failure("- slug: [unclosed")).toMatch(/^series\.yaml: not valid YAML \(.+\)$/);
   });
 
-  it.each([[""], ["title: x"], ["just text"], ["- a"], ["- [a]"]])("fails on %j, which is not a list of series", (yaml) => {
+  it.each([[""], ["title: x"], ["just text"], ["- a"], ["- [a]"], ["-"], ["- null"]])("fails on %j, which is not a list of series", (yaml) => {
     expect(failure(yaml)).toMatch(/^series\.yaml: /);
   });
 
@@ -48,6 +48,7 @@ describe("loadSeries", () => {
   });
 
   it("explains an entry that is not a series", () => {
+    expect(failure("- null")).toBe("series.yaml: entry 1 must have a slug, a title and a summary");
     expect(failure("- a")).toBe("series.yaml: entry 1 must have a slug, a title and a summary");
   });
 
@@ -59,7 +60,7 @@ describe("loadSeries", () => {
 
   it.each(["slug: ''", "title: ''", "summary: ''", "slug: 5", "title: [a]", "summary: 2"])("fails on %s", (line) => {
     const key = line.split(":")[0]!;
-    const yaml = ONE.split("\n").map((l) => (l.includes(`${key}:`) ? `  ${line}` : l)).join("\n");
+    const yaml = ONE.replace(new RegExp(`${key}: .*`), line);
     expect(failure(yaml)).toBe(`series.yaml: entry 1 needs a ${key}, written as text`);
   });
 

@@ -11,6 +11,17 @@ import { FIGURE_ID } from "./name";
 /** Where the guides and their figures are kept: content/guides, under the folder the build runs in. */
 export const CONTENT = path.join(process.cwd(), "content", "guides");
 
+/** The fixture guides, which only the kit page shows: fixtures/content/guides. They are never published as pages. */
+export const FIXTURE_GUIDES = path.join(process.cwd(), "fixtures", "content", "guides");
+
+/** The folders of guides a site holds figures in: its content, then its fixtures. */
+export function figureRoots(site = process.cwd()): string[] {
+  return [path.join(site, "content", "guides"), path.join(site, "fixtures", "content", "guides")];
+}
+
+/** The folders the build looks for figures in. */
+export const FIGURE_ROOTS = figureRoots();
+
 const TRACE = ".trace.json";
 
 /** "hash-map/put" is the guide "hash-map" and the name "put". */
@@ -94,4 +105,22 @@ export function figureIds(root = CONTENT): string[] {
   };
   walk(root);
   return ids.sort();
+}
+
+/**
+ * Every figure under the roots that exist, with the root it is in, sorted by id. One id in two
+ * roots would let a fixture hide a real figure, or the reverse, so it fails naming both traces.
+ */
+export function listFigures(roots = FIGURE_ROOTS): { id: string; root: string }[] {
+  const found = new Map<string, string>();
+  for (const root of roots.filter((r) => fs.existsSync(r))) {
+    for (const id of figureIds(root)) {
+      const other = found.get(id);
+      if (other !== undefined) {
+        throw new Error(`${id}: the same figure is in two places, ${tracePath(id, other)} and ${tracePath(id, root)}`);
+      }
+      found.set(id, root);
+    }
+  }
+  return [...found.keys()].sort().map((id) => ({ id, root: found.get(id)! }));
 }

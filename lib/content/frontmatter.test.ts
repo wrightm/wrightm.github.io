@@ -37,6 +37,10 @@ describe("splitFrontMatter", () => {
     expect(splitFrontMatter(text, FILE).body).toBe("One\n\nTwo\n");
   });
 
+  it("reads an opening fence with spaces after it", () => {
+    expect(splitFrontMatter(`---  \n${MINIMUM.join("\n")}\n---\nBody\n`, FILE).body).toBe("Body\n");
+  });
+
   it("leaves a rule of dashes in the body alone", () => {
     expect(splitFrontMatter(page(MINIMUM, "Above\n\n---\n\nBelow\n"), FILE).body).toBe("Above\n\n---\n\nBelow\n");
   });
@@ -58,6 +62,7 @@ describe("splitFrontMatter", () => {
     it("on a file that does not begin with front matter", () => {
       expect(failure("# Title\n")).toBe(`${FILE}: must begin with front matter between two lines of ---`);
       expect(failure("\n---\ntitle: T\n---\n")).toBe(`${FILE}: must begin with front matter between two lines of ---`);
+      expect(failure(" ---\ntitle: T\n---\n")).toBe(`${FILE}: must begin with front matter between two lines of ---`);
       expect(failure("----\ntitle: T\n---\n")).toBe(`${FILE}: must begin with front matter between two lines of ---`);
     });
 
@@ -102,6 +107,8 @@ describe("splitFrontMatter", () => {
       "date: 2026-01-00",
       "date: 20260110",
       "date: 2026",
+      "date: [2026-01-10]",
+      "date: 0050-01-10",
     ])("on %s", (line) => {
       const lines = MINIMUM.map((l) => (l.startsWith("date:") ? line : l));
       expect(failure(page(lines))).toMatch(new RegExp(`^${FILE}: date must be a day written YYYY-MM-DD, found `));
@@ -129,6 +136,12 @@ describe("splitFrontMatter", () => {
     ])("on a key the site does not know: %s", (line) => {
       expect(failure(page([...MINIMUM, line]))).toBe(
         `${FILE}: unknown key "${line.split(":")[0]}"; the keys are title, summary, date, tags, series and part`,
+      );
+    });
+
+    it("on three unknown keys, listed with commas and an and", () => {
+      expect(failure(page([...MINIMUM, "a: 1", "b: 2", "c: 3"]))).toBe(
+        `${FILE}: unknown keys "a", "b" and "c"; the keys are title, summary, date, tags, series and part`,
       );
     });
 

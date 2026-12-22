@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "version": "0.2",
+  "language": "en-GB",
+  "import": ["@cspell/dict-en-gb/cspell-ext.json"],
+  "files": ["content/**/*.{md,yaml}"],
+  "dictionaryDefinitions": [{ "name": "names", "path": "./cspell.words.txt", "addWords": false }],
+  "dictionaries": ["names"],
+  "ignoreRegExpList": ["/^\\s*(`{3,}|~{3,}).*[\\s\\S]*?^\\s*\\1\\s*$/gm", "/`[^`\\n]*`/g"]
+}

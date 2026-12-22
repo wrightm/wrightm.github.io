@@ -10,15 +10,19 @@ const SITE = import.meta.dirname;
 const pkg = JSON.parse(fs.readFileSync(path.join(SITE, "package.json"), "utf8")) as { scripts: Record<string, string> };
 const config = JSON.parse(fs.readFileSync(path.join(SITE, "cspell.json"), "utf8")) as Record<string, unknown>;
 
-/** Runs cspell, as `pnpm spell` does, over `files` instead of over content/. */
+/**
+ * Runs cspell as `pnpm spell` does, in a folder holding a copy of the real configuration and word
+ * list and `files` under content/, so the check reads the configuration's own file globs.
+ */
 function spell(files: Record<string, string>) {
   const dir = tempDir("spell");
-  writeFiles(dir, files);
-  const run = spawnSync(
-    path.join(SITE, "node_modules", ".bin", "cspell"),
-    ["--no-progress", "--no-color", "--config", path.join(SITE, "cspell.json"), ...Object.keys(files).map((f) => path.join(dir, f))],
-    { encoding: "utf8", cwd: dir },
+  const copied = Object.fromEntries(
+    ["cspell.json", "cspell.words.txt"].map((name) => [name, fs.readFileSync(path.join(SITE, name), "utf8")]),
   );
+  writeFiles(dir, { ...copied, ...Object.fromEntries(Object.entries(files).map(([name, text]) => [`content/${name}`, text])) });
+  // The copy finds the dictionary package through the site's node_modules.
+  fs.symlinkSync(path.join(SITE, "node_modules"), path.join(dir, "node_modules"));
+  const run = spawnSync(path.join(SITE, "node_modules", ".bin", "cspell"), ["--no-progress", "--no-color"], { encoding: "utf8", cwd: dir });
   return { code: run.status, output: `${run.stdout}${run.stderr}` };
 }
 
@@ -64,10 +68,11 @@ describe("the spelling check", () => {
     expect(output).toContain("recieve");
   });
 
-  it("fails an American spelling", () => {
-    const { code, output } = spell({ "us.md": "The color of the neighborhood.\n" });
+  // The British dictionary still knows some American spellings ("color"), so only those it does not know fail.
+  it("fails an American spelling the British dictionary does not know", () => {
+    const { code, output } = spell({ "us.md": "The neighborhood.\n" });
     expect(code).toBe(1);
-    expect(output).toContain("color");
+    expect(output).toContain("neighborhood");
   });
 
   it("fails a misspelling in YAML", () => {

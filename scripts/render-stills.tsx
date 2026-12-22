@@ -1,8 +1,8 @@
-// Writes `<name>.svg` beside every `<name>.trace.json` in content/guides: the still that a reader
+// Writes `<name>.svg` beside every `<name>.trace.json` in content/guides and fixtures/content/guides: the still that a reader
 // without JavaScript sees on the page, and that a link preview may show.
 import fs from "node:fs";
 import path from "node:path";
-import { figureIds, loadTrace, stillPath } from "../lib/figures/load";
+import { figureRoots, listFigures, loadTrace, stillPath } from "../lib/figures/load";
 import { posix } from "../lib/posix";
 import { renderStill } from "../lib/render/stills";
 
@@ -17,9 +17,8 @@ export const DEFAULTS: StillsDeps = {
 
 /** `pnpm stills`: draws every still, rewriting only those that changed. Returns the exit code. */
 export function main({ site, log, error }: StillsDeps): number {
-  const root = path.join(site, "content", "guides");
   try {
-    for (const id of figureIds(root)) {
+    for (const { id, root } of listFigures(figureRoots(site))) {
       const still = stillPath(id, root);
       const svg = renderStill(loadTrace(id, root));
       const before = fs.existsSync(still) ? fs.readFileSync(still, "utf8") : null;

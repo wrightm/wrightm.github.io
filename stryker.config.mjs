@@ -44,14 +44,15 @@ export default {
   tsconfigFile: "",
   tempDirName: ".stryker-tmp",
   // Anchored to the repo root, so nested folders of the same name are still copied. content/ is
-  // copied: the figure tests read the committed traces and sources from it.
+  // copied: the figure tests read the committed traces and sources from it. fixtures/ is copied for
+  // the same reason: the content and figure tests read fixtures/content, and the spelling test
+  // reads cspell.json. fixtures/ holds no source, so `mutate` has nothing to leave out of it.
   ignorePatterns: [
     "/.next",
     "/out",
     "/test-results",
     "/playwright-report",
     "/reports",
-    "/fixtures",
     "/docs",
     // Git-ignored scratch notes, never read by a test.
     "/.superpowers",
