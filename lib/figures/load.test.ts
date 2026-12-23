@@ -85,6 +85,12 @@ describe("listFigures", () => {
     expect(listFigures([path.join(a!, "nope"), a!])).toEqual([{ id: "g/t", root: a }]);
   });
 
+  it("lists nothing when no root is there, or every root is empty", () => {
+    const [a, b] = two({}, {});
+    expect(listFigures([path.join(a!, "nope"), path.join(b!, "nope")])).toEqual([]);
+    expect(listFigures([a!, b!])).toEqual([]);
+  });
+
   it("lists every committed figure with its root, by default", () => {
     const expected = [
       ...COMMITTED_FIGURES.site.map((id) => ({ id, root: CONTENT })),
@@ -275,6 +281,33 @@ describe("figureIds", () => {
     expect(() => figureIds(root)).toThrow(
       new Error('g/animations/Bad_Name.trace.json: "g/Bad_Name" is not a figure id: folders then a name, in lower-case letters, digits and hyphens'),
     );
+  });
+
+  // A fresh clone with no guide has no content/guides folder at all, as git keeps no empty folder.
+  it("lists nothing for a root that is not there", () => {
+    expect(figureIds(path.join(tempDir("figure-ids-none"), "guides"))).toEqual([]);
+  });
+
+  it("lists nothing for a root that holds no guide", () => {
+    expect(figureIds(tempDir("figure-ids-empty"))).toEqual([]);
+  });
+
+  it("still fails on a folder that is there but cannot be read", () => {
+    const root = tempDir("figure-ids-unreadable");
+    writeFiles(root, { "g/animations/t.trace.json": "{}" });
+    const denied = Object.assign(new Error(`EACCES: permission denied, scandir '${path.join(root, "g")}'`), { code: "EACCES" });
+    const real = fs.readdirSync;
+    vi.spyOn(fs, "readdirSync").mockImplementation(((...args: Parameters<typeof real>) => {
+      if (args[0] === path.join(root, "g")) throw denied;
+      return real(...args);
+    }) as typeof real);
+    expect(() => figureIds(root)).toThrow(denied);
+  });
+
+  it("still fails on a root that is a file, not a folder", () => {
+    const root = tempDir("figure-ids-file");
+    writeFiles(root, { guides: "" });
+    expect(() => figureIds(path.join(root, "guides"))).toThrow(/ENOTDIR/);
   });
 
   it("fails on an animations folder with no guide around it", () => {

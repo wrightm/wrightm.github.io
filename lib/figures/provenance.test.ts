@@ -63,6 +63,33 @@ describe("figureGuides", () => {
     expect(figureGuides(root)).toEqual(["a-b", "a/c", "z"].map((g) => path.join(root, g)));
   });
 
+  // A fresh clone with no guide has no content/guides folder at all, as git keeps no empty folder.
+  it("finds nothing in a root that is not there", () => {
+    expect(figureGuides(path.join(tempDir("guides-none"), "guides"))).toEqual([]);
+  });
+
+  it("finds nothing in a root that holds no guide", () => {
+    expect(figureGuides(tempDir("guides-empty"))).toEqual([]);
+  });
+
+  it("still fails on a folder that is there but cannot be read", () => {
+    const root = tempDir("guides-unreadable");
+    writeFiles(root, { "g/sources/Map.java": "" });
+    const denied = Object.assign(new Error(`EACCES: permission denied, scandir '${path.join(root, "g")}'`), { code: "EACCES" });
+    const real = fs.readdirSync;
+    vi.spyOn(fs, "readdirSync").mockImplementation(((...args: Parameters<typeof real>) => {
+      if (args[0] === path.join(root, "g")) throw denied;
+      return real(...args);
+    }) as typeof real);
+    expect(() => figureGuides(root)).toThrow(denied);
+  });
+
+  it("still fails on a root that is a file, not a folder", () => {
+    const root = tempDir("guides-file");
+    writeFiles(root, { guides: "" });
+    expect(() => figureGuides(path.join(root, "guides"))).toThrow(/ENOTDIR/);
+  });
+
   it("finds the guide of every committed figure in the site's content by default", () => {
     expect(figureGuides()).toEqual(guidesOf(COMMITTED_FIGURES.site).map((g) => path.join(CONTENT, g)));
   });

@@ -197,6 +197,11 @@ test("an address with no page answers 404 with the not-found page", async ({ pag
   expect(await accessibilityViolations(page)).toEqual([]);
 });
 
+// A fresh clone with no guide has no content/guides folder at all, as git keeps no empty folder.
+test("committedStills finds no still in a guides folder that is not there", () => {
+  expect(committedStills(path.join(ROOT, "content", "no-such-guides"))).toEqual([]);
+});
+
 // The route writes each committed still to out/ as it is, the real guides' and the fixtures'
 // alike (the kit page shows a fixture figure). This checks what was built and what a reader's
 // browser is told, not only that the route's code is right.
