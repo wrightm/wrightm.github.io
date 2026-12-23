@@ -594,6 +594,7 @@ The build is finished after Task 20 with everything on `site-build` and the draf
 3. Settle the four items under the spec's "Open before launch": his homepage and bio wording (`content/home.yaml`, `content/about.md`, the Lucene summary in `content/series.yaml`); his employer's policy on outside writing; pull request 29 merged in the learning repo; the hash map article being public at two addresses until the pipeline project.
 4. Set the default branch to `main`. Check that Issues are turned on for the repo, since each guide's "Spotted a mistake?" link opens one.
 5. Set the Pages source to GitHub Actions. From this step a merge to `main` replaces the live site.
+   The `github-pages` environment must allow `main` to deploy (done 2026-12-23: it now allows `main` and `master`; remove `master` when the old site is retired).
 6. Merge the pull request when he asks. Watch `deploy` and `smoke-live`; report their results. If `smoke-live` fails, tell him at once with the failing test and offer the way back from step 2; he decides.
 7. Add branch protection on `main` with required checks `site build` and `mutation`.
 8. Delete `master`, `gh-pages` and `dev` when he says so, each named and confirmed.

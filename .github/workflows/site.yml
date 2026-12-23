@@ -22,8 +22,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Each job has a time limit well above its usual run (build about 6 minutes, mutation about 47),
-  # so a hung browser or a stuck mutant fails within the hour rather than after GitHub's six.
+  # Each job has a time limit well above its usual run (build about 6 minutes; mutation has taken
+  # up to 63 and is given 120), so a hung browser or a stuck mutant fails within that limit rather
+  # than after GitHub's six hours.
   build:
     name: site build
     runs-on: ubuntu-latest
@@ -101,7 +102,8 @@ jobs:
     needs: [build, mutation]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Twice the 10 minutes deploy-pages waits for the deployment itself, so its own timeout fires first.
+    timeout-minutes: 20
     permissions:
       contents: read
       pages: write

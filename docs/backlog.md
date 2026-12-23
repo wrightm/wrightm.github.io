@@ -85,7 +85,8 @@ This is the site's backlog. It lists everything the site design and build plan l
 | The page-width check reads `innerWidth` and a `pre`'s right edge only (Task 16.1) | Catches every overflow seen so far | An overflow it misses | Site |
 | The page-weight check cannot see a fetch still in flight, or an aborted load (Tasks 16.4, 16.5) | The check waits for every address the page asked for | A page whose weight swings between runs | Site |
 | The focus-clip check is loose (Task 16.6) | It finds the clipping it was written for | A clipped focus ring it misses | Site |
-| Mutants time out under load in `lib/figures/name.ts` (Task 17.7) | Timeouts count as killed; the latest run had 7 and none survived | A timeout that becomes a survivor | Site |
+| Mutants time out: endless loops in `lib/render/hash-table/layout.ts` (lines 181, 223), `lib/render/stills.tsx` (21) and `scripts/check-outside-links.ts` (67, 69), and `lib/figures/load.ts` under load (Task 17.7) | Timeouts count as killed. CI on cc89f77 had 9 and a local run 14, none survived; none is in `name.ts`. `load.ts` had 2 in CI and 7 locally | A timeout that becomes a survivor | Site |
+| `void loadFonts()` in `remotion/TraceVideo.tsx` (Task 18.1) | A failed font load is an unhandled rejection that Remotion catches and turns into a cancelled render. Only the dev-only video is affected | A video render that stops on a font error | Site |
 | The fonts test in `remotion/` accepts either URL form (Task 18.2) | Both forms load | A Remotion upgrade that changes the form | Site |
 | Work done at collection time in `remotion/TraceVideo.test.tsx` (Task 18.4) | It reads fixed files and cannot fail there | The next change to that test | Site |
 | Gaps in the outside-link check's link pattern (Task 18A.1) | It finds every link the guides have | A guide with a link it misses | Site |
