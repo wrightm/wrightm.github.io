@@ -51,8 +51,7 @@ This is the site's backlog. It lists everything the site design and build plan l
 | The diagram label check misses `-)` and `-x` arrows and class relations (Task 13.3) | No diagram in the site uses them | The first diagram that does | Site |
 | The wording of the kit diagrams' keys (Task 13.4) | Kit only | The next change to `fixtures/diagrams/` | Site |
 | Where the previous and next links sit beside the components (Task 13.5) | Michael's call | When Michael looks at a series part | Michael |
-| A lighter Mermaid: ELK loaded only when asked for, or diagrams drawn to SVG at build time (Final review M7) | A page with a diagram is far heavier than the default budget, but the budgets are provisional | When Michael sets the page-weight budgets | Site |
-| A favicon (Final review M6) | Its artwork is a design choice: an icon from the accent and initials, or none | When Michael chooses one; until then browsers ask for `/favicon.ico` and get the not-found page | Michael |
+| A lighter Mermaid: ELK loaded only when asked for, or diagrams drawn to SVG at build time (Final review M7) | A page with a diagram is far heavier than the default budget, so it has a budget of its own, which Michael accepted on 2026-12-23 | A page with a diagram nearing its budget, or Michael asking for lighter pages | Site |
 | A share image for the homepage and the series pages (Final review M7) | Only guides have one; the others fall back to no image | When a series is first announced | Site |
 | The middle colours of the heat scale are defined but unused (Final review M7) | Kept so the scale is whole for the next drawing | The second drawing, or removing them if it does not use them | Figures |
 | A homepage kicker in the kit that is placeholder copy (Task 4) | Kit only | When Michael writes the homepage wording | Michael |
@@ -64,7 +63,7 @@ This is the site's backlog. It lists everything the site design and build plan l
 | `style` inside a `noscript` in the body (Task 10.6) | Every browser tested applies it | A validator or browser that refuses it | Site |
 | `FONT` defined after its first use, and a repeated preamble (Tasks 15.3, 15.5) | Readability only | The next change to that file | Site |
 | `min-width: 0` on a flex child that may not need it (Task 16.2) | Harmless, and the narrow-screen test passes with it | The next change to that layout | Site |
-| The header's prefetches count towards the page weight (Task 17.4) | Every page is under its budget | When Michael sets the budgets | Michael |
+| The header's prefetches count towards the page weight (Task 17.4) | Every page is under its budget | A page nearing its budget | Michael |
 | Long comment lines in `lib/figures/still-route.ts` and `scripts/render-stills.tsx` (Task 12.4) | Readability only | The next change to those files | Site |
 | `isText` and `SLUG` written out in three files (Task 12.2) | Small, and each copy is tested | A fourth copy, or a change to one of them | Site |
 | The content loaders' errors do not name the root they read (Task 12.3) | Only `content/` and `fixtures/content/` are read, and each message names the file within | A third root | Site |

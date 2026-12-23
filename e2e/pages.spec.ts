@@ -33,12 +33,12 @@ const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
  * The most each page may transfer as it loads, in KB of 1024 bytes: the sum of every response's
  * encoded body, before any press. A page not named here has the default.
  *
- * Provisional: these numbers are Michael's to set. Each is a measurement of the build on
- * 2026-12-22 plus 15%, rounded up to a whole KB: the default from the largest ordinary page,
- * /guides/lucene/ at 760.2 KB, and the kit's from its own 3,426.9 KB, most of it Mermaid and the
- * ELK layout it loads to draw the six diagrams. The hash map guide's, also provisional and also
- * Michael's to set, is its measurement on 2026-12-22, 3,273.7 KB, plus 15%: Mermaid, for its one
- * diagram, is 1,486.3 KB of it.
+ * These numbers are Michael's: he accepted them on 2026-12-23, and a change to one is his to make.
+ * Each is a measurement of the build on 2026-12-22 plus 15%, rounded up to a whole KB: the default
+ * from the largest ordinary page, /guides/lucene/ at 760.2 KB, and the kit's from its own
+ * 3,426.9 KB, most of it Mermaid and the ELK layout it loads to draw the six diagrams. The hash map
+ * guide's is its measurement on 2026-12-22, 3,273.7 KB, plus 15%: Mermaid, for its one diagram,
+ * is 1,486.3 KB of it.
  */
 const BUDGET_KB: Record<string, number> = { default: 875, "/kit/": 3941, "/guides/hash-map/": 3765 };
 

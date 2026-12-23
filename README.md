@@ -6,7 +6,7 @@ This is the source of a personal website: a homepage that says who Michael Wrigh
 
 It is a Next.js static export: the build writes plain files to `out/`, and a static server can serve them. Pages need no server and nothing moves until the reader presses something.
 
-This branch is not the live site. `main` still holds the earlier site until the owner replaces it, and nothing here has been deployed from this branch. The wording of the homepage (`content/home.yaml`) and the about page (`content/about.md`) is provisional until the owner sets it.
+This branch is not the live site. `main` still holds the earlier site until the owner replaces it, and nothing here has been deployed from this branch.
 
 ## Run it
 
@@ -63,7 +63,7 @@ A change is not done until `pnpm verify` passes. It runs, in order, stopping at 
 
 - Unit coverage must be 100% of statements, branches, functions and lines.
 - Mutation testing must kill every mutant. Stryker changes the source one small way at a time and each change must fail a test.
-- Playwright tests every built page in three browsers (desktop Chrome, desktop Safari and an iPhone 15) for broken links, console errors and accessibility, and checks each page's weight against a budget. The budgets in `e2e/pages.spec.ts` are provisional until the owner sets them.
+- Playwright tests every built page in three browsers (desktop Chrome, desktop Safari and an iPhone 15) for broken links, console errors and accessibility, and checks each page's weight against a budget. The budgets in `e2e/pages.spec.ts` are the owner's: 875 KB for a page by default, and more for the two pages that load Mermaid.
 - `pnpm verify` takes some time: the mutation run is the longest part.
 
 Continuous integration (`.github/workflows/site.yml`) runs the same steps on every pull request, in a `site build` job and a `mutation` job. For a push to `main`, or a run started by hand on `main`, it then has a `deploy` job and a `smoke-live` job, which are defined but have not run for this branch. Only `deploy` may write to Pages; every other job can only read the code, and every job has a time limit. `.github/workflows/links.yml` checks the links to other sites every Monday; a schedule runs only on the default branch, so it starts once the site is on `main`.
