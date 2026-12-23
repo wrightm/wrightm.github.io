@@ -116,13 +116,17 @@ describe("figureOf", () => {
     expect(figureOf(loadTrace("hash-map/put"))).toBe(FIGURES["hash-table"]);
   });
 
+  // The probe kind has a space in it, so no real kind can share its name and be overwritten, then
+  // deleted, by this test.
   it("finds a kind other than the hash table, so nothing ties the lookup to it", () => {
-    const counter = { ...FIGURES["hash-table"] };
-    Object.assign(FIGURES, { counter });
+    const probeKind = "probe kind, registry.test only";
+    expect(Object.keys(FIGURES)).not.toContain(probeKind);
+    const probe = { ...FIGURES["hash-table"] };
+    Object.assign(FIGURES, { [probeKind]: probe });
     try {
-      expect(figureOf({ ...loadTrace("hash-map/put"), kind: "counter" } as unknown as Trace)).toBe(counter);
+      expect(figureOf({ ...loadTrace("hash-map/put"), kind: probeKind } as unknown as Trace)).toBe(probe);
     } finally {
-      delete (FIGURES as Record<string, unknown>).counter;
+      delete (FIGURES as Record<string, unknown>)[probeKind];
     }
   });
 });
