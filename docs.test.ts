@@ -690,6 +690,7 @@ describe("the guides", () => {
     expect(headings(read("CONTRIBUTING.md"))).toEqual([
       "Contributing",
       "Add a guide by hand",
+      "Hidden answers",
       "Add a figure to a guide",
       "Redraw the stills",
       "Make a video",

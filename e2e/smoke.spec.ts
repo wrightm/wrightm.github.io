@@ -408,6 +408,130 @@ test.describe("the kit page", () => {
   });
 });
 
+test.describe("the hidden answer", () => {
+  // The kit's one hidden answer: a question in a summary, its answer (a table among it) behind it.
+  const part = (page: Page) => page.locator("section[aria-labelledby='kit-hidden-answer']");
+  const parts = (page: Page) => {
+    const details = part(page).locator("details");
+    return { details, summary: details.locator(":scope > summary"), answer: details.locator(":scope > p").first(), table: details.locator("table") };
+  };
+
+  test("keeps its answer out of sight until the summary is clicked, and hides it again on a second click", async ({ page }) => {
+    await page.goto("/kit/");
+    const { details, summary, answer, table } = parts(page);
+    await expect(details).toHaveCount(1);
+    await expect(summary).toBeVisible();
+    await expect(answer).toBeHidden();
+    await expect(table).toBeHidden();
+    await summary.click();
+    await expect(details).toHaveAttribute("open", "");
+    await expect(answer).toBeVisible();
+    await expect(table).toBeVisible();
+    await summary.click();
+    await expect(details).not.toHaveAttribute("open");
+    await expect(answer).toBeHidden();
+  });
+
+  test("opens on Enter and closes on Space from the summary", async ({ page }) => {
+    await page.goto("/kit/");
+    const { details, summary, answer } = parts(page);
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(details).toHaveAttribute("open", "");
+    await expect(answer).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(details).not.toHaveAttribute("open");
+    await expect(answer).toBeHidden();
+  });
+
+  test("shows the site's focus ring on the summary when Tab reaches it", async ({ page, browserName }) => {
+    // Safari's Tab reaches only text fields by default; Option-Tab reaches every control.
+    const [back, forward] = browserName === "webkit" ? ["Alt+Shift+Tab", "Alt+Tab"] : ["Shift+Tab", "Tab"];
+    await page.goto("/kit/");
+    const { summary } = parts(page);
+    await summary.focus();
+    await page.keyboard.press(back);
+    await page.keyboard.press(forward);
+    const ring = await summary.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { focused: document.activeElement === el, visible: el.matches(":focus-visible"), outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}` };
+    });
+    expect(ring).toEqual({ focused: true, visible: true, outline: "solid 2px rgb(200, 64, 30)" });
+  });
+
+  test("sets the summary in the body's typeface at weight 500, with an accent marker, and the open answer behind a rule on its left", async ({ page }) => {
+    await page.goto("/kit/");
+    const { details, summary } = parts(page);
+    const look = await summary.evaluate((el) => {
+      const s = getComputedStyle(el);
+      const marker = getComputedStyle(el, "::before");
+      return {
+        font: s.fontFamily,
+        weight: s.fontWeight,
+        cursor: s.cursor,
+        marker: marker.color,
+        sameFont: s.fontFamily === getComputedStyle(document.body).fontFamily,
+        nativeMarker: s.display === "list-item" && s.listStyleType !== "none",
+      };
+    });
+    expect(look).toEqual({
+      font: expect.stringMatching(/^"?IBM Plex Sans"?,/),
+      weight: "500",
+      cursor: "pointer",
+      marker: "rgb(200, 64, 30)",
+      sameFont: true,
+      nativeMarker: false,
+    });
+    const closed = await summary.evaluate((el) => getComputedStyle(el, "::before").content);
+    await summary.click();
+    const open = await summary.evaluate((el) => getComputedStyle(el, "::before").content);
+    expect(open).not.toBe(closed);
+    const rule = await details.evaluate((el) => {
+      const s = getComputedStyle(el, "::details-content");
+      return `${s.borderLeftStyle} ${s.borderLeftWidth} ${s.borderLeftColor}`;
+    });
+    expect(rule).toBe("solid 2px rgb(213, 222, 221)");
+    // The rule runs down the answer only, starting under the summary, not beside it.
+    const [top, answerTop] = await Promise.all([
+      summary.evaluate((el) => el.getBoundingClientRect().bottom),
+      parts(page).answer.evaluate((el) => el.getBoundingClientRect().top),
+    ]);
+    expect(answerTop).toBeGreaterThanOrEqual(top);
+  });
+
+  test("on a phone, opened, does not make the page scroll sideways", async ({ page }, info) => {
+    test.skip(info.project.name !== "phone", "the desktop pages are wider than the kit's table");
+    await page.goto("/kit/");
+    await parts(page).summary.tap();
+    await expect(parts(page).table).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  });
+
+  test("breaks no WCAG rule when open", async ({ page }) => {
+    await page.goto("/kit/");
+    await parts(page).summary.click();
+    await expect(parts(page).table).toBeVisible();
+    const { violations } = await new AxeBuilder({ page })
+      .include("section[aria-labelledby='kit-hidden-answer']")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
+  });
+
+  test.describe("with JavaScript off", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("still opens on a click", async ({ page }) => {
+      await page.goto("/kit/");
+      const { details, summary, answer } = parts(page);
+      await expect(answer).toBeHidden();
+      await summary.click();
+      await expect(details).toHaveAttribute("open", "");
+      await expect(answer).toBeVisible();
+    });
+  });
+});
+
 test.describe("the figure frame", () => {
   // The kit's three-step frame. Its stage shows the step's caption as text.
   const NAME = "frame";

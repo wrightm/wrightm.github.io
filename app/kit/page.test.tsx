@@ -190,6 +190,21 @@ describe("the kit page", () => {
     ]);
   });
 
+  it("shows a hidden answer as a guide renders it: one closed block, after the experiment it answers, holding a table", async () => {
+    render(await Kit());
+    const part = section("Hidden answer");
+    expect(KIT_PARTS.indexOf("Hidden answer")).toBe(KIT_PARTS.indexOf("List") + 1);
+    const prose = part.querySelector(":scope > .prose")!;
+    expect(prose.innerHTML).toBe(await asAGuide(KIT_MARKDOWN["Hidden answer"]!));
+    const details = prose.querySelectorAll("details");
+    expect(details).toHaveLength(1);
+    expect(details[0]!.open).toBe(false);
+    expect(details[0]!.previousElementSibling!.textContent).toMatch(/^The experiment\. /);
+    expect(details[0]!.querySelector(":scope > summary")!.textContent).toMatch(/^Before you look: .+\?$/);
+    expect(details[0]!.querySelector(':scope > [data-scroll="table"] > table')).not.toBeNull();
+    expect(details[0]!.querySelector(":scope > pre[data-scroll=code]")).not.toBeNull();
+  });
+
   it("shows a source excerpt with one current line, and the placeholder for a step with none", async () => {
     render(await Kit());
     const part = section("Source excerpt");

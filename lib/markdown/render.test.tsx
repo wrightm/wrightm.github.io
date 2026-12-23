@@ -205,3 +205,69 @@ describe("renderMarkdown", () => {
     expect(body.querySelector("noscript li")!.id).toBe("part-put-1");
   });
 });
+
+// The two shapes an article writes a hidden answer in: the experiment's question, with the result
+// and its limits behind it, and the numbered questions of "Check your understanding".
+describe("renderMarkdown, for a hidden answer", () => {
+  const EXPERIMENT = [
+    "**The experiment.** Count the probes a search makes.",
+    "",
+    "<details>",
+    "<summary>Before you look: how many probes for a thousand keys?</summary>",
+    "",
+    "**The result.** Ten at most.",
+    "",
+    "| Keys | Probes |",
+    "| - | - |",
+    "| 1000 | 10 |",
+    "",
+    "```java",
+    "int mid = lo + (hi - lo) / 2;",
+    "```",
+    "",
+    "**The limits.** Only for sorted keys.",
+    "",
+    "</details>",
+    "",
+  ].join("\n");
+
+  it("renders one details with one summary whose text is the question, closed", async () => {
+    const body = await page(EXPERIMENT);
+    const details = body.querySelectorAll("details");
+    expect(details).toHaveLength(1);
+    expect(details[0]!.hasAttribute("open")).toBe(false);
+    const summaries = details[0]!.querySelectorAll("summary");
+    expect(summaries).toHaveLength(1);
+    expect(details[0]!.firstElementChild).toBe(summaries[0]);
+    expect(summaries[0]!.textContent).toBe("Before you look: how many probes for a thousand keys?");
+    expect(body.querySelector("p")!.textContent).toBe("The experiment. Count the probes a search makes.");
+  });
+
+  it("reads the Markdown inside it: its paragraphs, its table in a region that scrolls, and its code as the site's code block", async () => {
+    const details = (await page(EXPERIMENT)).querySelector("details")!;
+    expect(Array.from(details.querySelectorAll(":scope > p > strong"), (s) => s.textContent)).toEqual(["The result.", "The limits."]);
+    const region = details.querySelector(':scope > [data-scroll="table"]')!;
+    expect(region.getAttribute("aria-label")).toBe("Table: Keys, Probes");
+    expect(Array.from(region.querySelectorAll("td"), (td) => td.textContent)).toEqual(["1000", "10"]);
+    expect(details.querySelector(":scope > pre")!.outerHTML).toBe(
+      '<pre data-scroll="code" role="region" aria-label="Code block: java" tabindex="0"><code class="language-java">int mid = lo + (hi - lo) / 2;\n</code></pre>',
+    );
+  });
+
+  it("still renders a details, without throwing, when the blank line after </summary> is missing", async () => {
+    const body = await page(EXPERIMENT.replace("</summary>\n\n", "</summary>\n"));
+    const details = body.querySelectorAll("details");
+    expect(details).toHaveLength(1);
+    expect(details[0]!.querySelector("summary")!.textContent).toBe("Before you look: how many probes for a thousand keys?");
+  });
+
+  it("renders each numbered question of Check your understanding as a details of its own", async () => {
+    const block = (n: number) => [`<details>`, `<summary>${n}. Question ${n}?</summary>`, "", `Answer ${n}.`, "", "</details>", ""];
+    const body = await page(["## Check your understanding", "", ...[1, 2, 3].flatMap(block)].join("\n"));
+    expect(Array.from(body.querySelectorAll("details"), (d) => [d.querySelector("summary")!.textContent, d.querySelector("p")!.textContent])).toEqual([
+      ["1. Question 1?", "Answer 1."],
+      ["2. Question 2?", "Answer 2."],
+      ["3. Question 3?", "Answer 3."],
+    ]);
+  });
+});

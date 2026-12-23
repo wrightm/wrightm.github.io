@@ -222,7 +222,19 @@ describe("excerptsOf", () => {
 
   it("reads the guide's sources from the site's content by default, so a fixture's trace finds none there", () => {
     const trace = loadTrace("hash-table/put", FIXTURE_GUIDES);
-    expect(Object.keys(excerptsOf(trace, "hash-table/put", FIXTURE_GUIDES))).toHaveLength(4);
+    const java = fs.readFileSync(path.join(FIXTURE_GUIDES, "hash-table/sources/ChainedHashMap.java"), "utf8").split("\n");
+    const found = excerptsOf(trace, "hash-table/put", FIXTURE_GUIDES);
+    expect(Object.keys(found)).toEqual([
+      "ChainedHashMap.java:68",
+      "ChainedHashMap.java:85",
+      "ChainedHashMap.java:74",
+      "ChainedHashMap.java:79",
+    ]);
+    for (const excerpt of Object.values(found)) {
+      expect(excerpt.lines).toHaveLength(7);
+      expect(excerpt.start).toBe(excerpt.line - 3);
+      expect(excerpt.lines).toEqual(java.slice(excerpt.start - 1, excerpt.line + 3));
+    }
     expect(() => excerptsOf(trace, "hash-table/put")).toThrow(
       new Error("hash-table/put.trace.json: source file not found: hash-table/sources/ChainedHashMap.java"),
     );

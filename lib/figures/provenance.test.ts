@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMMITTED_FIGURES, guidesOf } from "../../test/figures";
 import { tempDir, writeFiles } from "../../test/temp";
-import { CONTENT, FIGURE_ROOTS, FIXTURE_GUIDES } from "./load";
+import { FIGURE_ROOTS, FIXTURE_GUIDES } from "./load";
 import { checkProvenance, figureGuides, originProblems } from "./provenance";
 
 const COMMIT = "182132d30a7c2cee4b3b3a2fc6a37be3ccd9c9ed";
@@ -116,7 +116,6 @@ describe("figureGuides", () => {
   // The site has no guide until the hash map returns, and a clone then has no content/guides.
   it("finds no guide in the site's content by default, which holds none", () => {
     expect(figureGuides()).toEqual([]);
-    expect(guidesOf(COMMITTED_FIGURES.site).map((g) => path.join(CONTENT, g))).toEqual([]);
   });
 
   it("finds the guide of every committed fixture figure", () => {

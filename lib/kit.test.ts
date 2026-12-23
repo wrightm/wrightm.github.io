@@ -12,6 +12,7 @@ describe("the kit's parts", () => {
       "Margin note",
       "Code block",
       "List",
+      "Hidden answer",
       "Source excerpt",
       "Series card",
       "Series navigation",
@@ -35,7 +36,7 @@ describe("a part's id", () => {
 });
 
 describe("the kit's Markdown", () => {
-  it("is a code block and a table with code in a cell for the code block part, and lists for the list part, so the kit shows what a guide renders", () => {
+  it("is a code block and a table with code in a cell for the code block part, lists for the list part, and the template's experiment for the hidden answer, so the kit shows what a guide renders", () => {
     expect(KIT_MARKDOWN).toEqual({
       "Code block": [
         "```java",
@@ -62,6 +63,28 @@ describe("the kit's Markdown", () => {
         "",
         "1. Put the key.",
         "2. Grow the table when it passes its threshold.",
+        "",
+      ].join("\n"),
+      "Hidden answer": [
+        "**The experiment.** Search a sorted list of keys by halving it, and count the probes each search makes.",
+        "",
+        "<details>",
+        "<summary>Before you look: how many probes does a list of a thousand keys need, at most?</summary>",
+        "",
+        "**The result.** Ten. Each probe halves what is left, so the count grows by one each time the list doubles.",
+        "",
+        "| Keys | Probes at most |",
+        "| - | - |",
+        "| 1,000 | 10 |",
+        "| 1,000,000 | 20 |",
+        "",
+        "```java",
+        "int mid = lo + (hi - lo) / 2;",
+        "```",
+        "",
+        "**The limits.** The keys must stay sorted, and a list that changes often pays for that on every insert.",
+        "",
+        "</details>",
         "",
       ].join("\n"),
     });
