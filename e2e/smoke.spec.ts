@@ -499,6 +499,39 @@ test.describe("the hidden answer", () => {
     expect(answerTop).toBeGreaterThanOrEqual(top);
   });
 
+  test("opened, trims the top margin of what follows the summary and of nothing else", async ({ page }) => {
+    await page.goto("/kit/");
+    const { details, summary } = parts(page);
+    await summary.click();
+    await expect(parts(page).table).toBeVisible();
+    // Each child's top margin inside the block, beside the margin a copy of it takes in the prose
+    // around the block. A list is added after the table, since a list is the first of its kind there
+    // without being the first child, and nothing above it has a bottom margin to keep a gap.
+    const gaps = await details.evaluate((el) => {
+      const list = document.createElement("ul");
+      list.innerHTML = "<li>a list after the table</li>";
+      el.querySelector(":scope > [data-scroll=table]")!.after(list);
+      const measured = [...el.children]
+        .filter((child) => child.tagName !== "SUMMARY")
+        .map((child) => {
+          const copy = child.cloneNode(true) as Element;
+          el.parentElement!.append(copy);
+          const prose = getComputedStyle(copy).marginTop;
+          copy.remove();
+          const kind = child.tagName.toLowerCase() + (child.hasAttribute("data-scroll") ? `[data-scroll=${child.getAttribute("data-scroll")}]` : "");
+          return { kind, inside: getComputedStyle(child).marginTop, prose };
+        });
+      list.remove();
+      return measured;
+    });
+    const [first, ...rest] = gaps;
+    expect(first).toMatchObject({ kind: "p", inside: "0px" });
+    expect(parseFloat(first!.prose)).toBeGreaterThan(0);
+    expect(rest.map((gap) => gap.kind)).toEqual(["div[data-scroll=table]", "ul", "pre[data-scroll=code]", "p"]);
+    for (const gap of rest) expect(gap.inside, gap.kind).toBe(gap.prose);
+    expect(parseFloat(rest[1]!.inside)).toBeGreaterThan(0);
+  });
+
   test("on a phone, opened, does not make the page scroll sideways", async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "the desktop pages are wider than the kit's table");
     await page.goto("/kit/");
