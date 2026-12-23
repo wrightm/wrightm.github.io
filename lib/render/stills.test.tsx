@@ -6,6 +6,7 @@ import { FIGURES } from "../figures/registry";
 import { contrast, FONT, TERMS, TOKENS } from "../tokens";
 import type { Trace } from "../trace/types";
 import { NOTEBOOK } from "./hash-table/palette";
+import { PROBE_KIND } from "../../test/figures";
 import { chunks, renderStill, wrap } from "./stills";
 
 afterEach(() => {
@@ -213,15 +214,16 @@ describe("renderStill", () => {
   });
 
   it("draws a trace of another kind with that kind's own drawing", () => {
-    const drawing = vi.fn(() => createElement("svg", { viewBox: "0 0 100 50", "data-marker": "counter" }));
-    Object.assign(FIGURES, { counter: { ...FIGURES["hash-table"], drawing } });
+    const drawing = vi.fn(() => createElement("svg", { viewBox: "0 0 100 50", "data-marker": "probe" }));
+    expect(Object.keys(FIGURES)).not.toContain(PROBE_KIND);
+    Object.assign(FIGURES, { [PROBE_KIND]: { ...FIGURES["hash-table"], drawing } });
     try {
-      const counter = { ...shortTrace, kind: "counter" } as unknown as Trace;
-      const svg = renderStill(counter);
-      expect(drawing).toHaveBeenCalledWith(counter, 0);
-      expect(svg).toContain('data-marker="counter"');
+      const probe = { ...shortTrace, kind: PROBE_KIND } as unknown as Trace;
+      const svg = renderStill(probe);
+      expect(drawing).toHaveBeenCalledWith(probe, 0);
+      expect(svg).toContain('data-marker="probe"');
     } finally {
-      delete (FIGURES as Record<string, unknown>).counter;
+      delete (FIGURES as Record<string, unknown>)[PROBE_KIND];
     }
   });
 

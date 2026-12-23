@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { HashTableTrace, Trace, TraceOf } from "./types";
+import { PROBE_KIND } from "../../test/figures";
 import { ofKind, validateTrace } from "./validate";
 
 // A small valid trace, written here so each test can break it in its own way (the mutation
@@ -86,7 +87,7 @@ describe("validateTrace", () => {
     ["trace must be an object", () => "trace"],
     ["version must be 1, found 2", (t) => ({ ...t, version: 2 })],
     ["version must be 1, found undefined", (t) => ({ ...t, version: undefined })],
-    ['unknown kind "heap"', (t) => ({ ...t, kind: "heap" })],
+    [`unknown kind ${JSON.stringify(PROBE_KIND)}`, (t) => ({ ...t, kind: PROBE_KIND })],
     ['unknown layout "ring"', (t) => ({ ...t, layout: "ring" })],
     ["steps must be an array", (t) => ({ ...t, steps: {} })],
     ["trace.id must be a string", (t) => ({ ...t, id: 1 })],
@@ -144,9 +145,9 @@ describe("ofKind", () => {
 
   it("refuses a trace of another kind, naming the file and both kinds", () => {
     // The site has one kind; the cast stands in for a second.
-    const other = { ...validateTrace(load(), "p.trace.json"), kind: "probe" } as unknown as Trace;
+    const other = { ...validateTrace(load(), "p.trace.json"), kind: PROBE_KIND } as unknown as Trace;
     expect(() => ofKind(other, "hash-table", "p.trace.json")).toThrow(
-      new Error('p.trace.json: a "probe" trace, where only a "hash-table" trace will do'),
+      new Error(`p.trace.json: a ${JSON.stringify(PROBE_KIND)} trace, where only a "hash-table" trace will do`),
     );
   });
 });

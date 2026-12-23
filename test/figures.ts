@@ -22,3 +22,9 @@ export function committedFigureIds(): string[] {
 export function guidesOf(ids: readonly string[]): string[] {
   return [...new Set(ids.map((id) => id.slice(0, id.lastIndexOf("/"))))].sort();
 }
+
+/**
+ * The kind a test uses to stand in for a second kind of trace. It has spaces, which no real kind
+ * has, so a test that adds it to FIGURES for a moment can never overwrite, then delete, a real one.
+ */
+export const PROBE_KIND = "probe kind, tests only";

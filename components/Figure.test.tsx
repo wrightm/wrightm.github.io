@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { PROBE_KIND } from "../test/figures";
 import { tempDir, writeFiles } from "../test/temp";
 import { CONTENT } from "../lib/figures/load";
 import type { FigureMeta } from "../lib/figures/registry";
@@ -106,32 +107,33 @@ describe("Figure", () => {
   // validateTrace refuses any kind the site does not have. If the lookup were tied to the hash
   // table again, the hash table player would draw this trace, or nothing would.
   it("plays a trace of another kind with that kind's player, given what that kind's prepare made", async () => {
-    const counter = {
+    const probe = {
       version: 1,
       id: "t/count",
       title: "Counting",
-      kind: "counter",
+      kind: PROBE_KIND,
       steps: [{ caption: "One.", source: null, state: {} }],
     };
     vi.resetModules();
     vi.doMock("../lib/figures/load", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../lib/figures/load")>()),
-      loadTrace: () => counter,
+      loadTrace: () => probe,
     }));
     try {
       const { FIGURES } = await import("../lib/figures/registry");
       const { Figure: Fresh } = await import("./Figure");
+      expect(Object.keys(FIGURES)).not.toContain(PROBE_KIND);
       Object.assign(FIGURES, {
-        counter: {
-          prepare: (trace: typeof counter) => ({ steps: trace.steps.length }),
+        [PROBE_KIND]: {
+          prepare: (trace: typeof probe) => ({ steps: trace.steps.length }),
           Player: ({ meta, data }: { meta: FigureMeta; data: unknown }) => (
-            <p data-player="counter">{`${meta.name} ${meta.title} ${JSON.stringify(data)}`}</p>
+            <p data-player="probe">{`${meta.name} ${meta.title} ${JSON.stringify(data)}`}</p>
           ),
           drawing: () => <svg />,
         },
       });
       const doc = parse(renderToStaticMarkup(<Fresh id="t/count" alt="A count" />));
-      expect(doc.querySelector("[data-figure-player] > p[data-player='counter']")!.textContent).toBe('count Counting {"steps":1}');
+      expect(doc.querySelector("[data-figure-player] > p[data-player='probe']")!.textContent).toBe('count Counting {"steps":1}');
       expect(Array.from(doc.querySelectorAll("noscript li"), (li) => li.textContent)).toEqual(["One."]);
     } finally {
       vi.doUnmock("../lib/figures/load");

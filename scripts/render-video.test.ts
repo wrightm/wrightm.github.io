@@ -5,6 +5,7 @@ import { renderMedia, selectComposition } from "@remotion/renderer";
 import { describe, expect, it, vi } from "vitest";
 import { loadTrace } from "../lib/figures/load";
 import { MAX_FRAMES } from "../remotion/interpolate";
+import { PROBE_KIND } from "../test/figures";
 import { tempDir } from "../test/temp";
 import { DEFAULTS, main, type VideoDeps } from "./render-video";
 
@@ -59,7 +60,7 @@ describe("pnpm video", () => {
   it("refuses a trace of a kind the video cannot draw, before bundling anything", async () => {
     const { deps, typed, out, err } = setUp();
     // The site has one kind, which loadTrace checks; a mocked loadTrace stands in for a second.
-    const probe = { version: 1, id: "probe", title: "Probe", kind: "probe", steps: [{ caption: "One.", source: null, state: {} }] };
+    const probe = { version: 1, id: "probe", title: "Probe", kind: PROBE_KIND, steps: [{ caption: "One.", source: null, state: {} }] };
     vi.resetModules();
     vi.doMock("../lib/figures/load", async (importOriginal) => ({
       ...(await importOriginal<typeof import("../lib/figures/load")>()),
@@ -73,7 +74,7 @@ describe("pnpm video", () => {
       vi.doUnmock("../lib/figures/load");
       vi.resetModules();
     }
-    expect(err).toEqual([`${ID}.trace.json: a "probe" trace, where only a "hash-table" trace will do`]);
+    expect(err).toEqual([`${ID}.trace.json: a ${JSON.stringify(PROBE_KIND)} trace, where only a "hash-table" trace will do`]);
     expect(out).toEqual([]);
     expect(deps.bundle).not.toHaveBeenCalled();
   });

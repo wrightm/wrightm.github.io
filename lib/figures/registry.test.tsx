@@ -5,6 +5,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { HashTablePlayer } from "../../components/HashTablePlayer";
 import { layoutTrace, slimState } from "../render/hash-table/layout";
 import type { HashTableTrace, Trace } from "../trace/types";
+import { PROBE_KIND } from "../../test/figures";
 import { loadTrace } from "./load";
 import { entryFor, type FigureKind, FIGURES, figureOf, type Registry } from "./registry";
 
@@ -116,17 +117,14 @@ describe("figureOf", () => {
     expect(figureOf(loadTrace("hash-map/put"))).toBe(FIGURES["hash-table"]);
   });
 
-  // The probe kind has a space in it, so no real kind can share its name and be overwritten, then
-  // deleted, by this test.
   it("finds a kind other than the hash table, so nothing ties the lookup to it", () => {
-    const probeKind = "probe kind, registry.test only";
-    expect(Object.keys(FIGURES)).not.toContain(probeKind);
+    expect(Object.keys(FIGURES)).not.toContain(PROBE_KIND);
     const probe = { ...FIGURES["hash-table"] };
-    Object.assign(FIGURES, { [probeKind]: probe });
+    Object.assign(FIGURES, { [PROBE_KIND]: probe });
     try {
-      expect(figureOf({ ...loadTrace("hash-map/put"), kind: probeKind } as unknown as Trace)).toBe(probe);
+      expect(figureOf({ ...loadTrace("hash-map/put"), kind: PROBE_KIND } as unknown as Trace)).toBe(probe);
     } finally {
-      delete (FIGURES as Record<string, unknown>)[probeKind];
+      delete (FIGURES as Record<string, unknown>)[PROBE_KIND];
     }
   });
 });
