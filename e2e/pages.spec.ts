@@ -401,8 +401,9 @@ test.describe("every page's weight", () => {
       });
       await page.goto(url);
       await page.waitForLoadState("networkidle");
-      // Network idle can come before the page has finished loading (once, in Safari, after 14 of a
-      // page's 23 responses), and a short count passes a page it should fail. So every address the
+      // Network idle can come before the page has finished loading (it was once seen after 14 of a
+      // page's 23 responses, in Safari, before this test ran in Chromium only), and a short count
+      // passes a page it should fail. So every address the
       // page asked for must have a finished response before the bytes are summed: the document,
       // each script, style sheet, preload and prefetch it names, and every resource the browser
       // fetched for it, Next's prefetches included. A `nomodule` script (Next's polyfills) is for

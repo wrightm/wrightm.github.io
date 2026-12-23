@@ -12,6 +12,9 @@ import { MERMAID_CONFIG } from "../lib/mermaid-theme";
 export function Mermaid({ chart }: { chart: string }) {
   // False on the server and while hydrating, so both render the source; true once in the browser.
   const [isClient, setClient] = useState(false);
+  // No dependency list on purpose: after the first run, setting true again changes nothing, so
+  // React skips the render. An empty list would do the same and only add a mutant no test can tell
+  // from this.
   useEffect(() => setClient(true));
   if (!isClient) return <Source chart={chart} />;
   return (

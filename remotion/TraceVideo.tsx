@@ -13,7 +13,10 @@ export const SIZE = 1080;
 /** The site's address as the end card shows it: no scheme. */
 const SITE = HOST.replace("https://", "");
 
-// Remotion waits for each face before it draws a frame.
+// Remotion waits for each face before it draws a frame. The promise is not awaited and has no
+// catch of its own: Remotion's loadFont catches a failed load and cancels the render with its
+// error, so a face that cannot load stops the video rather than letting it fall back to a system
+// font. The rejection that follows carries the same error.
 void loadFonts();
 
 /** The video draws hash tables only; a video of another kind is in docs/backlog.md. */
