@@ -10,10 +10,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Every job reads the code and nothing more, except deploy, which alone is given Pages and an
+# identity token (a job that names its permissions has none it leaves out). So a compromised
+# dependency in the build, the mutation run or the live smoke test cannot publish the site.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   # Deploys queue in one group; a pull request only cancels its own earlier runs.
@@ -21,9 +22,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Each job has a time limit well above its usual run (build about 6 minutes, mutation about 47),
+  # so a hung browser or a stuck mutant fails within the hour rather than after GitHub's six.
   build:
     name: site build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The pnpm version comes from the packageManager field.
@@ -61,8 +65,7 @@ jobs:
           name: playwright-traces
           path: test-results/
           if-no-files-found: ignore
-      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # Uploading the artifact needs no Pages access; publishing it, in deploy, does.
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -70,6 +73,7 @@ jobs:
 
   mutation:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -97,10 +101,16 @@ jobs:
     needs: [build, mutation]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
@@ -110,6 +120,7 @@ jobs:
     # it never runs on a pull request either.
     needs: deploy
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

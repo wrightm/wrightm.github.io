@@ -16,6 +16,9 @@ jobs:
   links:
     name: outside links
     runs-on: ubuntu-latest
+    # A build and a few hundred requests take minutes; a server that never answers should not
+    # hold the runner for GitHub's six hours.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The pnpm version comes from the packageManager field.

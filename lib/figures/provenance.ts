@@ -10,6 +10,7 @@ import { CONTENT } from "./load";
 
 const FIGURE_FOLDERS = ["animations", "sources"];
 const COMMIT = /^[0-9a-f]{40}$/;
+const REPO = /^[\w.-]+\/[\w.-]+$/;
 const SHA = /^[0-9a-f]{64}$/;
 
 /** Every folder under `root` that holds an `animations/` or `sources/` folder, sorted. */
@@ -46,6 +47,22 @@ function isShaMap(files: unknown): files is Record<string, string> {
   );
 }
 
+/**
+ * What is wrong with the repository and commit a provenance.json records, one message per problem,
+ * each starting with `shown`, the file's name in messages. The figure checks and the guide's source
+ * check both read them, so both use this.
+ */
+export function originProblems({ repo, commit }: { repo?: unknown; commit?: unknown }, shown: string): string[] {
+  const problems: string[] = [];
+  if (typeof repo !== "string" || !REPO.test(repo)) {
+    problems.push(`${shown}: repo must be <owner>/<name> on GitHub, found ${JSON.stringify(repo)}`);
+  }
+  if (typeof commit !== "string" || !COMMIT.test(commit)) {
+    problems.push(`${shown}: commit must be 40 lower-case hexadecimal characters, found ${JSON.stringify(commit)}`);
+  }
+  return problems;
+}
+
 /** What is wrong with a guide's provenance.json, one message per problem, or nothing. */
 export function checkProvenance(guideDir: string): string[] {
   const guide = path.basename(guideDir);
@@ -60,10 +77,7 @@ export function checkProvenance(guideDir: string): string[] {
   const { repo, commit, files } = readJson(record, shown) as { repo?: unknown; commit?: unknown; files?: unknown };
   if (!isShaMap(files)) return [`${shown}: files must map each copied file to its SHA-256`];
 
-  const problems: string[] = [];
-  if (typeof commit !== "string" || !COMMIT.test(commit)) {
-    problems.push(`${shown}: commit must be 40 lower-case hexadecimal characters, found ${JSON.stringify(commit)}`);
-  }
+  const problems = originProblems({ repo, commit }, shown);
   for (const file of copied) {
     if (!(file in files)) problems.push(`${guide}/${file}: not listed in provenance.json`);
   }

@@ -117,7 +117,7 @@ export function FigureFrame<S extends FrameStep>({ name, title, steps, renderSte
         </button>
         <span className="dots" aria-hidden="true">
           {steps.map((_, i) => (
-            <span key={i} className={i <= state.index ? "dot on" : "dot"} />
+            <span key={i} className="dot" data-reached={i <= state.index} />
           ))}
         </span>
         <button type="button" className="primary" aria-disabled={atEnd} onClick={() => press({ type: "next" })}>

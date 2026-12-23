@@ -323,7 +323,12 @@ th {
   padding: 14px 22px 0;
 }
 
-/* The drawing sits on graph paper: a 1px line every 22px each way. A wide drawing scrolls inside it. */
+/*
+ * The drawing sits on graph paper: a 1px line every 22px each way. The drawing scales to the
+ * stage's width rather than scrolling (pages.spec.ts checks it stays inside the frame at 360px);
+ * overflow-x only keeps a drawing that ever did overflow from widening the page. A stage that
+ * scrolled would also need to be a tab stop, as a wide pre is: that is in docs/backlog.md.
+ */
 .stage {
   padding: 16px 22px 8px;
   background-image: linear-gradient(var(--grid) 1px, transparent 1px),
@@ -421,7 +426,8 @@ th {
   background: var(--rule);
 }
 
-.dot.on {
+/* A step the reader has reached, the current one included. The state is an attribute, not a class. */
+.dot[data-reached="true"] {
   background: var(--accent);
 }
 

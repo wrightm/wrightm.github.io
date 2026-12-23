@@ -20,6 +20,8 @@ Guides are drafted in the learning repo (`wrightm/dsa-and-system-design-patterns
 
 Articles stay Markdown, with Mermaid for diagrams and no GitHub-only alert syntax. A diagram drawn by hand says that it was.
 
+Content is trusted. Raw HTML in an article reaches the page as written (rehype-raw, with no sanitiser) and a link may use any scheme, so only the owner's own writing goes in `content/`, never text pasted from someone else.
+
 ## Add a figure to a guide
 
 A figure is never drawn by hand. Its trace is recorded by the real code in the learning repo and copied here.
@@ -53,14 +55,14 @@ A video is never committed, and it is never posted without the owner's approval 
 
 Work on a branch and open a pull request. `main` deploys the site when it changes, so nothing merges until the owner asks.
 
-`pnpm verify` runs, in order, stopping at the first failure: `pnpm spell`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm build`, `pnpm exec playwright test` and `pnpm mutation:full`. Run it before you push. The pull request runs the same steps in `.github/workflows/site.yml`, in two jobs: `site build` for the first five and `mutation` for the last. `workflows.test.ts` fails if CI and `pnpm verify` drift apart. The gates are:
+`pnpm verify` runs, in order, stopping at the first failure: `pnpm spell`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm build`, `pnpm exec playwright test` and `pnpm mutation:full`. Run it before you push. On a Mac, keep the display awake while it runs, for example with `caffeinate -d -u -i pnpm verify`: with the display asleep, WebKit's clicks time out and the smoke tests fail for no fault of the code. The pull request runs the same steps in `.github/workflows/site.yml`, in two jobs: `site build` for the first five and `mutation` for the last. `workflows.test.ts` fails if CI and `pnpm verify` drift apart. The gates are:
 
 - Coverage of 100% for statements, branches, functions and lines. `vitest.config.ts` names the source folders it measures, and `test-gates.test.ts` fails on a source file that coverage or mutation does not see.
 - Every mutant killed, with the threshold in `stryker.config.mjs`. `pnpm mutation` is incremental and only for iteration. `pnpm verify` and CI run every mutant with `stryker.full.config.mjs`, which reads no incremental file.
 - Every built page tested by Playwright in three browsers, with a page weight budget in `e2e/pages.spec.ts`. The budgets are provisional until the owner sets them.
 - This guide, `README.md` and `CLAUDE.md` checked by `docs.test.ts`: the `pnpm` scripts they name exist, the steps of `pnpm verify` are the script's, the paths they name exist, and the Node and pnpm versions are `package.json`'s. The figures skill is checked by the same rules, apart from the versions, and must carry the spec's library table word for word.
 
-The `deploy` and `smoke-live` jobs run only for a push to `main`. `.github/workflows/links.yml` checks links to other sites every Monday and on request. A schedule runs only on the default branch, so it starts once the workflow is on `main`. It is not part of `pnpm verify`, because it depends on other people's servers.
+The `deploy` and `smoke-live` jobs run only for a push to `main` or a run started by hand on `main`. Only `deploy` is given Pages access and an identity token; every other job, in both workflows, can only read the code, and `workflows.test.ts` fails if that changes or a job loses its time limit. `.github/workflows/links.yml` checks links to other sites every Monday and on request. A schedule runs only on the default branch, so it starts once the workflow is on `main`. It is not part of `pnpm verify`, because it depends on other people's servers.
 
 Exclusions and disables are the exception: a coverage exclusion, a `v8 ignore` or a `Stryker disable` each carries its reason where it is made, and the owner is told, with the file and the reason, before one is added.
 

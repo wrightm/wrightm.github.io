@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { posix } from "../posix";
+import { originProblems } from "../figures/provenance";
 import { readJson } from "../read-json";
 import { type FrontMatter, SOURCE, splitFrontMatter } from "./frontmatter";
 import { loadPopular } from "./popular";
@@ -49,12 +50,15 @@ function guideFolders(base: string, dir = base): string[] {
 function checkSource(source: string | undefined, folder: string, dir: string) {
   const file = path.join(dir, "provenance.json");
   if (source === undefined || !fs.existsSync(file)) return;
-  const recorded = readJson(file, `guides/${folder}/provenance.json`) as { repo: string; commit: string };
+  const shown = `guides/${folder}/provenance.json`;
+  const recorded = readJson(file, shown) as { repo?: unknown; commit?: unknown };
+  const problems = originProblems(recorded, shown);
+  if (problems.length > 0) throw new Error(problems.join("; "));
   const [, repo, commit] = SOURCE.exec(source)!;
   if (repo === recorded.repo && commit === recorded.commit) return;
   const named = repo === recorded.repo ? `commit ${commit}` : `${repo} at ${commit}`;
   throw new Error(
-    `guides/${folder}/${INDEX}: source names ${named}, but provenance.json records that the guide's files were copied from ${recorded.repo} at ${recorded.commit}; the links must show the code the figures were recorded from`,
+    `guides/${folder}/${INDEX}: source names ${named}, but provenance.json records that the guide's files were copied from ${String(recorded.repo)} at ${String(recorded.commit)}; the links must show the code the figures were recorded from`,
   );
 }
 

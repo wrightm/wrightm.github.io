@@ -17,8 +17,11 @@ const FENCE = "---";
 // Not anchored: isDay writes the day back out and compares it with the whole value.
 const DAY = /(\d{4})-(\d{2})-(\d{2})/;
 const SLUG = /^[a-z0-9-]+$/;
-/** A folder on GitHub at one commit, never a branch or a tag: its groups are the owner/repo and the commit. */
-export const SOURCE = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/([0-9a-f]{40})\/(?:[\w.-]+\/)*$/;
+/**
+ * A folder on GitHub at one commit, never a branch or a tag: its groups are the owner/repo and the
+ * commit. No folder is only dots, so a source cannot climb out of the commit with "..".
+ */
+export const SOURCE = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/blob\/([0-9a-f]{40})\/(?:(?!\.+\/)[\w.-]+\/)*$/;
 
 const show = (value: unknown) => (value === undefined ? "nothing" : JSON.stringify(value));
 const quoted = (words: string[]) => `${words.slice(0, -1).map((w) => `"${w}"`).join(", ")}${words.length > 1 ? " and " : ""}"${words.at(-1)}"`;
@@ -60,7 +63,7 @@ function check(raw: unknown, file: string): FrontMatter {
   if (series !== undefined && part === undefined) throw new Error(`${file}: series "${series}" needs a part number, and there is none`);
   if (series === undefined && part !== undefined) throw new Error(`${file}: part ${part} needs a series, and there is none`);
   const { source } = data;
-  if (source !== undefined && !SOURCE.test(String(source))) {
+  if (source !== undefined && (typeof source !== "string" || !SOURCE.test(source))) {
     throw new Error(
       `${file}: source must be the address on GitHub of a folder at one commit, such as https://github.com/<owner>/<repo>/blob/<40-character commit>/<folder>/, found ${show(source)}`,
     );

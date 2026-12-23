@@ -13,7 +13,11 @@ import vitest from "./vitest.config";
 const SITE = import.meta.dirname;
 const SOURCE = /\.(?:ts|tsx|js|mjs|jsx)$/;
 
-/** Folders that hold no hand-written source: dependencies, build output, generated files, tests. */
+/**
+ * Folders at the site's root that hold no hand-written source: dependencies, build output,
+ * generated files, tests. Each is a path from the root, so a folder deeper down that shares a
+ * name, such as lib/content, is still searched.
+ */
 const SKIPPED_FOLDERS = new Set([
   "node_modules",
   ".next",
@@ -75,7 +79,7 @@ function sourceFiles(dir = SITE): string[] {
     const full = path.join(dir, entry.name);
     const relative = path.relative(SITE, full).split(path.sep).join("/");
     if (entry.isDirectory()) {
-      if (!SKIPPED_FOLDERS.has(entry.name)) found.push(...sourceFiles(full));
+      if (!SKIPPED_FOLDERS.has(relative)) found.push(...sourceFiles(full));
     } else if (
       SOURCE.test(entry.name) &&
       !/\.test\.[^.]+$/.test(entry.name) &&

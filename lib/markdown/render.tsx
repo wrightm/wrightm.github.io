@@ -36,11 +36,21 @@ function region(kind: string, label: string): Record<string, unknown> {
   return { dataScroll: kind, role: "region", ariaLabel: label, tabIndex: 0 };
 }
 
-/** "Code block", with the block's language when it names one: "Code block: java". */
-function codeLabel(pre: HastNode): string {
+/**
+ * "Code block", numbered in the order of the body when it has more than one, since a screen reader
+ * lists regions by name and a list of one name repeated helps no one, with the block's language
+ * when it names one: "Code block: java", or "Code block 2 of 3: java".
+ */
+function codeLabel(pre: HastNode, n: number, of: number): string {
   const code = pre.children.find((child) => child.tagName === "code");
   const language = (code?.properties.className as string[] | undefined)?.find((name) => name.startsWith("language-"));
-  return language ? `Code block: ${language.slice("language-".length)}` : "Code block";
+  const name = of > 1 ? `Code block ${n} of ${of}` : "Code block";
+  return language ? `${name}: ${language.slice("language-".length)}` : name;
+}
+
+/** Every pre in the tree, in document order. */
+function pres(node: HastNode): HastNode[] {
+  return (node.children ?? []).flatMap((child) => [...(child.tagName === "pre" ? [child] : []), ...pres(child)]);
 }
 
 /** "Table", with the table's column headings when it has some: "Table: Operation, Cost". */
@@ -63,21 +73,26 @@ function tableLabel(table: HastNode): string {
  * cannot know, so every one is a region.
  */
 function rehypeScrollingRegions() {
-  const visit = (node: HastNode) => {
-    node.children?.forEach((child, i) => {
-      if (child.tagName === "pre") Object.assign(child.properties, region("code", codeLabel(child)));
-      if (child.tagName === "table") {
-        node.children[i] = {
-          type: "element",
-          tagName: "div",
-          properties: region("table", tableLabel(child)),
-          children: [child],
-        };
-      }
-      visit(child);
-    });
+  return (tree: HastNode) => {
+    const code = pres(tree);
+    code.forEach((pre, i) => Object.assign(pre.properties, region("code", codeLabel(pre, i + 1, code.length))));
+    wrapTables(tree);
   };
-  return visit;
+}
+
+/** Puts each table inside a region that scrolls, at any depth. */
+function wrapTables(node: HastNode) {
+  node.children?.forEach((child, i) => {
+    if (child.tagName === "table") {
+      node.children[i] = {
+        type: "element",
+        tagName: "div",
+        properties: region("table", tableLabel(child)),
+        children: [child],
+      };
+    }
+    wrapTables(child);
+  });
 }
 
 /**

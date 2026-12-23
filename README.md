@@ -35,7 +35,7 @@ The other scripts are in `package.json`. The ones you will use most:
 |---|---|
 | `/` | The homepage: the headline, the latest guide with its first figure, the popular guides and the series. |
 | `/guides/` | Every series, then the guides that stand alone, newest first. |
-| `/guides/<path>/` | One guide, or one series with its parts. Today: `/guides/hash-map/` and `/guides/lucene/`. |
+| `/guides/<path>/` | One guide, or one series with its parts: one for each folder of `content/guides/` that has an `index.md`, and one for each series in `content/series.yaml`. |
 | `/about/` | The about page. |
 | `/kit/` | Every building block of the site, shown once, from invented content. It is for building the site, is kept out of search results and nothing links to it. |
 | `/feed.xml`, `/sitemap.xml`, `/robots.txt` | The Atom feed, the sitemap and the crawler rules. |
@@ -66,7 +66,7 @@ A change is not done until `pnpm verify` passes. It runs, in order, stopping at 
 - Playwright tests every built page in three browsers (desktop Chrome, desktop Safari and an iPhone 15) for broken links, console errors and accessibility, and checks each page's weight against a budget. The budgets in `e2e/pages.spec.ts` are provisional until the owner sets them.
 - `pnpm verify` takes some time: the mutation run is the longest part.
 
-Continuous integration (`.github/workflows/site.yml`) runs the same steps on every pull request, in a `site build` job and a `mutation` job. For a push to `main` it then has a `deploy` job and a `smoke-live` job, which are defined but have not run for this branch. `.github/workflows/links.yml` checks the links to other sites every Monday; a schedule runs only on the default branch, so it starts once the site is on `main`.
+Continuous integration (`.github/workflows/site.yml`) runs the same steps on every pull request, in a `site build` job and a `mutation` job. For a push to `main`, or a run started by hand on `main`, it then has a `deploy` job and a `smoke-live` job, which are defined but have not run for this branch. Only `deploy` may write to Pages; every other job can only read the code, and every job has a time limit. `.github/workflows/links.yml` checks the links to other sites every Monday; a schedule runs only on the default branch, so it starts once the site is on `main`.
 
 ## Where it stands
 
