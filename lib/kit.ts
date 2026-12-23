@@ -37,6 +37,7 @@ export const KIT_MARKDOWN: Readonly<Record<string, string>> = {
     "| Operation | Cost |",
     "| - | - |",
     "| Look up a key | O(1) on average |",
+    "| Pick its bucket with `hash & (table.length - 1)` | O(1) |",
     "| Walk every key | O(n) |",
     "",
   ].join("\n"),

@@ -47,7 +47,7 @@ The other scripts are in `package.json`. The ones you will use most:
 
 - `content/guides/<path>/index.md` is a guide. A folder with no `index.md` is not a guide. Its `animations/` folder holds each figure's trace (`<name>.trace.json`) and still (`<name>.svg`), its `sources/` folder the code the figures quote, and its `provenance.json` records the learning repo's commit they were copied from.
 - `content/series.yaml` declares the series, `content/popular.yaml` lists the guides to show first, `content/home.yaml` holds the homepage's words and `content/about.md` is the about page.
-- `fixtures/content/` has the same shape and feeds the tests and the kit page. It is never published as a page.
+- `fixtures/content/` has the same shape and feeds the tests and the kit page. It is never published as a page. The kit's hash table figures come from `fixtures/content/guides/hash-table/`, copies of recorded traces in a folder with no `index.md`, so the kit needs no real guide.
 - `app/` holds the pages and routes, `components/` the React components, `lib/` the code behind them (loading content, rendering Markdown, laying out and drawing figures) and `remotion/` the video.
 - `scripts/` holds the commands that `pnpm` runs, and `e2e/` the Playwright tests of the built pages.
 - `docs/superpowers/specs/2026-12-19-site-design.md` is the design, `docs/superpowers/plans/2026-12-19-site-build.md` the plan the site was built from and `docs/backlog.md` what the build left out.
