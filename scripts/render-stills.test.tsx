@@ -1,13 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CONTENT } from "../lib/figures/load";
+import { FIXTURE_GUIDES } from "../lib/figures/load";
 import { renderStill } from "../lib/render/stills";
 import { validateTrace } from "../lib/trace/validate";
 import { tempDir, writeFiles } from "../test/temp";
 import { DEFAULTS, main } from "./render-stills";
 
-const putText = fs.readFileSync(path.join(CONTENT, "hash-map/animations/put.trace.json"), "utf8");
+const putText = fs.readFileSync(path.join(FIXTURE_GUIDES, "hash-table/animations/put.trace.json"), "utf8");
 const animations = "content/guides/g/animations";
 
 /** A site folder holding one guide, "g", with one trace, "g/t". */

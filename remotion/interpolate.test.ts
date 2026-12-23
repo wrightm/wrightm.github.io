@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadTrace } from "../lib/figures/load";
+import { FIXTURE_GUIDES, loadTrace } from "../lib/figures/load";
 import type { Scene, SceneItem } from "../lib/render/hash-table/layout";
 import type { Step, Trace } from "../lib/trace/types";
 import { FPS, MAX_FRAMES, at, mergeScenes, positionsAt, timeline } from "./interpolate";
@@ -155,7 +155,7 @@ describe("timeline", () => {
   });
 
   it("fits the recorded put trace in under a minute, every frame a whole number", () => {
-    const tl = timeline(loadTrace("hash-map/put"));
+    const tl = timeline(loadTrace("hash-table/put", FIXTURE_GUIDES));
     expect(tl.steps).toHaveLength(13);
     expect(tl.total).toBeLessThan(60 * FPS);
     for (const step of tl.steps) expect(Number.isInteger(step.frames)).toBe(true);

@@ -3,10 +3,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { committedFigureIds } from "../../test/figures";
 import { tempDir, writeFiles } from "../../test/temp";
-import { CONTENT, FIXTURE_GUIDES, stillPath } from "./load";
+import { FIXTURE_GUIDES, stillPath } from "./load";
 import { stillParams, stillResponse } from "./still-route";
 
-const trace = fs.readFileSync(path.join(CONTENT, "hash-map/animations/put.trace.json"), "utf8");
+const trace = fs.readFileSync(path.join(FIXTURE_GUIDES, "hash-table/animations/put.trace.json"), "utf8");
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"><title>still ü</title></svg>\n';
 
 /** A content/guides folder with "g/t" drawn, "g/bare" with no still, and an svg with no trace. */
@@ -57,8 +57,9 @@ describe("stillResponse", () => {
   });
 
   it("serves the committed still, byte for byte", async () => {
-    const response = stillResponse(["hash-map", "put.svg"]);
-    expect(Buffer.from(await response.arrayBuffer()).equals(fs.readFileSync(stillPath("hash-map/put")))).toBe(true);
+    const response = stillResponse(["hash-table", "put.svg"]);
+    const file = stillPath("hash-table/put", FIXTURE_GUIDES);
+    expect(Buffer.from(await response.arrayBuffer()).equals(fs.readFileSync(file))).toBe(true);
   });
 
   it("answers a figure from whichever root holds it", async () => {

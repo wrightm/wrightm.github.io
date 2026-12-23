@@ -16,15 +16,15 @@ describe("the stills route", () => {
     expect(generateStaticParams()).toEqual(committedFigureIds().map((id) => ({ id: `${id}.svg`.split("/") })));
   });
 
-  it.each(["high-bits", "put", "resize"])("answers %s with its committed still", async (name) => {
-    const response = await ask("hash-map", `${name}.svg`);
+  it.each(["high-bits", "put", "resize"])("answers the kit's hash table %s with its committed still", async (name) => {
+    const response = await ask("hash-table", `${name}.svg`);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/svg+xml");
     const bytes = Buffer.from(await response.arrayBuffer());
-    expect(bytes.equals(fs.readFileSync(stillPath(`hash-map/${name}`)))).toBe(true);
+    expect(bytes.equals(fs.readFileSync(stillPath(`hash-table/${name}`, FIXTURE_GUIDES)))).toBe(true);
   });
 
-  it("answers the fixture figure with its committed still", async () => {
+  it("answers the fixture part's figure with its committed still", async () => {
     const response = await ask("example", "first-part", "put.svg");
     expect(response.status).toBe(200);
     const file = stillPath("example/first-part/put", FIXTURE_GUIDES);
@@ -32,7 +32,7 @@ describe("the stills route", () => {
   });
 
   it("answers 404 for an address that is not a figure", async () => {
-    const response = await ask("hash-map", "nope.svg");
+    const response = await ask("hash-table", "nope.svg");
     expect(response.status).toBe(404);
     expect(await response.text()).toBe("Not found");
   });

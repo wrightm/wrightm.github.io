@@ -83,8 +83,8 @@ describe("checkProvenance", () => {
     for (const dir of guides) expect(checkProvenance(dir), dir).toEqual([]);
   });
 
-  it("records the fixture figure as a byte-for-byte copy of the hash map's, from the same commit", () => {
-    const hash = path.join(CONTENT, "hash-map");
+  it("records the fixture part's figure as a byte-for-byte copy of the kit's hash table put, from the same commit", () => {
+    const hash = path.join(FIXTURE_GUIDES, "hash-table");
     const fixture = path.join(FIXTURE_GUIDES, "example/first-part");
     for (const file of ["animations/put.trace.json", "sources/ChainedHashMap.java"]) {
       expect(fs.readFileSync(path.join(fixture, file)).equals(fs.readFileSync(path.join(hash, file))), file).toBe(true);

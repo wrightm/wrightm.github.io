@@ -257,6 +257,47 @@ test.describe("the kit page", () => {
     expect(await region.getByRole("table").evaluate((el) => getComputedStyle(el).display)).toBe("table");
   });
 
+  test("keeps the code in its table on one line", async ({ page }) => {
+    await page.goto("/kit/");
+    const code = await page
+      .getByRole("region", { name: "Code block", exact: true })
+      .locator(".prose :is(td, th) code")
+      .evaluateAll((els) => els.map((el) => ({ text: el.textContent, lines: el.getClientRects().length })));
+    expect(code).toEqual([{ text: "hash & (table.length - 1)", lines: 1 }]);
+  });
+
+  test("does not scroll sideways at 360 wide, with the code in its table kept whole", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/kit/");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    const code = await page
+      .getByRole("region", { name: "Code block", exact: true })
+      .locator(".prose :is(td, th) code")
+      .evaluateAll((els) => els.map((el) => ({ text: el.textContent, lines: el.getClientRects().length })));
+    expect(code).toEqual([{ text: "hash & (table.length - 1)", lines: 1 }]);
+  });
+
+  test("marks its bulleted lists with discs and its numbered lists with numbers, indented, in the body's type", async ({ page }) => {
+    await page.goto("/kit/");
+    const prose = page.getByRole("region", { name: "List" }).locator(".prose");
+    const look = (selector: string) =>
+      prose.locator(selector).first().evaluate((list) => {
+        const s = getComputedStyle(list);
+        const p = getComputedStyle(list.parentElement!.querySelector(":scope > p")!);
+        const item = list.querySelector("li")!;
+        return {
+          marker: s.listStyleType,
+          position: s.listStylePosition,
+          indented: item.getBoundingClientRect().left - list.parentElement!.getBoundingClientRect().left > 0,
+          sameType: [s.fontSize, s.lineHeight].join() === [p.fontSize, p.lineHeight].join(),
+          spacing: [s.marginTop, s.marginBottom].join() === [p.marginTop, p.marginBottom].join(),
+        };
+      });
+    const expected = { position: "outside", indented: true, sameType: true, spacing: true };
+    expect(await look(":scope > ul")).toEqual({ marker: "disc", ...expected });
+    expect(await look(":scope > ol")).toEqual({ marker: "decimal", ...expected });
+  });
+
   test("indents a list inside a list further than its parent, and numbers it", async ({ page }) => {
     await page.goto("/kit/");
     const part = page.getByRole("region", { name: "List" });
@@ -610,7 +651,7 @@ test.describe("the hash table figures", () => {
   const highBits = (page: Page) => page.locator("figure#high-bits[data-figure]");
   const drawing = (figure: Locator) => figure.locator('.stage svg[role="img"]');
   const JAVA = fs
-    .readFileSync(path.resolve(import.meta.dirname, "../content/guides/hash-map/sources/ChainedHashMap.java"), "utf8")
+    .readFileSync(path.resolve(import.meta.dirname, "../fixtures/content/guides/hash-table/sources/ChainedHashMap.java"), "utf8")
     .split("\n");
   // Step 2 of put adds "alice" to bucket 1: a node that appears, drawn with the new node's thick stroke.
   const NEW_NODE = 'svg[role="img"] g:has(> rect[stroke-width="3"])';
@@ -710,6 +751,13 @@ test.describe("the hash table figures", () => {
       .toBe(0);
   });
 
+  test("#high-bits-17 opens high-bits at step 17 and leaves put at step 1", async ({ page }) => {
+    await page.goto("/kit/#high-bits-17");
+    await expect(highBits(page).locator("[aria-live] b")).toHaveText("Step 17 of 32");
+    await expect(put(page).locator("[aria-live] b")).toHaveText("Step 1 of 13");
+    await expect(highBits(page)).toBeInViewport();
+  });
+
   // The drawing scales down to the stage's width, so a stage never scrolls and needs no focus.
   test("neither drawing makes its stage scroll sideways", async ({ page }) => {
     await page.goto("/kit/");
@@ -744,7 +792,7 @@ test.describe("the hash table figures", () => {
 
     test("put shows its still and every caption, and no player", async ({ page }) => {
       await page.goto("/kit/");
-      const still = page.locator('img[src="/figures/hash-map/put.svg"]');
+      const still = page.locator('img[src="/figures/hash-table/put.svg"]');
       await expect(still).toBeVisible();
       await expect(still).toHaveAttribute("alt", /^An eight-bucket hash table taking five puts/);
       await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);

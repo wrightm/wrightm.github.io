@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadTrace } from "../lib/figures/load";
+import { FIXTURE_GUIDES, loadTrace } from "../lib/figures/load";
 import { layoutTrace, slimState } from "../lib/render/hash-table/layout";
 import type { HashTableTrace } from "../lib/trace/types";
 import { NOTEBOOK } from "../lib/render/hash-table/palette";
@@ -80,7 +80,7 @@ describe("TraceVideo text", () => {
 });
 
 // A hash table trace, whatever kinds the union gains.
-const put = loadTrace("hash-map/put") as HashTableTrace;
+const put = loadTrace("hash-table/put", FIXTURE_GUIDES) as HashTableTrace;
 
 /** The video at frame `at`, parsed. */
 function videoAt(at: number, props: { trace: HashTableTrace; page?: string } = { trace: put, page: "hash-map" }) {

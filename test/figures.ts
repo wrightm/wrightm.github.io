@@ -10,7 +10,7 @@ export const COMMITTED_FIGURES = {
   /** Under content/guides. */
   site: ["hash-map/high-bits", "hash-map/put", "hash-map/resize"],
   /** Under fixtures/content/guides, for the kit. */
-  fixtures: ["example/first-part/put"],
+  fixtures: ["example/first-part/put", "hash-table/high-bits", "hash-table/put", "hash-table/resize"],
 } as const;
 
 /** Every committed figure's id, sorted as `listFigures` sorts them. */

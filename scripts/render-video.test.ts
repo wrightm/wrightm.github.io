@@ -3,20 +3,22 @@ import path from "node:path";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import { describe, expect, it, vi } from "vitest";
-import { loadTrace } from "../lib/figures/load";
+import { FIXTURE_GUIDES, loadTrace } from "../lib/figures/load";
 import { MAX_FRAMES } from "../remotion/interpolate";
 import { PROBE_KIND } from "../test/figures";
 import { tempDir } from "../test/temp";
 import { DEFAULTS, main, type VideoDeps } from "./render-video";
 
 const ID = "hash-map/put";
+// The temporary site's put is a copy of the kit's, a byte-for-byte copy of the hash map guide's.
+const KIT_PUT = "hash-table/put";
 const USAGE = "usage: pnpm video <figure id> <output.mp4>";
 
 function setUp({ frames = 90 }: { frames?: number } = {}) {
   const site = tempDir("video-site");
   const traces = path.join(site, "content/guides/hash-map/animations");
   fs.mkdirSync(traces, { recursive: true });
-  fs.copyFileSync(path.join(process.cwd(), "content/guides/hash-map/animations/put.trace.json"), path.join(traces, "put.trace.json"));
+  fs.copyFileSync(path.join(FIXTURE_GUIDES, "hash-table/animations/put.trace.json"), path.join(traces, "put.trace.json"));
   const out: string[] = [];
   const err: string[] = [];
   const clock = [1000, 3500];
@@ -45,7 +47,7 @@ describe("pnpm video", () => {
 
     // The trace is the one the figure replays, read with loadTrace, and the end card names the guide.
     const inputProps = { trace: loadTrace(ID, path.join(site, "content/guides")), page: "hash-map" };
-    expect(inputProps.trace).toEqual(loadTrace(ID));
+    expect(inputProps.trace).toEqual(loadTrace(KIT_PUT, FIXTURE_GUIDES));
     expect(deps.bundle).toHaveBeenCalledWith({ entryPoint: path.join(site, "remotion/index.ts") });
     expect(deps.selectComposition).toHaveBeenCalledWith({ serveUrl: "http://bundle", id: "TraceVideo", inputProps });
     expect(deps.renderMedia).toHaveBeenCalledWith({

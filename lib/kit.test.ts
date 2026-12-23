@@ -35,7 +35,7 @@ describe("a part's id", () => {
 });
 
 describe("the kit's Markdown", () => {
-  it("is a code block and a table for the code block part, and lists for the list part, so the kit shows what a guide renders", () => {
+  it("is a code block and a table with code in a cell for the code block part, and lists for the list part, so the kit shows what a guide renders", () => {
     expect(KIT_MARKDOWN).toEqual({
       "Code block": [
         "```java",
@@ -45,6 +45,7 @@ describe("the kit's Markdown", () => {
         "| Operation | Cost |",
         "| - | - |",
         "| Look up a key | O(1) on average |",
+        "| Pick its bucket with `hash & (table.length - 1)` | O(1) |",
         "| Walk every key | O(n) |",
         "",
       ].join("\n"),

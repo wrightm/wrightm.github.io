@@ -6,11 +6,11 @@ import { HashTablePlayer } from "../../components/HashTablePlayer";
 import { layoutTrace, slimState } from "../render/hash-table/layout";
 import type { HashTableTrace, Trace } from "../trace/types";
 import { PROBE_KIND } from "../../test/figures";
-import { loadTrace } from "./load";
+import { FIXTURE_GUIDES, loadTrace } from "./load";
 import { entryFor, type FigureKind, FIGURES, figureOf, type Registry } from "./registry";
 
-const put = loadTrace("hash-map/put") as HashTableTrace;
-const highBits = loadTrace("hash-map/high-bits") as HashTableTrace;
+const put = loadTrace("hash-table/put", FIXTURE_GUIDES) as HashTableTrace;
+const highBits = loadTrace("hash-table/high-bits", FIXTURE_GUIDES) as HashTableTrace;
 const kind = FIGURES["hash-table"];
 
 function svgOf(trace: HashTableTrace, step: number) {
@@ -114,7 +114,7 @@ describe("entryFor", () => {
 
 describe("figureOf", () => {
   it("looks the trace's kind up in FIGURES", () => {
-    expect(figureOf(loadTrace("hash-map/put"))).toBe(FIGURES["hash-table"]);
+    expect(figureOf(loadTrace("hash-table/put", FIXTURE_GUIDES))).toBe(FIGURES["hash-table"]);
   });
 
   it("finds a kind other than the hash table, so nothing ties the lookup to it", () => {
@@ -122,7 +122,7 @@ describe("figureOf", () => {
     const probe = { ...FIGURES["hash-table"] };
     Object.assign(FIGURES, { [PROBE_KIND]: probe });
     try {
-      expect(figureOf({ ...loadTrace("hash-map/put"), kind: PROBE_KIND } as unknown as Trace)).toBe(probe);
+      expect(figureOf({ ...loadTrace("hash-table/put", FIXTURE_GUIDES), kind: PROBE_KIND } as unknown as Trace)).toBe(probe);
     } finally {
       delete (FIGURES as Record<string, unknown>)[PROBE_KIND];
     }

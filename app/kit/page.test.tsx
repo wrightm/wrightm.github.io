@@ -124,6 +124,17 @@ describe("the kit page", () => {
     expect(figures[2]!.querySelector('svg[role="img"]')!.textContent).toContain("longest");
   });
 
+  it("draws the hash table's figures from the kit's own copies under the fixtures, not from a guide", async () => {
+    const markup = renderToStaticMarkup(await Kit());
+    const body = new DOMParser().parseFromString(`<body>${markup}</body>`, "text/html").body;
+    expect(Array.from(body.querySelectorAll("noscript img"), (img) => img.getAttribute("src"))).toEqual([
+      "/figures/hash-table/put.svg",
+      "/figures/hash-table/high-bits.svg",
+      "/figures/example/first-part/put.svg",
+      "/figures/example/first-part/put.svg",
+    ]);
+  });
+
   it("points the step caption at the figure above rather than drawing a second one", async () => {
     render(await Kit());
     const part = section("Step caption");
@@ -164,6 +175,8 @@ describe("the kit page", () => {
     const table = within(within(code).getByRole("region", { name: "Table: Operation, Cost" })).getByRole("table");
     expect(within(table).getAllByRole("columnheader").length).toBeGreaterThan(1);
     expect(within(table).getAllByRole("row").length).toBeGreaterThan(1);
+    // Code in a table stays on one line, so the kit has some for the browser tests to measure.
+    expect(Array.from(table.querySelectorAll("td code"), (c) => c.textContent)).toEqual(["hash & (table.length - 1)"]);
   });
 
   it("shows a bulleted list with a numbered list inside it, and a numbered list, as a guide renders them", async () => {

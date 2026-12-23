@@ -20,7 +20,8 @@ import {
 
 const SITE = path.resolve(import.meta.dirname, "..", "..");
 const ID = "hash-map/put";
-const putJson = fs.readFileSync(path.join(SITE, "content/guides/hash-map/animations/put.trace.json"), "utf8");
+// The kit's copy of the hash map's put, so the tests of a root of their own read no real guide.
+const putJson = fs.readFileSync(path.join(SITE, "fixtures/content/guides/hash-table/animations/put.trace.json"), "utf8");
 const twenty = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join("\n");
 
 /** A content/guides folder of its own, holding one guide, "g", with a trace "g/t" and three sources. */
@@ -228,9 +229,9 @@ describe("excerptsOf", () => {
   });
 
   // The traces and the Java file are copied from one commit, so every line a step quotes is there.
-  it.each(["hash-map/put", "hash-map/resize", "hash-map/high-bits"])("finds every line %s quotes in the copied Java", (id) => {
-    const trace = loadTrace(id);
-    const found = excerptsOf(trace, id);
+  it.each(["hash-table/put", "hash-table/resize", "hash-table/high-bits"])("finds every line %s quotes in the copied Java", (id) => {
+    const trace = loadTrace(id, FIXTURE_GUIDES);
+    const found = excerptsOf(trace, id, FIXTURE_GUIDES);
     for (const step of trace.steps) {
       if (step.source === null) continue;
       const excerpt = found[`${step.source.file}:${step.source.line}`]!;

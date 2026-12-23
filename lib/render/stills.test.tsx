@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { loadTrace } from "../figures/load";
+import { FIXTURE_GUIDES, loadTrace } from "../figures/load";
 import { FIGURES } from "../figures/registry";
 import { contrast, FONT, TERMS, TOKENS } from "../tokens";
 import type { Trace } from "../trace/types";
@@ -13,7 +13,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const put = loadTrace("hash-map/put");
+const put = loadTrace("hash-table/put", FIXTURE_GUIDES);
 
 function parse(svg: string): Document {
   const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
@@ -156,11 +156,11 @@ describe("renderStill", () => {
   });
 
   it("is deterministic", () => {
-    expect(renderStill(put)).toBe(renderStill(loadTrace("hash-map/put")));
+    expect(renderStill(put)).toBe(renderStill(loadTrace("hash-table/put", FIXTURE_GUIDES)));
   });
 
   it("gives the same still for the same trace in either order of the calls", () => {
-    const highBits = loadTrace("hash-map/high-bits");
+    const highBits = loadTrace("hash-table/high-bits", FIXTURE_GUIDES);
     const first = renderStill(highBits);
     renderStill(put);
     expect(renderStill(highBits)).toBe(first);
@@ -251,7 +251,7 @@ describe("renderStill", () => {
       ...TERMS.flatMap((t) => [t.text, t.tint]),
       ...NOTEBOOK.heat,
     ]);
-    for (const trace of [put, loadTrace("hash-map/high-bits"), loadTrace("hash-map/resize")]) {
+    for (const trace of [put, loadTrace("hash-table/high-bits", FIXTURE_GUIDES), loadTrace("hash-table/resize", FIXTURE_GUIDES)]) {
       const colours = renderStill(trace).match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
       expect(colours.length).toBeGreaterThan(0);
       expect(colours.filter((c) => !allowed.has(c))).toEqual([]);

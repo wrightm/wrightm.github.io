@@ -231,8 +231,8 @@ test("the favicon is app/icon.svg, served as image/svg+xml", async ({ request })
 // that reading against the kit, which shows two figures both called put in their own guides.
 test("each still on the kit is matched to its figure by the name its captions carry", () => {
   expect(stillsIn(fileFor("/kit/")!)).toEqual([
-    { src: "/figures/hash-map/put.svg", name: "put" },
-    { src: "/figures/hash-map/high-bits.svg", name: "high-bits" },
+    { src: "/figures/hash-table/put.svg", name: "put" },
+    { src: "/figures/hash-table/high-bits.svg", name: "high-bits" },
     { src: "/figures/example/first-part/put.svg", name: "part-put" },
     { src: "/figures/example/first-part/put.svg", name: "home-put" },
   ]);

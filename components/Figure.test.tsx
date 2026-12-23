@@ -5,13 +5,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PROBE_KIND } from "../test/figures";
 import { tempDir, writeFiles } from "../test/temp";
-import { CONTENT } from "../lib/figures/load";
+import { FIXTURE_GUIDES } from "../lib/figures/load";
 import type { FigureMeta } from "../lib/figures/registry";
 import { Figure } from "./Figure";
 
-const ID = "hash-map/put";
+// The kit's copy of a recorded trace, under the fixtures: the figure reads no real guide.
+const ID = "hash-table/put";
 const ALT = "Five keys put into an eight-bucket table, one step at a time";
-const putJson = fs.readFileSync(path.join(CONTENT, "hash-map/animations/put.trace.json"), "utf8");
+const putJson = fs.readFileSync(path.join(FIXTURE_GUIDES, "hash-table/animations/put.trace.json"), "utf8");
 const CAPTIONS: string[] = JSON.parse(putJson).steps.map((s: { caption: string }) => s.caption);
 
 function parse(markup: string) {
@@ -20,7 +21,7 @@ function parse(markup: string) {
 }
 
 const render = (props: Partial<Parameters<typeof Figure>[0]> = {}) =>
-  parse(renderToStaticMarkup(<Figure id={ID} alt={ALT} {...props} />));
+  parse(renderToStaticMarkup(<Figure id={ID} alt={ALT} root={FIXTURE_GUIDES} {...props} />));
 
 describe("Figure", () => {
   it("renders the trace's player, then the noscript, and nothing else", () => {
@@ -73,7 +74,7 @@ describe("Figure", () => {
     trace.title = "From the root given";
     writeFiles(root, {
       "g/animations/t.trace.json": JSON.stringify(trace),
-      "g/sources/ChainedHashMap.java": fs.readFileSync(path.join(CONTENT, "hash-map/sources/ChainedHashMap.java"), "utf8"),
+      "g/sources/ChainedHashMap.java": fs.readFileSync(path.join(FIXTURE_GUIDES, "hash-table/sources/ChainedHashMap.java"), "utf8"),
     });
     const doc = render({ id: "g/t", root });
     expect(doc.querySelector("figure")!.id).toBe("t");
@@ -90,7 +91,7 @@ describe("Figure", () => {
     node.hash = "0xdeadbeef";
     writeFiles(root, {
       "g/animations/t.trace.json": JSON.stringify(trace),
-      "g/sources/ChainedHashMap.java": fs.readFileSync(path.join(CONTENT, "hash-map/sources/ChainedHashMap.java"), "utf8"),
+      "g/sources/ChainedHashMap.java": fs.readFileSync(path.join(FIXTURE_GUIDES, "hash-table/sources/ChainedHashMap.java"), "utf8"),
     });
     const markup = renderToStaticMarkup(<Figure id="g/t" alt="x" root={root} />);
     expect(markup).not.toContain("VALUE-NOT-SHIPPED");
@@ -98,8 +99,8 @@ describe("Figure", () => {
   });
 
   it("fails the build, naming the trace, when the trace is missing", () => {
-    expect(() => renderToStaticMarkup(<Figure id="hash-map/nope" alt="x" />)).toThrow(
-      "hash-map/nope.trace.json: no trace at hash-map/animations/nope.trace.json",
+    expect(() => renderToStaticMarkup(<Figure id="hash-table/nope" alt="x" root={FIXTURE_GUIDES} />)).toThrow(
+      "hash-table/nope.trace.json: no trace at hash-table/animations/nope.trace.json",
     );
   });
 

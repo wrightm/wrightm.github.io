@@ -5,9 +5,9 @@ import type { HashTableState, HashTableTrace, Node } from "../../trace/types";
 import { validateTrace } from "../../trace/validate";
 import { type GridState, type SceneItem, fit, heatLevel, layoutHashTable, layoutTrace, slimState } from "./layout";
 
-// The recorded traces the site publishes, copied byte for byte from the learning repo at the commit
-// in content/guides/hash-map/provenance.json (lib/figures/provenance.test.ts checks every byte).
-const animations = path.resolve(import.meta.dirname, "../../../content/guides/hash-map/animations");
+// The kit's copies of the recorded traces, byte for byte from the learning repo at the commit in
+// fixtures/content/guides/hash-table/provenance.json (lib/figures/provenance.test.ts checks every byte).
+const animations = path.resolve(import.meta.dirname, "../../../fixtures/content/guides/hash-table/animations");
 
 function committed(name: string) {
   const file = path.join(animations, `${name}.trace.json`);
