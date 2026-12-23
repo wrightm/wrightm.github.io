@@ -7,8 +7,8 @@
  * missing from the content, fails them.
  */
 export const COMMITTED_FIGURES = {
-  /** Under content/guides. */
-  site: ["hash-map/high-bits", "hash-map/put", "hash-map/resize"],
+  /** Under content/guides: none until the hash map guide returns (docs/backlog.md). */
+  site: [] as string[],
   /** Under fixtures/content/guides, for the kit. */
   fixtures: ["example/first-part/put", "hash-table/high-bits", "hash-table/put", "hash-table/resize"],
 } as const;

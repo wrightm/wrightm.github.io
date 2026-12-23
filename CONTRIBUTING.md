@@ -14,7 +14,7 @@ Guides are drafted in the learning repo (`wrightm/dsa-and-system-design-patterns
 4. A new series is declared in `content/series.yaml`, with a slug, a title and a summary. A guide to show first on the guides page is added to `content/popular.yaml`.
 5. Run `pnpm stills`, then `pnpm build`. `loadLibrary()` checks the whole of `content/` and the build fails, naming the file, on any contradiction: a part of an undeclared series, two parts with one number, a popular entry that is not a guide.
 6. Every new page is built, a series page (`/guides/<series>/`) included, so add its address to the `EXPECTED` list in `e2e/pages.spec.ts` or the page smoke test fails.
-7. A page that carries a Mermaid diagram is far heavier than the default, so it needs its own entry in `BUDGET_KB` in the same file, as the kit and `/guides/hash-map/` have. Any other page has the default. A page over its budget fails, naming its largest responses. The budgets are the owner's, so say in the pull request what you measured rather than raising one unasked.
+7. A page that carries a Mermaid diagram is far heavier than the default, so it needs its own entry in `BUDGET_KB` in the same file, as the kit has. Any other page has the default. A page over its budget fails, naming its largest responses. The budgets are the owner's, so say in the pull request what you measured rather than raising one unasked.
 8. Run `pnpm test` while you work: it runs the unit tests once, including the checks of the content, the provenance and the stills.
 9. Run `pnpm spell`. The check is British English over `content/**/*.{md,yaml}`, the three guides and `.claude/skills/**/*.md`, and skips code. Add a word to `cspell.words.txt` only if it is a name or a term of art, never to quieten a misspelling.
 
@@ -27,7 +27,7 @@ Content is trusted. Raw HTML in an article reaches the page as written (rehype-r
 A figure is never drawn by hand. Its trace is recorded by the real code in the learning repo and copied here.
 
 1. Copy the trace to `content/guides/<guide>/animations/<name>.trace.json`, and any Java it quotes to `content/guides/<guide>/sources/`, from the same commit as the rest of the guide's files. The name is lower-case letters, digits and hyphens.
-2. Record each copied file's SHA-256 in `content/guides/<guide>/provenance.json`, beside the repository and the 40-character commit (the existing file shows the shape). `lib/figures/provenance.ts` fails the tests when a copied file is not listed, is listed but missing, or has been edited by hand. Copy the file again rather than editing it.
+2. Record each copied file's SHA-256 in `content/guides/<guide>/provenance.json`, beside the repository and the 40-character commit (`fixtures/content/guides/hash-table/provenance.json` shows the shape). `lib/figures/provenance.ts` fails the tests when a copied file is not listed, is listed but missing, or has been edited by hand. Copy the file again rather than editing it.
 3. In `index.md`, write the figure as an image of `animations/<name>.svg` in a paragraph of its own, with alt text. The build finds the trace beside it. A figure's id is its guide's folders then its name, such as `hash-map/put`.
 4. Run `pnpm stills` to draw the still, and commit it beside the trace. `stills-fresh.test.ts` fails on a stale or missing still.
 
@@ -39,7 +39,7 @@ A new kind of trace needs more than a copy: a type in `lib/trace/types.ts`, its 
 
 ## Make a video
 
-`pnpm video <figure id> <output.mp4>` renders a figure's trace as a short video with the same drawing the site uses, for example `pnpm video hash-map/put put.mp4`. The end card names the guide's address. It draws hash tables only, and refuses a trace of any other kind, naming it: a video of another kind of trace is in `docs/backlog.md`. The first render downloads Remotion's headless browser. The code is in `remotion/`, and Remotion is used only by this script, never by a page.
+`pnpm video <figure id> <output.mp4>` renders a figure's trace as a short video with the same drawing the site uses, for example `pnpm video hash-map/put put.mp4` once the hash map guide is back. It reads figures from `content/` only, so while the site has no guide it has nothing to render. The end card names the guide's address. It draws hash tables only, and refuses a trace of any other kind, naming it: a video of another kind of trace is in `docs/backlog.md`. The first render downloads Remotion's headless browser. The code is in `remotion/`, and Remotion is used only by this script, never by a page.
 
 A video is never committed, and it is never posted without the owner's approval of the exact text that goes with it.
 

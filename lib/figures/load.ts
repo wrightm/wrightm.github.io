@@ -24,6 +24,20 @@ export const FIGURE_ROOTS = figureRoots();
 
 const TRACE = ".trace.json";
 
+/**
+ * The entries of a figure root, or null when the root is not there, as in a clone with no guide,
+ * since git keeps no empty folder. Only a missing root counts: a root that is there but cannot be
+ * read or reached, or is a file, fails, so a fault is never mistaken for an empty site.
+ */
+export function rootEntries(root: string): fs.Dirent[] | null {
+  try {
+    return fs.readdirSync(root, { withFileTypes: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
 /** "hash-map/put" is the guide "hash-map" and the name "put". */
 function split(id: string): { guide: string; name: string } {
   const at = id.lastIndexOf("/");
@@ -85,10 +99,11 @@ export function excerptsOf(trace: Trace, id: string, root = CONTENT): Record<str
  * holds none, as in a clone with no guide, since git keeps no empty folder. Fails on a name that breaks the rule.
  */
 export function figureIds(root = CONTENT): string[] {
-  if (!fs.existsSync(root)) return [];
+  const top = rootEntries(root);
+  if (top === null) return [];
   const ids: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  const walk = (dir: string, entries = fs.readdirSync(dir, { withFileTypes: true })) => {
+    for (const entry of entries) {
       if (!entry.isDirectory()) continue;
       const full = path.join(dir, entry.name);
       if (entry.name !== "animations") {
@@ -107,7 +122,7 @@ export function figureIds(root = CONTENT): string[] {
       }
     }
   };
-  walk(root);
+  walk(root, top);
   return ids.sort();
 }
 

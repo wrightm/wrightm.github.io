@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { readJson } from "../read-json";
-import { CONTENT } from "./load";
+import { CONTENT, rootEntries } from "./load";
 
 // A guide's traces and the Java they quote are copied from the learning repo, never written here.
 // provenance.json records the commit they came from and each file's SHA-256, so a file edited by
@@ -18,14 +18,15 @@ const SHA = /^[0-9a-f]{64}$/;
  * not there holds none, as in a clone with no guide, since git keeps no empty folder.
  */
 export function figureGuides(root = CONTENT): string[] {
-  if (!fs.existsSync(root)) return [];
+  const top = rootEntries(root);
+  if (top === null) return [];
   const found: string[] = [];
-  const walk = (dir: string) => {
-    const folders = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory());
+  const walk = (dir: string, entries = fs.readdirSync(dir, { withFileTypes: true })) => {
+    const folders = entries.filter((e) => e.isDirectory());
     if (folders.some((e) => FIGURE_FOLDERS.includes(e.name))) found.push(dir);
     for (const folder of folders) if (!FIGURE_FOLDERS.includes(folder.name)) walk(path.join(dir, folder.name));
   };
-  walk(root);
+  walk(root, top);
   return found.sort();
 }
 

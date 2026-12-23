@@ -39,13 +39,13 @@ The other scripts are in `package.json`. The ones you will use most:
 | `/about/` | The about page. |
 | `/kit/` | Every building block of the site, shown once, from invented content. It is for building the site, is kept out of search results and nothing links to it. |
 | `/feed.xml`, `/sitemap.xml`, `/robots.txt` | The Atom feed, the sitemap and the crawler rules. |
-| `/og/<path>/image.png` | The share image of each guide. |
+| `/og/<path>/image.png` | The share image of each guide. Not built while the site has no guide: its route returns with the hash map guide (`docs/backlog.md`). |
 | `/figures/<id>.svg` | The still of each figure. |
 | `/404/` | The page for an address that is not a page. |
 
 ## Where things live
 
-- `content/guides/<path>/index.md` is a guide. A folder with no `index.md` is not a guide. Its `animations/` folder holds each figure's trace (`<name>.trace.json`) and still (`<name>.svg`), its `sources/` folder the code the figures quote, and its `provenance.json` records the learning repo's commit they were copied from.
+- `content/guides/<path>/index.md` is a guide. A folder with no `index.md` is not a guide. The site has no guide yet, so a clone has no `content/guides` folder: the hash map guide returns after its rework (`docs/backlog.md`). Its `animations/` folder holds each figure's trace (`<name>.trace.json`) and still (`<name>.svg`), its `sources/` folder the code the figures quote, and its `provenance.json` records the learning repo's commit they were copied from.
 - `content/series.yaml` declares the series, `content/popular.yaml` lists the guides to show first, `content/home.yaml` holds the homepage's words and `content/about.md` is the about page.
 - `fixtures/content/` has the same shape and feeds the tests and the kit page. It is never published as a page. The kit's hash table figures come from `fixtures/content/guides/hash-table/`, copies of recorded traces in a folder with no `index.md`, so the kit needs no real guide.
 - `app/` holds the pages and routes, `components/` the React components, `lib/` the code behind them (loading content, rendering Markdown, laying out and drawing figures) and `remotion/` the video.
