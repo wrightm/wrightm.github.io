@@ -80,8 +80,12 @@ export function excerptsOf(trace: Trace, id: string, root = CONTENT): Record<str
   return excerpts;
 }
 
-/** The id of every trace in an `animations/` folder under `root`, sorted. Fails on a name that breaks the rule. */
+/**
+ * The id of every trace in an `animations/` folder under `root`, sorted. A root that is not there
+ * holds none, as in a clone with no guide, since git keeps no empty folder. Fails on a name that breaks the rule.
+ */
 export function figureIds(root = CONTENT): string[] {
+  if (!fs.existsSync(root)) return [];
   const ids: string[] = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -108,12 +112,12 @@ export function figureIds(root = CONTENT): string[] {
 }
 
 /**
- * Every figure under the roots that exist, with the root it is in, sorted by id. One id in two
- * roots would let a fixture hide a real figure, or the reverse, so it fails naming both traces.
+ * Every figure under the roots, with the root it is in, sorted by id. A root that is not there holds
+ * none. One id in two roots would let a fixture hide a real figure, or the reverse, so it fails naming both traces.
  */
 export function listFigures(roots = FIGURE_ROOTS): { id: string; root: string }[] {
   const found = new Map<string, string>();
-  for (const root of roots.filter((r) => fs.existsSync(r))) {
+  for (const root of roots) {
     for (const id of figureIds(root)) {
       const other = found.get(id);
       if (other !== undefined) {

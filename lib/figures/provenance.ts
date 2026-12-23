@@ -13,8 +13,12 @@ const COMMIT = /^[0-9a-f]{40}$/;
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 const SHA = /^[0-9a-f]{64}$/;
 
-/** Every folder under `root` that holds an `animations/` or `sources/` folder, sorted. */
+/**
+ * Every folder under `root` that holds an `animations/` or `sources/` folder, sorted. A root that is
+ * not there holds none, as in a clone with no guide, since git keeps no empty folder.
+ */
 export function figureGuides(root = CONTENT): string[] {
+  if (!fs.existsSync(root)) return [];
   const found: string[] = [];
   const walk = (dir: string) => {
     const folders = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory());

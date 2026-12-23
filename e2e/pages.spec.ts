@@ -133,6 +133,8 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 
 /** Every committed still under a guides folder, by the figure id it is served as: `<guide>/<name>`. */
 function committedStills(guides: string): { id: string; file: string }[] {
+  // A clone with no guide has no content/guides folder, as git keeps no empty folder.
+  if (!fs.existsSync(guides)) return [];
   const found: { id: string; file: string }[] = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

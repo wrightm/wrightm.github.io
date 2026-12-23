@@ -7,7 +7,7 @@ This repo is Michael Wright's personal website, served by GitHub Pages from the 
 These would make the site a failure even if it works.
 
 - **A figure that shows something the code did not do.** No hand-drawn animation, no hand-edited trace or still. A diagram drawn by hand says it was drawn by hand.
-- **Anything of a real sportsbook operator.** The sportsbook project uses an invented operator. No real operator's names, data, systems, markets or odds appear anywhere, and the site says the operator is invented wherever the project appears.
+- **Anything of a real sportsbook operator.** The sportsbook project uses an invented operator. No real operator's names, data, systems, markets or odds appear anywhere, and the site says the operator is invented wherever the project appears. The rule is about the sportsbook project's content; Michael's own biography may name his employer.
 - **Loud or busy pages.** Nothing moves until the reader presses something.
 - **Publishing without Michael.** Merging to `main` deploys the live site, so nothing merges until he asks. Nothing is posted outside GitHub without his approval of the exact text.
 - **Lower test gates** than the learning repo's site.
