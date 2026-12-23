@@ -577,7 +577,9 @@ details[open]::details-content {
   border-left: 2px solid var(--rule);
 }
 
-details > :not(summary):first-of-type {
+/* Only what comes straight after the summary loses its top margin; the rest keep the gaps they have
+   in prose. The :nth-child(2) adds the class weight that beats .prose p and .prose :is(ul, ol). */
+details > summary + :nth-child(2) {
   margin-top: 0;
 }
 
