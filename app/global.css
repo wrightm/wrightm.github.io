@@ -535,6 +535,56 @@ th {
   margin: 0.3em 0;
 }
 
+/* A hidden answer: a question in a summary, its answer behind it until the reader asks. The browser
+   opens and closes it, with no script, by click, Enter or Space. The browser's own marker is drawn
+   differently in each browser and Safari will not colour it, so it is replaced by one of the site's
+   own, in the accent, with no text for a screen reader, which already says whether it is open. */
+details {
+  margin: 1.1em 0;
+}
+
+/* A question that wraps lines up under its first word, the marker hanging to its left. */
+summary {
+  display: block;
+  padding-left: 1.1em;
+  cursor: pointer;
+  font-family: var(--sans);
+  font-weight: 500;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  display: inline-block;
+  width: 1.1em;
+  margin-left: -1.1em;
+  color: var(--accent);
+  content: "▸";
+  content: "▸" / "";
+}
+
+details[open] > summary::before {
+  content: "▾";
+  content: "▾" / "";
+}
+
+/* The open answer sits behind a rule down its left edge, under the summary. */
+details[open]::details-content {
+  margin-top: 0.4em;
+  padding-left: 16px;
+  border-left: 2px solid var(--rule);
+}
+
+details > :not(summary):first-of-type {
+  margin-top: 0;
+}
+
+details > :last-child {
+  margin-bottom: 0;
+}
+
 .prose h2,
 [data-nested] .prose h3 {
   font-size: 1.5em;

@@ -48,9 +48,9 @@ export default {
   tsconfigFile: "",
   tempDirName: ".stryker-tmp",
   // Anchored to the repo root, so nested folders of the same name are still copied. content/ is
-  // copied: the figure tests read the committed traces and sources from it. fixtures/ is copied for
-  // the same reason: the content and figure tests read fixtures/content, and the spelling test
-  // reads cspell.json. docs/ is copied too: backlog.test.ts reads docs/backlog.md and docs.test.ts
+  // copied: the content tests read series.yaml, popular.yaml, home.yaml and about.md from it.
+  // fixtures/ is copied because the content and figure tests read fixtures/content, and the
+  // spelling test reads cspell.json. docs/ is copied too: backlog.test.ts reads docs/backlog.md and docs.test.ts
   // checks that the paths the guides name exist, docs/ among them. fixtures/ holds no source, so `mutate` has nothing to leave out of it.
   ignorePatterns: [
     "/.next",

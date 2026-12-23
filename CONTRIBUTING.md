@@ -20,6 +20,21 @@ Guides are drafted in the learning repo (`wrightm/dsa-and-system-design-patterns
 
 Articles stay Markdown, with Mermaid for diagrams and no GitHub-only alert syntax. A diagram drawn by hand says that it was.
 
+### Hidden answers
+
+A question whose answer stays hidden until the reader asks is a plain `<details>` block, as the learning repo's article template writes it: the experiment's question, or each numbered question under "Check your understanding".
+
+```markdown
+<details>
+<summary>Before you look: the question</summary>
+
+The answer, in Markdown: paragraphs, a table, a code block.
+
+</details>
+```
+
+Keep the two blank lines, one after `</summary>` and one before `</details>`: without them the answer is read as raw HTML, not Markdown, so its emphasis, tables and code come out as plain text. The block is plain Markdown on GitHub too, where it opens and closes the same way. The site styles it and nothing more (the `details` rules in `app/global.css`), so it opens by click, Enter or Space with no JavaScript. The kit shows one under "Hidden answer", and its tests are in `lib/markdown/render.test.tsx`, `app/kit/page.test.tsx` and "the hidden answer" in `e2e/smoke.spec.ts`.
+
 Content is trusted. Raw HTML in an article reaches the page as written (rehype-raw, with no sanitiser) and a link may use any scheme, so only the owner's own writing goes in `content/`, never text pasted from someone else.
 
 ## Add a figure to a guide
@@ -55,7 +70,7 @@ A video is never committed, and it is never posted without the owner's approval 
 
 Work on a branch and open a pull request. `main` deploys the site when it changes, so nothing merges until the owner asks.
 
-`pnpm verify` runs, in order, stopping at the first failure: `pnpm spell`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm build`, `pnpm exec playwright test` and `pnpm mutation:full`. Run it before you push. On a Mac, keep the display awake while it runs, for example with `caffeinate -d -u -i pnpm verify`: with the display asleep, WebKit's clicks time out and the smoke tests fail for no fault of the code. The pull request runs the same steps in `.github/workflows/site.yml`, in two jobs: `site build` for the first five and `mutation` for the last. `workflows.test.ts` fails if CI and `pnpm verify` drift apart. The gates are:
+`pnpm verify` runs, in order, stopping at the first failure: `pnpm spell`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm build`, `pnpm exec playwright test` and `pnpm mutation:full`. Run it before you push. A checkout with an old `.next/` fails `pnpm typecheck` after a route is removed, since Next's generated route types still name it; delete `.next/` (or run `pnpm exec next typegen`) to clear it. On a Mac, keep the display awake while it runs, for example with `caffeinate -d -u -i pnpm verify`: with the display asleep, WebKit's clicks time out and the smoke tests fail for no fault of the code. The pull request runs the same steps in `.github/workflows/site.yml`, in two jobs: `site build` for the first five and `mutation` for the last. `workflows.test.ts` fails if CI and `pnpm verify` drift apart. The gates are:
 
 - Coverage of 100% for statements, branches, functions and lines. `vitest.config.ts` names the source folders it measures, and `test-gates.test.ts` fails on a source file that coverage or mutation does not see.
 - Every mutant killed, with the threshold in `stryker.config.mjs`. `pnpm mutation` is incremental and only for iteration. `pnpm verify` and CI run every mutant with `stryker.full.config.mjs`, which reads no incremental file.

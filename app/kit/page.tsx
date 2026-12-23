@@ -91,6 +91,9 @@ export default async function Kit() {
       <Part name="List">
         <div className="prose">{await renderKitMarkdown(KIT_MARKDOWN.List!)}</div>
       </Part>
+      <Part name="Hidden answer">
+        <div className="prose">{await renderKitMarkdown(KIT_MARKDOWN["Hidden answer"]!)}</div>
+      </Part>
       <Part name="Source excerpt">
         <SourceExcerpt
           excerpt={{
