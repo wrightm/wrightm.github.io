@@ -1182,7 +1182,9 @@ test.describe("the homepage", () => {
   test("has the hero, then the hash map as the latest guide, then Series with Lucene in progress, and no popular list yet", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("h1")).toHaveText("Physicist turned engineer. I take hard systems apart and show how they work.");
-    await expect(page.locator(".hero p")).toHaveText(/^Senior Staff Software Engineer in Los Angeles\./);
+    await expect(page.locator(".hero p")).toHaveText(
+      "Senior Staff Software Engineer @ FanDuel. I used to search for the Higgs boson at CERN. Now I contribute to open source, build distributed systems and write guides you can step through.",
+    );
     const latest = page.getByRole("region", { name: "Latest guide" });
     await expect(latest.locator("h2")).toHaveText("Hash map: from a list of pairs to java.util.HashMap");
     const figure = latest.locator("figure#put[data-figure]");
@@ -1206,12 +1208,14 @@ test.describe("the homepage", () => {
 });
 
 test.describe("the about page", () => {
-  test("shows the about text in the text column, without the placeholder note", async ({ page }) => {
+  test("shows the about text in the text column: the headline and the lead", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/about/");
     await expect(page.locator("h1")).toHaveText("About");
-    await expect(page.locator(".prose p")).toHaveCount(2);
-    await expect(page.locator("main")).not.toContainText(/placeholder/i);
+    await expect(page.locator(".prose p")).toHaveText([
+      "Physicist turned engineer. I take hard systems apart and show how they work.",
+      "Senior Staff Software Engineer @ FanDuel. I used to search for the Higgs boson at CERN. Now I contribute to open source, build distributed systems and write guides you can step through.",
+    ]);
     expect((await page.locator("main.wrap").boundingBox())?.width).toBe(720);
   });
 });

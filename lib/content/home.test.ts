@@ -8,7 +8,7 @@ import { loadAbout, loadHome, renderAbout } from "./home";
 
 const HEADLINE = "Physicist turned engineer. I take hard systems apart and show how they work.";
 const LEAD =
-  "Senior Staff Software Engineer in Los Angeles. I used to search for the Higgs boson at CERN. Now I build search, and write guides you can step through.";
+  "Senior Staff Software Engineer @ FanDuel. I used to search for the Higgs boson at CERN. Now I contribute to open source, build distributed systems and write guides you can step through.";
 
 const root = (files: Record<string, string>) => {
   const dir = tempDir("home");
@@ -61,10 +61,10 @@ describe("loadHome", () => {
 });
 
 describe("the committed home.yaml", () => {
-  it("is the mockup's placeholder wording, and says it is placeholder wording for Michael to replace", () => {
+  it("is Michael's wording: the headline and the lead, and nothing else", () => {
     expect(loadHome()).toEqual({ headline: HEADLINE, lead: LEAD });
     const file = fs.readFileSync(path.join(process.cwd(), "content", "home.yaml"), "utf8");
-    expect(file).toMatch(/^#.*placeholder wording.*Michael to replace/im);
+    expect(file).toBe(`headline: ${HEADLINE}\nlead: ${LEAD}\n`);
   });
 });
 
@@ -77,11 +77,8 @@ describe("loadAbout", () => {
     expect(() => loadAbout(tempDir("about-none"))).toThrow(/^about\.md: cannot be read \(.+\)$/);
   });
 
-  it("is the committed placeholder: the two sentences, marked as wording for Michael to replace", () => {
-    const text = loadAbout();
-    expect(text).toContain(HEADLINE);
-    expect(text).toContain(LEAD);
-    expect(text).toMatch(/<!--.*placeholder wording.*Michael to replace.*-->/is);
+  it("is Michael's wording: the headline and the lead as two paragraphs, and nothing else", () => {
+    expect(loadAbout()).toBe(`${HEADLINE}\n\n${LEAD}\n`);
   });
 });
 

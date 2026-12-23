@@ -21,7 +21,7 @@ describe("the homepage", () => {
     expect(main.className).toBe("wide");
     expect(main.contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
     expect(main.querySelector(".hero p")!.textContent).toBe(
-      "Senior Staff Software Engineer in Los Angeles. I used to search for the Higgs boson at CERN. Now I build search, and write guides you can step through.",
+      "Senior Staff Software Engineer @ FanDuel. I used to search for the Higgs boson at CERN. Now I contribute to open source, build distributed systems and write guides you can step through.",
     );
   });
 

@@ -19,14 +19,13 @@ describe("the about page", () => {
     expect(main.contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
   });
 
-  it("shows what content/about.md says, and not the note that marks it as placeholder wording", async () => {
+  it("shows what content/about.md says: the headline and the lead, and nothing else", async () => {
     render(await (await load()).default());
     const prose = screen.getByRole("main").querySelector(".prose")!;
     expect(Array.from(prose.querySelectorAll("p"), (p) => p.textContent)).toEqual([
       "Physicist turned engineer. I take hard systems apart and show how they work.",
-      "Senior Staff Software Engineer in Los Angeles. I used to search for the Higgs boson at CERN. Now I build search, and write guides you can step through.",
+      "Senior Staff Software Engineer @ FanDuel. I used to search for the Higgs boson at CERN. Now I contribute to open source, build distributed systems and write guides you can step through.",
     ]);
-    expect(prose.textContent).not.toMatch(/placeholder/i);
   });
 
   it("is titled About and names its own address", async () => {

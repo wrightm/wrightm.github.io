@@ -216,6 +216,17 @@ test("each exported still is the committed still, served as image/svg+xml", asyn
   }
 });
 
+// app/icon.svg is the favicon, by Next's file convention. The build copies it to out/ as it is,
+// and every page's head names it, so a browser asks for it rather than for /favicon.ico.
+test("the favicon is app/icon.svg, served as image/svg+xml", async ({ request }) => {
+  const bytes = fs.readFileSync(path.join(ROOT, "app", "icon.svg"));
+  expect(fs.readFileSync(path.join(OUT, "icon.svg")).equals(bytes), "out/icon.svg").toBe(true);
+  const response = await request.get("/icon.svg");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("image/svg+xml");
+  expect((await response.body()).equals(bytes), "icon.svg as served").toBe(true);
+});
+
 // The sweep below matches each player to its still by the name in the still's captions, so check
 // that reading against the kit, which shows two figures both called put in their own guides.
 test("each still on the kit is matched to its figure by the name its captions carry", () => {
@@ -265,6 +276,12 @@ test.describe("every page", () => {
         );
         expect(toKit).toEqual([]);
       }
+
+      // The head names one icon, the favicon, and nothing else as an icon.
+      const icons = await page.locator('link[rel~="icon"], link[rel~="apple-touch-icon"]').evaluateAll((links) =>
+        links.map((link) => ({ rel: link.getAttribute("rel"), path: new URL((link as HTMLLinkElement).href).pathname, type: link.getAttribute("type") })),
+      );
+      expect(icons).toEqual([{ rel: "icon", path: "/icon.svg", type: "image/svg+xml" }]);
 
       // Every same-origin link names a built file, and its fragment names something in that file.
       const hrefs = await page.$$eval("a[href]", (links) => links.map((a) => (a as HTMLAnchorElement).href));
