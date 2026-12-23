@@ -3,8 +3,9 @@ import type { HashTableTrace, Trace, TraceOf } from "./types";
 import { PROBE_KIND } from "../../test/figures";
 import { ofKind, validateTrace } from "./validate";
 
-// A small valid trace, written here so each test can break it in its own way (the mutation
-// sandbox copies fixtures/ too; stryker.config.mjs says why). Untyped for the same reason.
+// A small valid trace, written here so each test can break it in its own way. Untyped for the
+// same reason. A case that reads a committed trace instead works under mutation as well, since
+// the mutation sandbox copies fixtures/ (stryker.config.mjs says why).
 const load = (): any => ({
   version: 1,
   id: "put",
