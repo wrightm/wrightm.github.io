@@ -194,6 +194,16 @@ describe("the Stryker settings", () => {
   });
 });
 
+describe("the Vitest settings", () => {
+  // Each test file runs in a fresh worker, so no module state (FIGURES, a mock) leaks between
+  // files. That is Vitest's default; it is written down because Vitest's "faster with isolate:
+  // false" hint is printed only when isolation was left to the default (reportIsolateDiagnostic in
+  // vitest's cli-api chunk), and test output stays clean.
+  it("isolate each test file, set explicitly", () => {
+    expect(vitest.test?.isolate).toBe(true);
+  });
+});
+
 describe("the Playwright settings", () => {
   const webServer = playwright.webServer as { command: string; url: string; reuseExistingServer: boolean };
   const local = `http://localhost:${DEFAULTS.port}/`;
