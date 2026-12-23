@@ -308,32 +308,19 @@ describe("neighbours", () => {
 
 describe("the committed content", () => {
   const library = lazy(() => loadLibrary());
-  const hashMap = () => library().all.find((g) => g.path === "hash-map")!;
 
   it("declares the Lucene series, which has no parts yet", () => {
     expect(library().series.map((s) => [s.slug, s.parts])).toEqual([["lucene", []]]);
   });
 
-  it("has one guide, the hash map, standing alone, with three figures, dated 18 November 2026", () => {
-    expect(paths(library().all)).toEqual(["hash-map"]);
-    expect(paths(library().standalone)).toEqual(["hash-map"]);
-    expect(hashMap()).toMatchObject({
-      title: "Hash map: from a list of pairs to java.util.HashMap",
-      date: "2026-11-18",
-      tags: ["data-structures", "hashing", "jdk-source"],
-      url: "/guides/hash-map/",
-      figures: 3,
-    });
-    expect(hashMap().series).toBeUndefined();
+  // The site launches with no guide; the hash map returns when its article work is done.
+  it("has no guide yet, standing alone or in a series", () => {
+    expect(paths(library().all)).toEqual([]);
+    expect(paths(library().standalone)).toEqual([]);
   });
 
   it("has no popular guide", () => {
     expect(library().popular).toEqual([]);
-  });
-
-  it("has the hash map's links resolve against its folder in the learning repo at the commit its figures were copied from", () => {
-    const { repo, commit } = JSON.parse(fs.readFileSync(path.join(process.cwd(), "content", "guides", "hash-map", "provenance.json"), "utf8"));
-    expect(hashMap().source).toBe(`https://github.com/${repo}/blob/${commit}/data-structures/src/main/java/learn/ds/hashmap/`);
   });
 });
 
@@ -397,7 +384,7 @@ describe("latestGuide", () => {
     expect(latestGuide({ series: [], standalone: [], all: [], popular: [] })).toBeNull();
   });
 
-  it("is the hash map for the committed content, its one guide", () => {
-    expect(latestGuide(loadLibrary())!.path).toBe("hash-map");
+  it("is null for the committed content, which has no guide yet", () => {
+    expect(latestGuide(loadLibrary())).toBeNull();
   });
 });

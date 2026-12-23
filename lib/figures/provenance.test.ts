@@ -84,14 +84,39 @@ describe("figureGuides", () => {
     expect(() => figureGuides(root)).toThrow(denied);
   });
 
+  // fs.existsSync says false for a path it may not look at, so it cannot tell missing from denied.
+  it("still fails on a root that is there but cannot be reached, rather than calling it missing", () => {
+    const parent = tempDir("guides-denied");
+    writeFiles(parent, { "guides/g/sources/Map.java": "" });
+    fs.chmodSync(parent, 0o000);
+    try {
+      expect(() => figureGuides(path.join(parent, "guides"))).toThrow(/EACCES/);
+    } finally {
+      fs.chmodSync(parent, 0o700);
+    }
+  });
+
+  it("still fails on a root that is there but cannot be read", () => {
+    const root = tempDir("guides-unreadable-root");
+    writeFiles(root, { "g/sources/Map.java": "" });
+    fs.chmodSync(root, 0o000);
+    try {
+      expect(() => figureGuides(root)).toThrow(/EACCES/);
+    } finally {
+      fs.chmodSync(root, 0o700);
+    }
+  });
+
   it("still fails on a root that is a file, not a folder", () => {
     const root = tempDir("guides-file");
     writeFiles(root, { guides: "" });
     expect(() => figureGuides(path.join(root, "guides"))).toThrow(/ENOTDIR/);
   });
 
-  it("finds the guide of every committed figure in the site's content by default", () => {
-    expect(figureGuides()).toEqual(guidesOf(COMMITTED_FIGURES.site).map((g) => path.join(CONTENT, g)));
+  // The site has no guide until the hash map returns, and a clone then has no content/guides.
+  it("finds no guide in the site's content by default, which holds none", () => {
+    expect(figureGuides()).toEqual([]);
+    expect(guidesOf(COMMITTED_FIGURES.site).map((g) => path.join(CONTENT, g))).toEqual([]);
   });
 
   it("finds the guide of every committed fixture figure", () => {

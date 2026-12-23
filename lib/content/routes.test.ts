@@ -23,10 +23,9 @@ const guide = (fields: Partial<Guide> = {}): Guide => ({
 const EMPTY: Library = { series: [], standalone: [], all: [], popular: [] };
 
 describe("routes", () => {
-  it("gives the real content two pages: the Lucene series, then the hash map guide", () => {
-    expect(routes(site).map((r) => r.slug.join("/"))).toEqual(["lucene", "hash-map"]);
+  it("gives the real content one page, the Lucene series, as it has no guide yet", () => {
+    expect(routes(site).map((r) => r.slug.join("/"))).toEqual(["lucene"]);
     expect(routes(site)[0]!.route).toEqual({ kind: "series", series: site.series[0] });
-    expect(routes(site)[1]!.route).toEqual({ kind: "guide", guide: site.all[0] });
   });
 
   it("gives each series a page, then each guide one at its path, series parts and standalone guides alike", () => {
@@ -43,13 +42,13 @@ describe("routes", () => {
 describe("resolve", () => {
   it("finds the series or the guide a slug names", () => {
     expect(resolve(site, ["lucene"])).toEqual({ kind: "series", series: site.series[0] });
-    expect(resolve(site, ["hash-map"])).toEqual({ kind: "guide", guide: site.all[0] });
     expect(resolve(fixtures, ["example", "first-part"])).toEqual({ kind: "guide", guide: at("example/first-part") });
     expect(resolve(fixtures, ["alone"])).toEqual({ kind: "guide", guide: at("alone") });
   });
 
   it("is null for a slug that names nothing, or names a guide only in part", () => {
     expect(resolve(site, ["nope"])).toBeNull();
+    expect(resolve(site, ["hash-map"])).toBeNull();
     expect(resolve(fixtures, ["first-part"])).toBeNull();
     expect(resolve(fixtures, ["example", "first-part", "more"])).toBeNull();
     expect(resolve(fixtures, [])).toBeNull();
@@ -58,7 +57,7 @@ describe("resolve", () => {
 
 describe("staticParams", () => {
   it("is one slug for each route", () => {
-    expect(staticParams(site)).toEqual([{ slug: ["lucene"] }, { slug: ["hash-map"] }]);
+    expect(staticParams(site)).toEqual([{ slug: ["lucene"] }]);
     expect(staticParams(fixtures)).toHaveLength(4);
   });
 

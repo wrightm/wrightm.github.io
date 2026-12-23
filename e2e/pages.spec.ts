@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
@@ -17,7 +18,6 @@ const EXPECTED = [
   "/",
   "/about/",
   "/guides/",
-  "/guides/hash-map/",
   "/guides/lucene/",
   "/kit/",
   // Next exports the not-found page twice. Nothing links to either copy, but both are built
@@ -36,11 +36,9 @@ const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
  * These numbers are Michael's: he accepted them on 2026-12-23, and a change to one is his to make.
  * Each is a measurement of the build on 2026-12-22 plus 15%, rounded up to a whole KB: the default
  * from the largest ordinary page, /guides/lucene/ at 760.2 KB, and the kit's from its own
- * 3,426.9 KB, most of it Mermaid and the ELK layout it loads to draw the six diagrams. The hash map
- * guide's is its measurement on 2026-12-22, 3,273.7 KB, plus 15%: Mermaid, for its one diagram,
- * is 1,486.3 KB of it.
+ * 3,426.9 KB, most of it Mermaid and the ELK layout it loads to draw the six diagrams.
  */
-const BUDGET_KB: Record<string, number> = { default: 875, "/kit/": 3941, "/guides/hash-map/": 3765 };
+const BUDGET_KB: Record<string, number> = { default: 875, "/kit/": 3941 };
 
 /** The pages that ask search engines not to index them: the kit, and Next's two copies of the not-found page. */
 const NOINDEX = ["/kit/", "/404/", "/_not-found/"];
@@ -170,12 +168,12 @@ test("the build exported exactly the pages the site should have", () => {
 });
 
 // The figure checks in the sweep below pass on a page with no figure, so make sure one has some.
+// The site has no guide yet, so the kit, with its fixture figures, is the one page that does.
 test("at least one built page carries a figure", () => {
   const withFigures = PAGES.filter((url) =>
     Array.from(targetsIn(fileFor(url)!).values()).some((steps) => typeof steps === "number"),
   );
-  expect(withFigures).toContain("/kit/");
-  expect(withFigures).toContain("/guides/hash-map/");
+  expect(withFigures).toEqual(["/kit/"]);
 });
 
 // A link to a step of a figure is checked by `resolves`, so check `resolves` against a real one:
@@ -202,6 +200,15 @@ test("an address with no page answers 404 with the not-found page", async ({ pag
 // A fresh clone with no guide has no content/guides folder at all, as git keeps no empty folder.
 test("committedStills finds no still in a guides folder that is not there", () => {
   expect(committedStills(path.join(ROOT, "content", "no-such-guides"))).toEqual([]);
+});
+
+test("committedStills finds no still in a guides folder that is there but empty", () => {
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), "no-guides-"));
+  try {
+    expect(committedStills(empty)).toEqual([]);
+  } finally {
+    fs.rmSync(empty, { recursive: true, force: true });
+  }
 });
 
 // The route writes each committed still to out/ as it is, the real guides' and the fixtures'

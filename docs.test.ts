@@ -150,6 +150,16 @@ const ELSEWHERE: Readonly<Record<string, string>> = {
   "scripts/check-diagrams.py": "the learning repo's diagram check, which runs there and not in this repo",
 };
 
+/**
+ * Folders a guide names that a clone does not have yet, as git keeps no empty folder. Each has its
+ * reason. Like ELSEWHERE, an entry no guide names fails, and so does one the repo now has, so an
+ * entry is dropped the day its folder returns.
+ */
+const NOT_YET: Readonly<Record<string, string>> = {
+  "content/guides":
+    "where a guide goes; the site has no guide until the hash map returns (docs/backlog.md), so a clone has no such folder",
+};
+
 /** The distinct repo paths a guide names that `exists` says are not there, except those `elsewhere` allows. */
 function missingPaths(
   text: string,
@@ -622,7 +632,7 @@ describe("the guides", () => {
     const exists = repoHas();
     const named = inlineCode(text).filter((span) => repoPath(span, top) !== null);
     expect(named.length).toBeGreaterThan(5);
-    expect(missingPaths(text, top, exists, ELSEWHERE)).toEqual([]);
+    expect(missingPaths(text, top, exists, { ...ELSEWHERE, ...NOT_YET })).toEqual([]);
   });
 
   it("name every path in the list of paths that live in another repo, and give each a reason", () => {
@@ -633,6 +643,16 @@ describe("the guides", () => {
   it("find no path of the list in this repo, so an entry is dropped once the file is copied here", () => {
     const exists = repoHas();
     expect(Object.keys(ELSEWHERE).filter((file) => exists(file))).toEqual([]);
+  });
+
+  it("name every folder in the list of folders a clone has none of yet, and give each a reason", () => {
+    expect(unusedElsewhere(CHECKED.map(read), topLevelNames(), NOT_YET)).toEqual([]);
+    for (const [file, reason] of Object.entries(NOT_YET)) expect(reason.length, file).toBeGreaterThan(10);
+  });
+
+  it("find no folder of that list in this repo, so an entry is dropped once its folder returns", () => {
+    const exists = repoHas();
+    expect(Object.keys(NOT_YET).filter((file) => exists(file))).toEqual([]);
   });
 
   it.each(GUIDES)("%s names the Node version package.json asks for", (guide) => {

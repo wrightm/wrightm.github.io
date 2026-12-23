@@ -25,17 +25,12 @@ describe("the homepage", () => {
     );
   });
 
-  it("shows the hash map as the latest guide, with its put figure and a link to read it", async () => {
+  it("has no latest guide and no figure, as there is no guide yet: the hero, then the series", async () => {
     const { default: Home } = await load();
     render(<Home />);
-    const latest = screen.getByRole("region", { name: "Latest guide" });
-    expect(latest.querySelector(".kicker")!.textContent).toBe("Latest · Guide");
-    expect(within(latest).getByRole("heading", { level: 2 }).textContent).toBe("Hash map: from a list of pairs to java.util.HashMap");
-    const figures = Array.from(latest.querySelectorAll("figure[data-figure]"));
-    expect(figures.map((f) => [f.id, f.getAttribute("data-steps")])).toEqual([["put", "13"]]);
-    const link = within(latest).getByRole("link", { name: "Read the guide →" });
-    expect(link.getAttribute("href")).toBe("/guides/hash-map/");
-    expect(figures[0]!.contains(link)).toBe(true);
+    expect(screen.queryByRole("region", { name: "Latest guide" })).toBeNull();
+    expect(screen.getByRole("main").querySelectorAll("figure")).toHaveLength(0);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Series"]);
   });
 
   it("has no popular list while popular.yaml is empty, and shows the Lucene series coming", async () => {

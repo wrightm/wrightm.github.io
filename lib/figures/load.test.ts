@@ -125,15 +125,17 @@ describe("tracePath and stillPath", () => {
 });
 
 describe("loadTrace", () => {
-  it("returns the validated trace from the site's content", () => {
-    const trace = ofKind(loadTrace(ID), "hash-table", ID);
+  it("reads from the root it is given", () => {
+    const trace = ofKind(loadTrace("g/t", guides()), "hash-table", "g/t");
     expect(trace.title).toBe("Five puts into an eight-bucket table");
     expect(trace.layout).toBe("chains");
     expect(trace.steps).toHaveLength(13);
   });
 
-  it("reads from the root it is given", () => {
-    expect(loadTrace("g/t", guides()).steps).toHaveLength(13);
+  // The site has no guide until the hash map returns, so the default root holds no trace: a
+  // fixture's id is looked for in content/guides, not in the fixtures.
+  it("looks in the site's content by default, not in the fixtures", () => {
+    expect(() => loadTrace("hash-table/put")).toThrow(new Error("hash-table/put.trace.json: no trace at hash-table/animations/put.trace.json"));
   });
 
   it.each([["put"], ["Hash-map/put"], [`${ID}/`], [`../${ID}`], [`x ${ID}`], [`${ID} x`]])(
@@ -218,20 +220,12 @@ describe("excerptsOf", () => {
     );
   });
 
-  it("reads the guide's sources from the site's content by default", () => {
-    const java = fs.readFileSync(path.join(CONTENT, "hash-map/sources/ChainedHashMap.java"), "utf8").split("\n");
-    const found = excerptsOf(loadTrace(ID), ID);
-    expect(Object.keys(found)).toEqual([
-      "ChainedHashMap.java:68",
-      "ChainedHashMap.java:85",
-      "ChainedHashMap.java:74",
-      "ChainedHashMap.java:79",
-    ]);
-    for (const excerpt of Object.values(found)) {
-      expect(excerpt.lines).toHaveLength(7);
-      expect(excerpt.start).toBe(excerpt.line - 3);
-      expect(excerpt.lines).toEqual(java.slice(excerpt.start - 1, excerpt.line + 3));
-    }
+  it("reads the guide's sources from the site's content by default, so a fixture's trace finds none there", () => {
+    const trace = loadTrace("hash-table/put", FIXTURE_GUIDES);
+    expect(Object.keys(excerptsOf(trace, "hash-table/put", FIXTURE_GUIDES))).toHaveLength(4);
+    expect(() => excerptsOf(trace, "hash-table/put")).toThrow(
+      new Error("hash-table/put.trace.json: source file not found: hash-table/sources/ChainedHashMap.java"),
+    );
   });
 
   // The traces and the Java file are copied from one commit, so every line a step quotes is there.
@@ -247,8 +241,9 @@ describe("excerptsOf", () => {
 });
 
 describe("figureIds", () => {
-  it("lists every committed trace in the site's content, sorted", () => {
-    expect(figureIds()).toEqual(["hash-map/high-bits", "hash-map/put", "hash-map/resize"]);
+  // The site has no guide until the hash map returns, and a clone then has no content/guides.
+  it("lists no trace in the site's content by default, which holds no guide", () => {
+    expect(figureIds()).toEqual([]);
   });
 
   it("finds traces in nested guides, ignores every other file, and sorts the ids", () => {
@@ -302,6 +297,29 @@ describe("figureIds", () => {
       return real(...args);
     }) as typeof real);
     expect(() => figureIds(root)).toThrow(denied);
+  });
+
+  // fs.existsSync says false for a path it may not look at, so it cannot tell missing from denied.
+  it("still fails on a root that is there but cannot be reached, rather than calling it missing", () => {
+    const parent = tempDir("figure-ids-denied");
+    writeFiles(parent, { "guides/g/animations/t.trace.json": "{}" });
+    fs.chmodSync(parent, 0o000);
+    try {
+      expect(() => figureIds(path.join(parent, "guides"))).toThrow(/EACCES/);
+    } finally {
+      fs.chmodSync(parent, 0o700);
+    }
+  });
+
+  it("still fails on a root that is there but cannot be read", () => {
+    const root = tempDir("figure-ids-unreadable-root");
+    writeFiles(root, { "g/animations/t.trace.json": "{}" });
+    fs.chmodSync(root, 0o000);
+    try {
+      expect(() => figureIds(root)).toThrow(/EACCES/);
+    } finally {
+      fs.chmodSync(root, 0o700);
+    }
   });
 
   it("still fails on a root that is a file, not a folder", () => {

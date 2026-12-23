@@ -1032,16 +1032,6 @@ test.describe("the guide pages", () => {
     await expect(page).toHaveTitle("The Definitive Guide to Lucene · Michael Wright");
   });
 
-  test("the guides page lists the hash map as a standalone guide, and leads to its page", async ({ page }) => {
-    await page.goto("/guides/");
-    const standalone = page.getByRole("region", { name: "Standalone guides" });
-    await expect(standalone.getByRole("listitem")).toHaveCount(1);
-    await standalone.getByRole("link", { name: "Hash map: from a list of pairs to java.util.HashMap" }).click();
-    await expect(page).toHaveURL(/\/guides\/hash-map\/$/);
-    await expect(page.locator("h1")).toHaveText("Hash map: from a list of pairs to java.util.HashMap");
-    await expect(page).toHaveTitle("Hash map: from a list of pairs to java.util.HashMap · Michael Wright");
-  });
-
   test.describe("with JavaScript off", () => {
     test.use({ javaScriptEnabled: false });
 
@@ -1051,143 +1041,6 @@ test.describe("the guide pages", () => {
       await expect(still).toBeVisible();
       await expect.poll(() => still.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
       await expect(part(page).locator("ol > li[id^='part-put-']").first()).toBeVisible();
-    });
-  });
-});
-
-test.describe("the hash map guide", () => {
-  const URL_PATH = "/guides/hash-map/";
-  const SITE = "https://wrightm.github.io";
-  const PROVENANCE = JSON.parse(
-    fs.readFileSync(path.resolve(import.meta.dirname, "../content/guides/hash-map/provenance.json"), "utf8"),
-  ) as { repo: string; commit: string };
-  const figure = (page: Page, name: string) => page.locator(`figure#${name}[data-figure]`);
-
-  test("has three figures, put, resize and high-bits, with 13, 43 and 32 steps", async ({ page }) => {
-    await page.goto(URL_PATH);
-    const figures = await page
-      .locator("figure[data-figure]")
-      .evaluateAll((els) => els.map((el) => [el.id, el.getAttribute("data-steps")]));
-    expect(figures).toEqual([
-      ["put", "13"],
-      ["resize", "43"],
-      ["high-bits", "32"],
-    ]);
-  });
-
-  test("draws its Mermaid diagram, with no source left showing", async ({ page }) => {
-    await page.goto(URL_PATH);
-    const diagram = page.locator(".prose .mermaid-diagram svg");
-    await expect(diagram).toHaveCount(1);
-    await expect(page.locator(".prose pre.mermaid-source")).toHaveCount(0);
-    await expect(diagram).toContainText("carol → 27");
-    await expect(diagram).toContainText("table (length 8)");
-  });
-
-  // At 1280 in Chrome and Safari, and on the phone: each project runs these.
-  test("leaves every table a table, in a named region reached by Tab, names every code block, and breaks no WCAG rule there", async ({
-    page,
-  }) => {
-    await page.goto(URL_PATH);
-    // Wait for the diagram, so its source has gone and only the article's own code blocks are left.
-    await expect(page.locator(".prose .mermaid-diagram svg")).toHaveCount(1);
-    const tables = await page.locator(".prose table").evaluateAll((els) =>
-      els.map((table) => ({
-        display: getComputedStyle(table).display,
-        region: table.parentElement!.matches('[data-scroll="table"][role="region"][tabindex="0"][aria-label^="Table: "]'),
-      })),
-    );
-    expect(tables).toEqual(Array(4).fill({ display: "table", region: true }));
-    await expect(page.locator(".prose").getByRole("table")).toHaveCount(4);
-    const code = await page
-      .locator(".prose pre")
-      .evaluateAll((els) => els.map((pre) => pre.matches('[data-scroll="code"][role="region"][tabindex="0"][aria-label^="Code block"]')));
-    expect(code).toEqual(Array(5).fill(true));
-    const { violations } = await new AxeBuilder({ page })
-      .include(".prose [data-scroll]")
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-      .analyze();
-    expect(violations.map((v) => ({ rule: v.id, targets: v.nodes.map((node) => node.target.join(" ")) }))).toEqual([]);
-  });
-
-  test("keeps every piece of code inside a table on one line", async ({ page }) => {
-    await page.goto(URL_PATH);
-    const code = await page
-      .locator(".prose :is(td, th) code")
-      .evaluateAll((els) => els.map((el) => ({ text: el.textContent, lines: el.getClientRects().length })));
-    expect(code).toHaveLength(29);
-    expect(code.filter((c) => c.lines !== 1)).toEqual([]);
-  });
-
-  test("does not scroll sideways at 360 wide, with its tables kept whole", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
-    await page.goto(URL_PATH);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
-    const broken = await page
-      .locator(".prose :is(td, th) code")
-      .evaluateAll((els) => els.filter((el) => el.getClientRects().length !== 1).map((el) => el.textContent));
-    expect(broken).toEqual([]);
-  });
-
-  test("marks its bulleted lists with discs and its numbered lists with numbers, indented, in the body's type", async ({ page }) => {
-    await page.goto(URL_PATH);
-    const look = (selector: string) =>
-      page.locator(selector).first().evaluate((list) => {
-        const s = getComputedStyle(list);
-        const p = getComputedStyle(document.querySelector(".prose > p")!);
-        const item = list.querySelector("li")!;
-        return {
-          marker: s.listStyleType,
-          position: s.listStylePosition,
-          indented: item.getBoundingClientRect().left - list.parentElement!.getBoundingClientRect().left > 0,
-          sameType: [s.fontSize, s.lineHeight].join() === [p.fontSize, p.lineHeight].join(),
-          spacing: [s.marginTop, s.marginBottom].join() === [p.marginTop, p.marginBottom].join(),
-        };
-      });
-    const expected = { position: "outside", indented: true, sameType: true, spacing: true };
-    expect(await look(".prose > ul")).toEqual({ marker: "disc", ...expected });
-    expect(await look(".prose > ol")).toEqual({ marker: "decimal", ...expected });
-  });
-
-  test("#resize-17 opens resize at step 17 and leaves put at step 1", async ({ page }) => {
-    await page.goto(`${URL_PATH}#resize-17`);
-    await expect(figure(page, "resize").locator("[aria-live] b")).toHaveText("Step 17 of 43");
-    await expect(figure(page, "put").locator("[aria-live] b")).toHaveText("Step 1 of 13");
-    await expect(figure(page, "resize")).toBeInViewport();
-  });
-
-  test("links to the learning repo only at the commit its figures were recorded from", async ({ page }) => {
-    await page.goto(URL_PATH);
-    const repo = `https://github.com/${PROVENANCE.repo}/`;
-    const links = await page.$$eval("a[href]", (as) => as.map((a) => (a as HTMLAnchorElement).href));
-    const toRepo = links.filter((href) => href.startsWith(repo));
-    expect(toRepo.length).toBeGreaterThan(0);
-    const pinned = [`${repo}blob/${PROVENANCE.commit}/`, `${repo}tree/${PROVENANCE.commit}/`];
-    expect(toRepo.filter((href) => !pinned.some((start) => href.startsWith(start)))).toEqual([]);
-  });
-
-  test("names its own address as canonical, and its share image is a PNG in out/", async ({ page, request }) => {
-    await page.goto(URL_PATH);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}${URL_PATH}`);
-    const image = await page.locator('meta[property="og:image"]').getAttribute("content");
-    expect(image).toBe(`${SITE}/og/hash-map/image.png`);
-    const file = path.resolve(import.meta.dirname, "..", "out", new URL(image!).pathname.slice(1));
-    const png = fs.readFileSync(file);
-    expect(png.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true);
-    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
-    const served = await request.get(new URL(image!).pathname);
-    expect(served.status()).toBe(200);
-    expect(served.headers()["content-type"]).toBe("image/png");
-  });
-
-  test("carries its JSON-LD: an Article headlined with its title", async ({ page }) => {
-    await page.goto(URL_PATH);
-    const json = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
-    expect(json).toMatchObject({
-      "@type": "Article",
-      headline: "Hash map: from a list of pairs to java.util.HashMap",
-      datePublished: "2026-11-18",
-      image: `${SITE}/og/hash-map/image.png`,
     });
   });
 });
@@ -1227,21 +1080,16 @@ test.describe("the kit's homepage", () => {
 });
 
 test.describe("the homepage", () => {
-  test("has the hero, then the hash map as the latest guide, then Series with Lucene in progress, and no popular list yet", async ({ page }) => {
+  test("has the hero, then Series with Lucene in progress, and no latest guide or popular list yet", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("h1")).toHaveText("Physicist turned engineer. I take hard systems apart and show how they work.");
     await expect(page.locator(".hero p")).toHaveText(
       "Senior Staff Software Engineer @ FanDuel. I used to search for the Higgs boson at CERN. Now I contribute to open source, build distributed systems and write guides you can step through.",
     );
-    const latest = page.getByRole("region", { name: "Latest guide" });
-    await expect(latest.locator("h2")).toHaveText("Hash map: from a list of pairs to java.util.HashMap");
-    const figure = latest.locator("figure#put[data-figure]");
-    await expect(figure).toHaveAttribute("data-steps", "13");
-    await expect(figure.getByRole("link", { name: "Read the guide →" })).toHaveAttribute("href", "/guides/hash-map/");
-    await hydratedFigure(figure);
-    await figure.getByRole("button", { name: "Next" }).click();
-    await expect(figure.locator("[aria-live] b")).toHaveText("Step 2 of 13");
+    await expect(page.getByRole("region", { name: "Latest guide" })).toHaveCount(0);
+    await expect(page.locator("main figure")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Popular on LinkedIn" })).toHaveCount(0);
+    await expect(page.locator("main h2")).toHaveText(["Series"]);
     const series = page.getByRole("region", { name: "Series" });
     await expect(series).toContainText("In progress, first part coming");
     await expect(page.locator("main")).not.toContainText(/opensearch/i);
@@ -1271,7 +1119,7 @@ test.describe("the about page", () => {
 test.describe("what search engines and readers of feeds see", () => {
   const SITE = "https://wrightm.github.io";
 
-  for (const url of ["/", "/guides/", "/guides/lucene/", "/guides/hash-map/", "/about/"]) {
+  for (const url of ["/", "/guides/", "/guides/lucene/", "/about/"]) {
     test(`${url} names its own address as canonical, and links to the feed`, async ({ page }) => {
       await page.goto(url);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}${url}`);
@@ -1287,22 +1135,21 @@ test.describe("what search engines and readers of feeds see", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   });
 
-  test("/feed.xml is an Atom feed with the hash map as its one entry, dated by it", async ({ request }) => {
+  test("/feed.xml is an Atom feed with no entry yet, dated the day it started", async ({ request }) => {
     const response = await request.get("/feed.xml");
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toMatch(/xml/);
     const xml = await response.text();
     expect(xml).toContain('<feed xmlns="http://www.w3.org/2005/Atom">');
-    expect(xml.match(/<entry>/g)).toHaveLength(1);
-    expect(xml).toContain(`<id>${SITE}/guides/hash-map/</id>`);
-    expect(xml).toContain("<title>Hash map: from a list of pairs to java.util.HashMap</title>");
-    expect(xml.match(/<updated>[^<]*<\/updated>/g)).toEqual(["<updated>2026-11-18T00:00:00Z</updated>", "<updated>2026-11-18T00:00:00Z</updated>"]);
+    expect(xml).not.toContain("<entry>");
+    expect(xml.match(/<updated>[^<]*<\/updated>/g)).toEqual(["<updated>2026-12-19T00:00:00Z</updated>"]);
     expect(fs.readFileSync(path.resolve(import.meta.dirname, "..", "out", "feed.xml"), "utf8")).toBe(xml);
   });
 
-  test("/sitemap.xml lists the pages, and not the kit", async ({ request }) => {
+  test("/sitemap.xml lists the four pages, and not the kit", async ({ request }) => {
     const xml = await (await request.get("/sitemap.xml")).text();
-    for (const url of ["/", "/guides/", "/about/", "/guides/lucene/", "/guides/hash-map/"]) expect(xml).toContain(`<loc>${SITE}${url}</loc>`);
+    expect(xml.match(/<loc>[^<]*<\/loc>/g)).toEqual(["/", "/guides/", "/about/", "/guides/lucene/"].map((url) => `<loc>${SITE}${url}</loc>`));
+    expect(xml).not.toContain("/guides/hash-map/");
     expect(xml).not.toContain("/kit/");
   });
 
