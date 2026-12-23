@@ -39,6 +39,21 @@ test("the page title is set in Newsreader", async ({ page }) => {
   expect(loaded).toContain("Newsreader");
 });
 
+// A weight with no face of its own is drawn from the nearest one the browser has, so check() and
+// the computed weight both pass without it. Ask for the face itself: declared, and loaded for use.
+test("a figure's buttons are set in IBM Plex Sans 500, from a face of that weight", async ({ page }) => {
+  await page.goto("/kit/");
+  const next = page.locator("figure[data-figure]").first().getByRole("button", { name: "Next" });
+  expect(await next.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("500");
+  await page.evaluate(() => document.fonts.ready);
+  const faces = await page.evaluate(() =>
+    Array.from(document.fonts)
+      .filter((f) => f.family.replace(/"/g, "") === "IBM Plex Sans" && f.status === "loaded")
+      .map((f) => f.weight),
+  );
+  expect(faces).toContain("500");
+});
+
 test.describe("the look", () => {
   test("the page is set in the notebook's type and colours", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -547,7 +562,7 @@ test.describe("the figure frame", () => {
       .evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(next).toBe("rgb(200, 64, 30)");
     const dot = await figureOn(page)
-      .locator(".dots .on")
+      .locator('.dots [data-reached="true"]')
       .first()
       .evaluate((el) => {
         const s = getComputedStyle(el);

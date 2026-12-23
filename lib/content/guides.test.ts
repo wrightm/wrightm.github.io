@@ -244,6 +244,14 @@ describe("loadLibrary", () => {
       );
     });
 
+    it("on a provenance.json whose repo or commit is not one, naming it, before comparing it with the source", () => {
+      const root = content({ g: page("2026-01-01", [`source: https://github.com/o/r/blob/${COMMIT}/x/`]) });
+      writeFiles(root, { "guides/g/provenance.json": JSON.stringify({ commit: "main", files: {} }) });
+      expect(failure(root)).toBe(
+        'guides/g/provenance.json: repo must be <owner>/<name> on GitHub, found undefined; guides/g/provenance.json: commit must be 40 lower-case hexadecimal characters, found "main"',
+      );
+    });
+
     it("on a provenance.json that is not JSON, naming it", () => {
       const root = content({ g: page("2026-01-01", [`source: https://github.com/o/r/blob/${COMMIT}/x/`]) });
       writeFiles(root, { "guides/g/provenance.json": "{" });

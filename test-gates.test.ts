@@ -144,25 +144,33 @@ describe("isStrykerSetup", () => {
 });
 
 describe("the test gates", () => {
-  const files = sourceFiles();
+  let found: string[] | undefined;
+  /** The source files, found once, when a test first asks, so that a fault fails a test and not the file. */
+  const files = () => (found ??= sourceFiles());
 
   it("find the site's source files", () => {
-    expect(files).toContain("lib/site.ts");
-    expect(files).toContain("stryker.ignorers.mjs");
-    expect(files).not.toContain("vitest.config.ts");
+    expect(files()).toContain("lib/site.ts");
+    expect(files()).toContain("stryker.ignorers.mjs");
+    expect(files()).not.toContain("vitest.config.ts");
+  });
+
+  // The skipped folders are the site's own, at its root. A source folder deeper down that shares a
+  // name with one, as lib/content shares content's, is still searched.
+  it.each(["lib/content/frontmatter.ts", "lib/content/guides.ts"])("find %s, below a folder named like a skipped one", (file) => {
+    expect(files()).toContain(file);
   });
 
   it("measure the coverage of every source file, unless it is left out with a reason", () => {
-    expect(files.filter((file) => !isCovered(file) && !(file in NOT_COVERED))).toEqual([]);
+    expect(files().filter((file) => !isCovered(file) && !(file in NOT_COVERED))).toEqual([]);
   });
 
   it("mutate every source file, unless it is left out with a reason", () => {
-    expect(files.filter((file) => !isMutated(file) && !(file in NOT_MUTATED))).toEqual([]);
+    expect(files().filter((file) => !isMutated(file) && !(file in NOT_MUTATED))).toEqual([]);
   });
 
   it("leave out only files that exist and that the gate would otherwise miss", () => {
-    expect(Object.keys(NOT_COVERED).filter((file) => !files.includes(file) || isCovered(file))).toEqual([]);
-    expect(Object.keys(NOT_MUTATED).filter((file) => !files.includes(file) || isMutated(file))).toEqual([]);
+    expect(Object.keys(NOT_COVERED).filter((file) => !files().includes(file) || isCovered(file))).toEqual([]);
+    expect(Object.keys(NOT_MUTATED).filter((file) => !files().includes(file) || isMutated(file))).toEqual([]);
   });
 });
 

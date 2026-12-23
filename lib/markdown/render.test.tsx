@@ -69,6 +69,23 @@ describe("renderMarkdown", () => {
     expect(body.innerHTML).toBe('<pre data-scroll="code" role="region" aria-label="Code block" tabindex="0"><code>a\n</code></pre>');
   });
 
+  // A screen reader lists regions by name, so a page of several code blocks named alike gives a list
+  // of one name repeated. Each is numbered, in the order of the page, wherever it stands.
+  it("numbers the code blocks when a body has more than one, in the order they stand, inside lists too", async () => {
+    const body = await page("```java\na\n```\n\n- one\n\n  ```\n  b\n  ```\n\n<pre>c</pre>\n\n```py\nd\n```\n");
+    expect(Array.from(body.querySelectorAll("pre"), (pre) => pre.getAttribute("aria-label"))).toEqual([
+      "Code block 1 of 4: java",
+      "Code block 2 of 4",
+      "Code block 3 of 4",
+      "Code block 4 of 4: py",
+    ]);
+  });
+
+  it("counts no Mermaid source among the code blocks", async () => {
+    const body = await page("```mermaid\nflowchart LR\n    a --> b\n```\n\n```java\na\n```\n");
+    expect(body.querySelector("pre[data-scroll]")!.getAttribute("aria-label")).toBe("Code block: java");
+  });
+
   it("names a code block by the class that gives its language, whatever other classes its code carries", async () => {
     const body = await page('<pre><code class="x language-py">a</code></pre>\n');
     expect(body.querySelector("pre")!.getAttribute("aria-label")).toBe("Code block: py");

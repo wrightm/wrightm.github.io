@@ -134,12 +134,12 @@ describe("FigureFrame", () => {
     render(<Frame />);
     const dots = screen.getByRole("figure").querySelector(".dots")!;
     expect(dots.getAttribute("aria-hidden")).toBe("true");
-    const classes = () => Array.from(dots.children).map((dot) => dot.className);
-    expect(classes()).toEqual(["dot on", "dot", "dot"]);
+    const reached = () => Array.from(dots.children).map((dot) => [dot.className, dot.getAttribute("data-reached")]);
+    expect(reached()).toEqual([["dot", "true"], ["dot", "false"], ["dot", "false"]]);
     fireEvent.click(button("Next"));
-    expect(classes()).toEqual(["dot on", "dot on", "dot"]);
+    expect(reached()).toEqual([["dot", "true"], ["dot", "true"], ["dot", "false"]]);
     fireEvent.click(button("Next"));
-    expect(classes()).toEqual(["dot on", "dot on", "dot on"]);
+    expect(reached()).toEqual([["dot", "true"], ["dot", "true"], ["dot", "true"]]);
   });
 
   it("ArrowRight and ArrowLeft on the focused figure move a step, and stop the page scrolling", () => {
@@ -466,7 +466,7 @@ describe("FigureFrame", () => {
     expect(screen.getByTestId("stage").textContent).toBe("caption 1|false");
     expect(button("Back").getAttribute("aria-disabled")).toBe("true");
     expect(button("Next").getAttribute("aria-disabled")).toBe("true");
-    expect(Array.from(document.querySelectorAll(".dots > *")).map((dot) => dot.className)).toEqual(["dot on"]);
+    expect(Array.from(document.querySelectorAll(".dots > *")).map((dot) => dot.getAttribute("data-reached"))).toEqual(["true"]);
     fireEvent.click(button("Next"));
     fireEvent.keyDown(screen.getByRole("figure"), { key: "ArrowRight" });
     expect(stepLabel()).toBe("Step 1 of 1");

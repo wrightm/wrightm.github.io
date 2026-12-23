@@ -30,7 +30,7 @@ function section(name: string): HTMLElement {
   return screen.getByRole("region", { name });
 }
 
-describe("the kit page", async () => {
+describe("the kit page", () => {
   it("is titled Kit and has that as its one h1, in the text column", async () => {
     expect(metadata.title).toBe("Kit");
     render(await Kit());

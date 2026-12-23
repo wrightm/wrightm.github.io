@@ -38,6 +38,11 @@ describe("splitFrontMatter", () => {
     expect(splitFrontMatter(page([...MINIMUM, `source: ${source}`]), FILE).data.source).toBe(source);
   });
 
+  it("accepts a folder whose name starts with a dot, such as .github", () => {
+    const source = `https://github.com/o/r/blob/${"a".repeat(40)}/.github/x.y/`;
+    expect(splitFrontMatter(page([...MINIMUM, `source: ${source}`]), FILE).data.source).toBe(source);
+  });
+
   it("has no source unless one is given", () => {
     expect(splitFrontMatter(page(MINIMUM), FILE).data).not.toHaveProperty("source");
   });
@@ -199,6 +204,10 @@ describe("splitFrontMatter", () => {
       ["text before the address", `see https://github.com/o/r/blob/${"a".repeat(40)}/x/`],
       ["a number", "5"],
       ["an empty value", "''"],
+      ["a folder that climbs out with ..", `https://github.com/o/r/blob/${"a".repeat(40)}/x/../`],
+      ["a folder named .", `https://github.com/o/r/blob/${"a".repeat(40)}/./x/`],
+      ["a folder of three dots", `https://github.com/o/r/blob/${"a".repeat(40)}/.../`],
+      ["a list holding a good address", `["https://github.com/o/r/blob/${"a".repeat(40)}/x/"]`],
     ])("on a source that is %s", (_what, source) => {
       expect(failure(page([...MINIMUM, `source: ${source}`]))).toMatch(
         new RegExp(

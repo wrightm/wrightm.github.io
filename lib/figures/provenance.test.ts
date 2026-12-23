@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { COMMITTED_FIGURES, guidesOf } from "../../test/figures";
 import { tempDir, writeFiles } from "../../test/temp";
 import { CONTENT, FIGURE_ROOTS, FIXTURE_GUIDES } from "./load";
-import { checkProvenance, figureGuides } from "./provenance";
+import { checkProvenance, figureGuides, originProblems } from "./provenance";
 
 const COMMIT = "182132d30a7c2cee4b3b3a2fc6a37be3ccd9c9ed";
 const sha = (text: string) => crypto.createHash("sha256").update(text).digest("hex");
@@ -152,6 +152,15 @@ describe("checkProvenance", () => {
     },
   );
 
+  it.each([["wrightm"], ["wrightm/"], ["/x"], ["a/b/c"], ["a b/c"], [""], [undefined], [7], [["a/b"]]])(
+    "fails a repo that is not an owner and a name on GitHub: %j",
+    (repo) => {
+      expect(checkProvenance(guide({ ...provenanceOf(FILES), repo }))).toEqual([
+        `g/provenance.json: repo must be <owner>/<name> on GitHub, found ${JSON.stringify(repo)}`,
+      ]);
+    },
+  );
+
   it.each([[undefined], [null], [[]], ["x"], [{ "sources/Map.java": 1 }],
     [{ "sources/Map.java": [sha(FILES["sources/Map.java"])] }],
     [{ "sources/Map.java": "not a SHA-256" }],
@@ -171,5 +180,18 @@ describe("checkProvenance", () => {
 
   it("passes a guide with no figures and no provenance.json", () => {
     expect(checkProvenance(guide(null, { "notes.md": "" }))).toEqual([]);
+  });
+});
+
+describe("originProblems", () => {
+  it("passes a repo of an owner and a name, and a full commit", () => {
+    expect(originProblems({ repo: "o.x/r-1_2", commit: COMMIT }, "p")).toEqual([]);
+  });
+
+  it("names each of a bad repo and a bad commit, after the file it was shown as", () => {
+    expect(originProblems({ repo: "o", commit: "abc" }, "p")).toEqual([
+      'p: repo must be <owner>/<name> on GitHub, found "o"',
+      'p: commit must be 40 lower-case hexadecimal characters, found "abc"',
+    ]);
   });
 });
