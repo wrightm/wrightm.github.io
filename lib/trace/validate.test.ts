@@ -2,8 +2,8 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import type { HashTableTrace, Trace, TraceOf } from "./types";
 import { ofKind, validateTrace } from "./validate";
 
-// A small valid trace, kept here because the mutation sandbox does not copy /fixtures.
-// Untyped: each test breaks the parsed trace in its own way.
+// A small valid trace, written here so each test can break it in its own way (the mutation
+// sandbox copies fixtures/ too; stryker.config.mjs says why). Untyped for the same reason.
 const load = (): any => ({
   version: 1,
   id: "put",
