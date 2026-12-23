@@ -42,6 +42,7 @@ const CONFIG_FILES = new Set([
   "playwright.config.ts",
   "postcss.config.mjs",
   "stryker.config.mjs",
+  "stryker.full.config.mjs",
   "vitest.config.ts",
 ]);
 

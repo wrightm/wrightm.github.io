@@ -14,7 +14,7 @@
     "links:outside": "tsx scripts/run/check-outside-links.ts",
     "e2e": "playwright test",
     "mutation": "stryker run",
-    "mutation:full": "stryker run --force",
+    "mutation:full": "stryker run stryker.full.config.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",

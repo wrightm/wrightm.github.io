@@ -37,8 +37,9 @@ export default {
   thresholds: { high: 100, low: 100, break: 100 },
   // `pnpm mutation` reruns only mutants whose code or tests changed since the last run. That is for
   // quick iteration only: it can reuse a stale result (say, when a helper the mutated code calls
-  // changes) and be wrong either way. `pnpm verify` runs `pnpm mutation:full`, which forces every
-  // mutant, and CI starts without the git-ignored state file, so both run everything.
+  // changes) and be wrong either way, and it keeps the results of files it no longer mutates.
+  // `pnpm verify` and CI run `pnpm mutation:full`, which uses stryker.full.config.mjs: these
+  // settings with this file switched off, so nothing an iteration run left can reach it.
   incremental: true,
   incrementalFile: "reports/stryker-incremental.json",
   // TypeScript 7 has no JavaScript API, so Stryker's TypeScript checker cannot load it and the

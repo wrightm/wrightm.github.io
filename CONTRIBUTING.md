@@ -56,7 +56,7 @@ Work on a branch and open a pull request. `main` deploys the site when it change
 `pnpm verify` runs, in order, stopping at the first failure: `pnpm spell`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm build`, `pnpm exec playwright test` and `pnpm mutation:full`. Run it before you push. The pull request runs the same steps in `.github/workflows/site.yml`, in two jobs: `site build` for the first five and `mutation` for the last. `workflows.test.ts` fails if CI and `pnpm verify` drift apart. The gates are:
 
 - Coverage of 100% for statements, branches, functions and lines. `vitest.config.ts` names the source folders it measures, and `test-gates.test.ts` fails on a source file that coverage or mutation does not see.
-- Every mutant killed, with the threshold in `stryker.config.mjs`. `pnpm mutation` is incremental and only for iteration. `pnpm verify` and CI run every mutant.
+- Every mutant killed, with the threshold in `stryker.config.mjs`. `pnpm mutation` is incremental and only for iteration. `pnpm verify` and CI run every mutant with `stryker.full.config.mjs`, which reads no incremental file.
 - Every built page tested by Playwright in three browsers, with a page weight budget in `e2e/pages.spec.ts`. The budgets are provisional until the owner sets them.
 - This guide, `README.md` and `CLAUDE.md` checked by `docs.test.ts`: the `pnpm` scripts they name exist, the steps of `pnpm verify` are the script's, the paths they name exist, and the Node and pnpm versions are `package.json`'s. The figures skill is checked by the same rules, apart from the versions, and must carry the spec's library table word for word.
 
