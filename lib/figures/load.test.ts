@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { COMMITTED_FIGURES } from "../../test/figures";
 import { tempDir, writeFiles } from "../../test/temp";
 import type { Step, Trace } from "../trace/types";
 import { ofKind } from "../trace/validate";
@@ -83,13 +84,12 @@ describe("listFigures", () => {
     expect(listFigures([path.join(a!, "nope"), a!])).toEqual([{ id: "g/t", root: a }]);
   });
 
-  it("lists the site's three hash map figures and the fixture figure, by default", () => {
-    expect(listFigures()).toEqual([
-      { id: "example/first-part/put", root: FIXTURE_GUIDES },
-      { id: "hash-map/high-bits", root: CONTENT },
-      { id: "hash-map/put", root: CONTENT },
-      { id: "hash-map/resize", root: CONTENT },
-    ]);
+  it("lists every committed figure with its root, by default", () => {
+    const expected = [
+      ...COMMITTED_FIGURES.site.map((id) => ({ id, root: CONTENT })),
+      ...COMMITTED_FIGURES.fixtures.map((id) => ({ id, root: FIXTURE_GUIDES })),
+    ].sort((a, b) => (a.id < b.id ? -1 : 1));
+    expect(listFigures()).toEqual(expected);
   });
 
   it("fails, naming both traces, when one id is in two roots", () => {

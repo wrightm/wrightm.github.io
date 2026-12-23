@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIXTURE_GUIDES, stillPath } from "../../../lib/figures/load";
+import { committedFigureIds } from "../../../test/figures";
 import { dynamic, generateStaticParams, GET } from "./route";
 
 const ask = (...id: string[]) =>
@@ -12,12 +13,7 @@ describe("the stills route", () => {
   });
 
   it("is built once for each figure, with .svg on the last part", () => {
-    expect(generateStaticParams()).toEqual([
-      { id: ["example", "first-part", "put.svg"] },
-      { id: ["hash-map", "high-bits.svg"] },
-      { id: ["hash-map", "put.svg"] },
-      { id: ["hash-map", "resize.svg"] },
-    ]);
+    expect(generateStaticParams()).toEqual(committedFigureIds().map((id) => ({ id: `${id}.svg`.split("/") })));
   });
 
   it.each(["high-bits", "put", "resize"])("answers %s with its committed still", async (name) => {

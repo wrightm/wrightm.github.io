@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { COMMITTED_FIGURES, guidesOf } from "../../test/figures";
 import { tempDir, writeFiles } from "../../test/temp";
 import { CONTENT, FIGURE_ROOTS, FIXTURE_GUIDES } from "./load";
 import { checkProvenance, figureGuides } from "./provenance";
@@ -62,12 +63,12 @@ describe("figureGuides", () => {
     expect(figureGuides(root)).toEqual(["a-b", "a/c", "z"].map((g) => path.join(root, g)));
   });
 
-  it("finds the hash map guide in the site's content by default", () => {
-    expect(figureGuides()).toEqual([path.join(CONTENT, "hash-map")]);
+  it("finds the guide of every committed figure in the site's content by default", () => {
+    expect(figureGuides()).toEqual(guidesOf(COMMITTED_FIGURES.site).map((g) => path.join(CONTENT, g)));
   });
 
-  it("finds the fixture part that has a figure", () => {
-    expect(figureGuides(FIXTURE_GUIDES)).toEqual([path.join(FIXTURE_GUIDES, "example/first-part")]);
+  it("finds the guide of every committed fixture figure", () => {
+    expect(figureGuides(FIXTURE_GUIDES)).toEqual(guidesOf(COMMITTED_FIGURES.fixtures).map((g) => path.join(FIXTURE_GUIDES, g)));
   });
 });
 
@@ -78,7 +79,7 @@ describe("checkProvenance", () => {
 
   it("passes the committed guides", () => {
     const guides = FIGURE_ROOTS.flatMap((root) => figureGuides(root));
-    expect(guides).toHaveLength(2);
+    expect(guides).toHaveLength(guidesOf(COMMITTED_FIGURES.site).length + guidesOf(COMMITTED_FIGURES.fixtures).length);
     for (const dir of guides) expect(checkProvenance(dir), dir).toEqual([]);
   });
 

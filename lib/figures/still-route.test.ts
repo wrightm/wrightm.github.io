@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { committedFigureIds } from "../../test/figures";
 import { tempDir, writeFiles } from "../../test/temp";
 import { CONTENT, FIXTURE_GUIDES, stillPath } from "./load";
 import { stillParams, stillResponse } from "./still-route";
@@ -38,13 +39,8 @@ describe("stillParams", () => {
     expect(stillParams([guides(), other])).toContainEqual({ id: ["g", "t.svg"] });
   });
 
-  it("lists the site's three hash map stills and the fixture's", () => {
-    expect(stillParams()).toEqual([
-      { id: ["example", "first-part", "put.svg"] },
-      { id: ["hash-map", "high-bits.svg"] },
-      { id: ["hash-map", "put.svg"] },
-      { id: ["hash-map", "resize.svg"] },
-    ]);
+  it("lists the still of every committed figure", () => {
+    expect(stillParams()).toEqual(committedFigureIds().map((id) => ({ id: `${id}.svg`.split("/") })));
   });
 });
 

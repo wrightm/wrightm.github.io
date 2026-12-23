@@ -3,6 +3,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 import { unaccounted } from "../lib/page-weight";
+import { committedFigureIds } from "../test/figures";
 
 // One smoke test per page the build exported: every `index.html` under out/ is a page, so a new
 // page is covered the moment it is built.
@@ -204,12 +205,7 @@ test("each exported still is the committed still, served as image/svg+xml", asyn
     ...committedStills(path.join(ROOT, "content", "guides")),
     ...committedStills(path.join(ROOT, "fixtures", "content", "guides")),
   ].sort((a, b) => a.id.localeCompare(b.id));
-  expect(committed.map((still) => still.id)).toEqual([
-    "example/first-part/put",
-    "hash-map/high-bits",
-    "hash-map/put",
-    "hash-map/resize",
-  ]);
+  expect(committed.map((still) => still.id)).toEqual(committedFigureIds());
   for (const { id, file } of committed) {
     const bytes = fs.readFileSync(file);
     expect(fs.readFileSync(path.join(OUT, "figures", `${id}.svg`)).equals(bytes), `out/figures/${id}.svg`).toBe(true);
