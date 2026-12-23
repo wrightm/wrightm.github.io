@@ -176,6 +176,21 @@ describe("the Stryker settings", () => {
   it("silence the slow-run warning and no other", () => {
     expect((stryker as { warnings?: unknown }).warnings).toEqual({ slow: false });
   });
+
+  // `pnpm mutation` keeps its results in the incremental file. A run that reads that file, even
+  // one with --force, puts every old mutant outside the files it now mutates back in its report,
+  // with the old result and untested (the loop after "Make sure that old mutants that didn't run
+  // this time around aren't forgotten" in @stryker-mutator/core's incremental-differ.js). So one
+  // iteration run that mutated a test file left that file's survivors in every later report. The
+  // full run reads no incremental file, and differs from the iteration settings in nothing else.
+  it("run every mutant afresh in `pnpm mutation:full`, reading no incremental file", async () => {
+    const scripts = (JSON.parse(fs.readFileSync(path.join(SITE, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    }).scripts;
+    expect(scripts["mutation:full"]).toBe("stryker run stryker.full.config.mjs");
+    const full = ((await import(path.join(SITE, "stryker.full.config.mjs"))) as { default: unknown }).default;
+    expect(full).toEqual({ ...stryker, incremental: false });
+  });
 });
 
 describe("the Playwright settings", () => {
