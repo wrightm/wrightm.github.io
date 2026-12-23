@@ -136,6 +136,8 @@ describe("the workflows", () => {
     expect(Object.keys(links.on).sort()).toEqual(["schedule", "workflow_dispatch"]);
     expect(links.on.schedule).toEqual([{ cron: "17 6 * * 1" }]);
     expect(links.permissions).toEqual({ contents: "read" });
+    // A job that names its permissions can widen them, so no job may name any.
+    expect(Object.entries(links.jobs).filter(([, job]) => job.permissions !== undefined)).toEqual([]);
     const job = Object.values(links.jobs);
     expect(job).toHaveLength(1);
     const runs = (job[0]?.steps ?? []).flatMap((step) => (step.run ? [step.run] : []));
