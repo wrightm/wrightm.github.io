@@ -5,6 +5,10 @@ export default defineConfig({
   test: {
     include: ["{app,components,lib,remotion,scripts}/**/*.test.{ts,tsx}", "*.test.{ts,tsx}"],
     exclude: ["e2e/**", "node_modules/**"],
+    // Each test file gets a fresh worker, so module state (FIGURES, a mock) never leaks between
+    // files. It is the default, set here because Vitest otherwise prints a hint to turn it off
+    // after every run; test-gates.test.ts pins it.
+    isolate: true,
     coverage: {
       provider: "v8",
       // Every source file is measured whether or not a test imports it, so a new untested file
