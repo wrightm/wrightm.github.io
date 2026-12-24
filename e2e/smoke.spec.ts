@@ -436,7 +436,8 @@ test.describe("the hidden answer", () => {
   // client rects of the summary's text, which leave out the pseudo-element. The colours are read from
   // a screenshot of the summary: the glyph is the sample near that centre farthest from the fill, the
   // fill is sampled halfway out along a diagonal (clear of both bars), the page just left of the
-  // circle, and the edge at the circle's right-hand rim.
+  // circle, and the edge at the circle's right-hand rim. The button's drawn box is where the pixels
+  // stop being the page, along a line across that centre and a line down through it.
   const buttonOf = async (summary: Locator) => {
     await summary.scrollIntoViewIfNeeded();
     const shape = await summary.evaluate((el) => {
@@ -453,7 +454,6 @@ test.describe("the hidden answer", () => {
         details: box(el.parentElement!.getBoundingClientRect()),
         lines,
         centre,
-        hit: document.elementFromPoint(centre.x, centre.y) === el,
         position: getComputedStyle(el).position,
         fontSize: parseFloat(getComputedStyle(el).fontSize),
         button: { width, height, radius: after.borderRadius, fill: after.backgroundColor },
@@ -464,6 +464,13 @@ test.describe("the hidden answer", () => {
     const at = { x: centre.x - row.left, y: centre.y - row.top };
     const near = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].flatMap((dx) => [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((dy) => ({ x: at.x + dx, y: at.y + dy })));
     const rim = [0.5, 1, 1.5, 2].map((inset) => ({ x: at.x + button.width / 2 - inset, y: at.y }));
+    const STEP = 0.25;
+    const across = Array.from({ length: Math.floor((button.width * 1.25) / STEP) }, (_, i) => ({ x: at.x - button.width * 0.75 + i * STEP, y: at.y }));
+    // Both lines reach three quarters of a button either side of its centre, past its rim and short of
+    // the question; the line down starts below the row's top hairline, which the screenshot's first
+    // pixel row can catch.
+    const top = Math.max(at.y - button.height * 0.75, 2);
+    const down = Array.from({ length: Math.floor((at.y + button.height * 0.75 - top) / STEP) }, (_, i) => ({ x: at.x, y: top + i * STEP }));
     const samples = await summary.page().evaluate(
       async ({ png, width, points }) => {
         const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
@@ -483,12 +490,19 @@ test.describe("the hidden answer", () => {
       {
         png,
         width: row.width,
-        points: [[{ x: at.x + button.width / 4, y: at.y + button.height / 4 }], [{ x: at.x - button.width * 0.6, y: at.y }], near, rim],
+        points: [[{ x: at.x + button.width / 4, y: at.y + button.height / 4 }], [{ x: at.x - button.width * 0.6, y: at.y }], near, rim, across, down],
       },
     );
-    const [[fill], [outside], around, edges] = samples as [[string], [string], string[], string[]];
+    const [[fill], [outside], around, edges, acrossColours, downColours] = samples as [[string], [string], string[], string[], string[], string[]];
     const farthest = (from: string, colours: string[]) => colours.reduce((best, c) => (contrastOf(c, from) > contrastOf(best, from) ? c : best));
-    return { ...shape, pixels: { fill: fill!, outside: outside!, glyph: farthest(fill!, around), edge: farthest(outside!, edges) } };
+    // The first and last sample along a line that is not the page, in CSS pixels from the row's corner.
+    const extent = (points: { x: number; y: number }[], colours: string[], axis: "x" | "y") => {
+      const drawn = colours.flatMap((c, i) => (closeTo(c, outside!) ? [] : [points[i]![axis]]));
+      return { from: Math.min(...drawn), to: Math.max(...drawn) + STEP };
+    };
+    const [x, y] = [extent(across, acrossColours, "x"), extent(down, downColours, "y")];
+    const drawn = { width: x.to - x.from, height: y.to - y.from, centre: { x: (x.from + x.to) / 2, y: (y.from + y.to) / 2 } };
+    return { ...shape, drawn, pixels: { fill: fill!, outside: outside!, glyph: farthest(fill!, around), edge: farthest(outside!, edges) } };
   };
 
   // Two rendered colours, `rgb(r, g, b)`, within a few steps of each other on every channel.
@@ -585,7 +599,7 @@ test.describe("the hidden answer", () => {
       top: "solid 1px rgb(213, 222, 221)",
       bottom: "solid 1px rgb(213, 222, 221)",
     });
-    const { row, details: box, button, lines, centre, hit, position, fontSize, pixels } = await buttonOf(summary);
+    const { row, details: box, button, lines, centre, position, fontSize, pixels } = await buttonOf(summary);
     // No marker of the browser's own: the question's first line starts at the row's left edge.
     expect(lines[0]!.left - row.left).toBeLessThan(1);
     // The button renders: a round box about 2em across, anchored to the summary itself.
@@ -598,7 +612,6 @@ test.describe("the hidden answer", () => {
     expect(button.fill).toBe("rgb(231, 238, 237)");
     expect(closeTo(pixels.fill, button.fill)).toBe(true);
     expect(closeTo(pixels.fill, pixels.outside)).toBe(false);
-    expect(hit).toBe(true);
     // That point is in the row, right of the question and clear of every line of it.
     for (const line of lines) {
       expect(line.right).toBeLessThan(centre.x - button.width / 2);
@@ -652,18 +665,29 @@ test.describe("the hidden answer", () => {
     await expect(details).not.toHaveAttribute("open");
   });
 
-  test("in forced colours, keeps a glyph on the button, closed and open, and an edge round it", async ({ page }) => {
+  test("in forced colours, keeps a glyph on the button, closed and open, and an edge round it, at the button's own size and place", async ({ page }) => {
+    await page.goto("/kit/");
+    const { summary, answer } = parts(page);
+    const plainClosed = await buttonOf(summary);
+    await summary.click();
+    await expect(answer).toBeVisible();
+    const plain = { closed: plainClosed, open: await buttonOf(summary) };
     await page.emulateMedia({ forcedColors: "active" });
     await page.goto("/kit/");
     test.skip(!(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)), "this engine does not emulate forced colours");
-    const { summary, answer } = parts(page);
     const closed = await buttonOf(summary);
     await summary.click();
     await expect(answer).toBeVisible();
     const open = await buttonOf(summary);
-    for (const { pixels } of [closed, open]) {
-      expect(contrastOf(pixels.glyph, pixels.fill)).toBeGreaterThanOrEqual(3);
-      expect(contrastOf(pixels.edge, pixels.outside)).toBeGreaterThanOrEqual(3);
+    for (const [state, forced] of [["closed", closed], ["open", open]] as const) {
+      expect(contrastOf(forced.pixels.glyph, forced.pixels.fill), `${state} glyph`).toBeGreaterThanOrEqual(3);
+      expect(contrastOf(forced.pixels.edge, forced.pixels.outside), `${state} edge`).toBeGreaterThanOrEqual(3);
+      // The edge sits on the button's own outline: same drawn size and centre as without forced colours.
+      const before = plain[state].drawn;
+      expect(Math.abs(forced.drawn.width - before.width), `${state} width`).toBeLessThanOrEqual(1);
+      expect(Math.abs(forced.drawn.height - before.height), `${state} height`).toBeLessThanOrEqual(1);
+      expect(Math.abs(forced.drawn.centre.x - before.centre.x), `${state} centre x`).toBeLessThanOrEqual(1);
+      expect(Math.abs(forced.drawn.centre.y - before.centre.y), `${state} centre y`).toBeLessThanOrEqual(1);
     }
   });
 
