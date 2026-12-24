@@ -540,17 +540,16 @@ th {
    the question on the left and a round button on the right: a plus on a quiet tint when closed, a
    minus on the accent when open. Two rows one after the other share the line between them. */
 details {
-  margin: 1.1em 0;
+  --answer-gap: 1.1em;
+  margin: var(--answer-gap) 0;
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
 }
 
-details:has(+ details) {
-  margin-bottom: 0;
-}
-
+/* The second of two rows drops its own line, and its negative top margin cancels the first's bottom
+   margin as the two collapse, so the rows meet on the first one's line. */
 details + details {
-  margin-top: 0;
+  margin-top: calc(-1 * var(--answer-gap));
   border-top: 0;
 }
 
@@ -579,7 +578,7 @@ summary::-webkit-details-marker {
 
 /* The button, 1.8em across and centred on the question's first line (1.4em tall). Its plus and
    minus are bars drawn in currentColor, not characters, so a screen reader reads only the question
-   and whether it is open. */
+   and whether it is open. Open, the upright bar shrinks to nothing, leaving the minus. */
 summary::after {
   content: "";
   position: absolute;
@@ -589,17 +588,34 @@ summary::after {
   height: 1.8em;
   border-radius: 50%;
   color: var(--text);
-  background:
-    linear-gradient(currentColor, currentColor) center / 0.7em 2px no-repeat,
-    linear-gradient(currentColor, currentColor) center / 2px 0.7em no-repeat,
-    var(--grid);
+  background-color: var(--grid);
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+  background-position: center;
+  background-size: 0.7em 2px, 2px 0.7em;
+  background-repeat: no-repeat;
 }
 
 details[open] > summary::after {
   color: var(--card);
-  background:
-    linear-gradient(currentColor, currentColor) center / 0.7em 2px no-repeat,
-    var(--accent);
+  background-color: var(--accent);
+  background-size: 0.7em 2px, 0 0;
+}
+
+/* Forced colours drop background images, which would take the glyph with them, and paint every
+   fill alike. So the button keeps its bars here, in the reader's own system colours, with an edge
+   round the circle: text on the canvas closed, highlight text on the highlight open. */
+@media (forced-colors: active) {
+  summary::after {
+    forced-color-adjust: none;
+    border: 2px solid CanvasText;
+    color: CanvasText;
+    background-color: Canvas;
+  }
+
+  details[open] > summary::after {
+    color: HighlightText;
+    background-color: Highlight;
+  }
 }
 
 @media (max-width: 600px) {
