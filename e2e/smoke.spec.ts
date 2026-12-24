@@ -409,17 +409,56 @@ test.describe("the kit page", () => {
 });
 
 test.describe("the hidden answer", () => {
-  // The kit's one hidden answer: a question in a summary, its answer (a table among it) behind it.
+  // The kit's two hidden answers, one after the other: the experiment's predict-first question, its
+  // answer (a table among it) behind it, then a short second question.
   const part = (page: Page) => page.locator("section[aria-labelledby='kit-hidden-answer']");
   const parts = (page: Page) => {
-    const details = part(page).locator("details");
-    return { details, summary: details.locator(":scope > summary"), answer: details.locator(":scope > p").first(), table: details.locator("table") };
+    const blocks = part(page).locator("details");
+    const details = blocks.first();
+    return { blocks, details, summary: details.locator(":scope > summary"), answer: details.locator(":scope > p").first(), table: details.locator("table") };
   };
+
+  // A colour as computed, `rgb(r, g, b)`, to its WCAG contrast against another.
+  const contrastOf = (a: string, b: string) => {
+    const luminance = (css: string) => {
+      const [r, g, b] = css.match(/\d+(\.\d+)?/g)!.slice(0, 3).map((c) => {
+        const v = Number(c) / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (light! + 0.05) / (dark! + 0.05);
+  };
+
+  // The row's parts as the reader sees them. The button is the summary's ::after, placed against the
+  // summary's right edge, so its box comes from its computed offsets; its glyph is drawn in its
+  // `color` (bars of currentColor), on its background colour. The question's lines are the client
+  // rects of the summary's text, which leave out the pseudo-element.
+  const rowOf = (summary: Locator) =>
+    summary.evaluate((el) => {
+      const row = el.getBoundingClientRect();
+      const button = getComputedStyle(el, "::after");
+      const [width, height] = [parseFloat(button.width), parseFloat(button.height)];
+      const left = row.right - parseFloat(button.right) - width;
+      const top = row.top + parseFloat(button.top);
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines = [...range.getClientRects()].map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom }));
+      const details = el.parentElement!.getBoundingClientRect();
+      return {
+        row: { left: row.left, right: row.right, top: row.top, bottom: row.bottom },
+        details: { left: details.left, right: details.right, top: details.top, bottom: details.bottom },
+        button: { left, top, right: left + width, bottom: top + height, width, height, radius: button.borderRadius, content: button.content, glyph: button.color, fill: button.backgroundColor },
+        lines,
+        fontSize: parseFloat(getComputedStyle(el).fontSize),
+      };
+    });
 
   test("keeps its answer out of sight until the summary is clicked, and hides it again on a second click", async ({ page }) => {
     await page.goto("/kit/");
-    const { details, summary, answer, table } = parts(page);
-    await expect(details).toHaveCount(1);
+    const { blocks, details, summary, answer, table } = parts(page);
+    await expect(blocks).toHaveCount(2);
     await expect(summary).toBeVisible();
     await expect(answer).toBeHidden();
     await expect(table).toBeHidden();
@@ -444,7 +483,7 @@ test.describe("the hidden answer", () => {
     await expect(answer).toBeHidden();
   });
 
-  test("shows the site's focus ring on the summary when Tab reaches it", async ({ page, browserName }) => {
+  test("shows the site's focus ring on the summary when Tab reaches it, unclipped by the row", async ({ page, browserName }) => {
     // Safari's Tab reaches only text fields by default; Option-Tab reaches every control.
     const [back, forward] = browserName === "webkit" ? ["Alt+Shift+Tab", "Alt+Tab"] : ["Shift+Tab", "Tab"];
     await page.goto("/kit/");
@@ -454,57 +493,125 @@ test.describe("the hidden answer", () => {
     await page.keyboard.press(forward);
     const ring = await summary.evaluate((el) => {
       const s = getComputedStyle(el);
-      return { focused: document.activeElement === el, visible: el.matches(":focus-visible"), outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}` };
+      return {
+        focused: document.activeElement === el,
+        visible: el.matches(":focus-visible"),
+        outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
+        clipped: [el, el.parentElement!].some((box) => getComputedStyle(box).overflow !== "visible"),
+      };
     });
-    expect(ring).toEqual({ focused: true, visible: true, outline: "solid 2px rgb(200, 64, 30)" });
+    expect(ring).toEqual({ focused: true, visible: true, outline: "solid 2px rgb(200, 64, 30)", clipped: false });
   });
 
-  test("sets the summary in the body's typeface at weight 500, with an accent marker, and the open answer behind a rule on its left", async ({ page }) => {
+  test("closed, is a row between two lines in the rule colour: the question in the body's typeface a step larger, a round plus button on its right", async ({ page }) => {
     await page.goto("/kit/");
     const { details, summary } = parts(page);
     const look = await summary.evaluate((el) => {
       const s = getComputedStyle(el);
-      const marker = getComputedStyle(el, "::before");
+      const block = getComputedStyle(el.parentElement!);
       return {
         font: s.fontFamily,
-        weight: s.fontWeight,
-        cursor: s.cursor,
-        marker: marker.color,
         sameFont: s.fontFamily === getComputedStyle(document.body).fontFamily,
-        nativeMarker: s.display === "list-item" && s.listStyleType !== "none",
+        weight: s.fontWeight,
+        larger: parseFloat(s.fontSize) > parseFloat(getComputedStyle(document.body).fontSize),
+        cursor: s.cursor,
+        listStyle: s.listStyleType,
+        top: `${block.borderTopStyle} ${block.borderTopWidth} ${block.borderTopColor}`,
+        bottom: `${block.borderBottomStyle} ${block.borderBottomWidth} ${block.borderBottomColor}`,
       };
     });
     expect(look).toEqual({
       font: expect.stringMatching(/^"?IBM Plex Sans"?,/),
-      weight: "500",
-      cursor: "pointer",
-      marker: "rgb(200, 64, 30)",
       sameFont: true,
-      nativeMarker: false,
+      weight: "500",
+      larger: true,
+      cursor: "pointer",
+      listStyle: "none",
+      top: "solid 1px rgb(213, 222, 221)",
+      bottom: "solid 1px rgb(213, 222, 221)",
     });
-    const closed = await summary.evaluate((el) => getComputedStyle(el, "::before").content);
-    await summary.click();
-    const open = await summary.evaluate((el) => getComputedStyle(el, "::before").content);
-    expect(open).not.toBe(closed);
-    const rule = await details.evaluate((el) => {
-      const s = getComputedStyle(el, "::details-content");
-      return `${s.borderLeftStyle} ${s.borderLeftWidth} ${s.borderLeftColor}`;
-    });
-    expect(rule).toBe("solid 2px rgb(213, 222, 221)");
-    // The rule runs down the answer only, starting under the summary, not beside it.
-    const [top, answerTop] = await Promise.all([
-      summary.evaluate((el) => el.getBoundingClientRect().bottom),
-      parts(page).answer.evaluate((el) => el.getBoundingClientRect().top),
-    ]);
-    expect(answerTop).toBeGreaterThanOrEqual(top);
+    const { row, details: box, button, lines, fontSize } = await rowOf(summary);
+    // No marker of the browser's own: the question's first line starts at the row's left edge.
+    expect(lines[0]!.left - row.left).toBeLessThan(1);
+    // The button: round, about 2em across, drawn rather than typed, right of the question and inside the row.
+    expect(button.radius).toBe("50%");
+    expect(button.width).toBe(button.height);
+    expect(button.width / fontSize).toBeGreaterThanOrEqual(1.6);
+    expect(button.width / fontSize).toBeLessThanOrEqual(2.4);
+    expect(button.content).toBe('""');
+    for (const line of lines) expect(line.right).toBeLessThanOrEqual(button.left);
+    expect(button.right).toBeLessThanOrEqual(box.right + 0.5);
+    expect(button.top).toBeGreaterThanOrEqual(box.top);
+    expect(button.bottom).toBeLessThanOrEqual(box.bottom);
+    // Centred on the question's first line.
+    expect(Math.abs((button.top + button.bottom) / 2 - (lines[0]!.top + lines[0]!.bottom) / 2)).toBeLessThanOrEqual(1);
+    await expect(details).not.toHaveAttribute("open");
   });
 
-  test("opened, trims the top margin of what follows the summary and of nothing else", async ({ page }) => {
+  test("open, fills the button with the accent and opens the answer under the question, in the body colour, lined up with its left edge", async ({ page }) => {
+    await page.goto("/kit/");
+    const { summary, answer } = parts(page);
+    const closed = await rowOf(summary);
+    await summary.click();
+    await expect(answer).toBeVisible();
+    const open = await rowOf(summary);
+    expect(open.button.fill).toBe("rgb(200, 64, 30)");
+    expect(open.button.fill).not.toBe(closed.button.fill);
+    const place = await answer.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, colour: getComputedStyle(el).color, body: getComputedStyle(document.body).color };
+    });
+    expect(place.top).toBeGreaterThanOrEqual(open.row.bottom);
+    expect(Math.abs(place.left - open.row.left)).toBeLessThan(0.5);
+    expect(place.colour).toBe(place.body);
+  });
+
+  test("draws its plus and minus at 3:1 or more against the button, and the button apart from the page", async ({ page }) => {
+    await page.goto("/kit/");
+    const { summary, answer } = parts(page);
+    const pageColour = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const closed = (await rowOf(summary)).button;
+    await summary.click();
+    await expect(answer).toBeVisible();
+    const open = (await rowOf(summary)).button;
+    expect(contrastOf(closed.glyph, closed.fill)).toBeGreaterThanOrEqual(3);
+    expect(contrastOf(open.glyph, open.fill)).toBeGreaterThanOrEqual(3);
+    expect(closed.fill).not.toBe(pageColour);
+    expect(contrastOf(closed.fill, pageColour)).toBeGreaterThan(1);
+    expect(contrastOf(open.fill, pageColour)).toBeGreaterThanOrEqual(3);
+  });
+
+  test("shares one line between two blocks one after the other, not a doubled one", async ({ page }) => {
+    await page.goto("/kit/");
+    const { blocks } = parts(page);
+    const join = await blocks.evaluateAll(([first, second]) => {
+      const [a, b] = [first!.getBoundingClientRect(), second!.getBoundingClientRect()];
+      return {
+        lines: parseFloat(getComputedStyle(first!).borderBottomWidth) + parseFloat(getComputedStyle(second!).borderTopWidth),
+        gap: b.top - a.bottom,
+      };
+    });
+    expect(join).toEqual({ lines: 1, gap: 0 });
+  });
+
+  test("on a phone, wraps a long question clear of the button", async ({ page }, info) => {
+    test.skip(info.project.name !== "phone", "the question fits on one line at desktop widths");
+    await page.goto("/kit/");
+    const { button, lines } = await rowOf(parts(page).summary);
+    expect(new Set(lines.map((line) => line.top)).size).toBeGreaterThan(1);
+    for (const line of lines) {
+      const overlaps = line.left < button.right && line.right > button.left && line.top < button.bottom && line.bottom > button.top;
+      expect(overlaps).toBe(false);
+      expect(line.right).toBeLessThanOrEqual(button.left);
+    }
+  });
+
+  test("opened, trims the top margin of what follows the summary and the bottom margin of the last element, and of nothing else", async ({ page }) => {
     await page.goto("/kit/");
     const { details, summary } = parts(page);
     await summary.click();
     await expect(parts(page).table).toBeVisible();
-    // Each child's top margin inside the block, beside the margin a copy of it takes in the prose
+    // Each child's margins inside the block, beside the margins a copy of it takes in the prose
     // around the block. A list is added after the table, since a list is the first of its kind there
     // without being the first child, and nothing above it has a bottom margin to keep a gap.
     const gaps = await details.evaluate((el) => {
@@ -516,20 +623,24 @@ test.describe("the hidden answer", () => {
         .map((child) => {
           const copy = child.cloneNode(true) as Element;
           el.parentElement!.append(copy);
-          const prose = getComputedStyle(copy).marginTop;
+          const prose = { top: getComputedStyle(copy).marginTop, bottom: getComputedStyle(copy).marginBottom };
           copy.remove();
           const kind = child.tagName.toLowerCase() + (child.hasAttribute("data-scroll") ? `[data-scroll=${child.getAttribute("data-scroll")}]` : "");
-          return { kind, inside: getComputedStyle(child).marginTop, prose };
+          return { kind, top: getComputedStyle(child).marginTop, bottom: getComputedStyle(child).marginBottom, prose };
         });
       list.remove();
       return measured;
     });
-    const [first, ...rest] = gaps;
-    expect(first).toMatchObject({ kind: "p", inside: "0px" });
-    expect(parseFloat(first!.prose)).toBeGreaterThan(0);
-    expect(rest.map((gap) => gap.kind)).toEqual(["div[data-scroll=table]", "ul", "pre[data-scroll=code]", "p"]);
-    for (const gap of rest) expect(gap.inside, gap.kind).toBe(gap.prose);
-    expect(parseFloat(rest[1]!.inside)).toBeGreaterThan(0);
+    expect(gaps.map((gap) => gap.kind)).toEqual(["p", "div[data-scroll=table]", "ul", "pre[data-scroll=code]", "p"]);
+    const first = gaps[0]!;
+    const last = gaps.at(-1)!;
+    expect(first.top).toBe("0px");
+    expect(parseFloat(first.prose.top)).toBeGreaterThan(0);
+    expect(last.bottom).toBe("0px");
+    expect(parseFloat(last.prose.bottom)).toBeGreaterThan(0);
+    for (const gap of gaps.slice(1)) expect(gap.top, `${gap.kind} top`).toBe(gap.prose.top);
+    for (const gap of gaps.slice(0, -1)) expect(gap.bottom, `${gap.kind} bottom`).toBe(gap.prose.bottom);
+    expect(parseFloat(gaps[2]!.top)).toBeGreaterThan(0);
   });
 
   test("on a phone, opened, does not make the page scroll sideways", async ({ page }, info) => {

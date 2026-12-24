@@ -36,7 +36,7 @@ describe("a part's id", () => {
 });
 
 describe("the kit's Markdown", () => {
-  it("is a code block and a table with code in a cell for the code block part, lists for the list part, and the template's experiment for the hidden answer, so the kit shows what a guide renders", () => {
+  it("is a code block and a table with code in a cell for the code block part, lists for the list part, and the template's experiment then a second question for the hidden answers, so the kit shows what a guide renders", () => {
     expect(KIT_MARKDOWN).toEqual({
       "Code block": [
         "```java",
@@ -83,6 +83,13 @@ describe("the kit's Markdown", () => {
         "```",
         "",
         "**The limits.** The keys must stay sorted, and a list that changes often pays for that on every insert.",
+        "",
+        "</details>",
+        "",
+        "<details>",
+        "<summary>Why does the middle use lo + (hi - lo) / 2 rather than (lo + hi) / 2?</summary>",
+        "",
+        "Because `lo + hi` can pass the largest `int` and wrap round to a negative index. `hi - lo` never does.",
         "",
         "</details>",
         "",

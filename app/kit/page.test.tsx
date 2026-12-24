@@ -190,17 +190,19 @@ describe("the kit page", () => {
     ]);
   });
 
-  it("shows a hidden answer as a guide renders it: one closed block, after the experiment it answers, holding a table", async () => {
+  it("shows two hidden answers as a guide renders them: closed blocks one after the other, the first after the experiment it answers, holding a table", async () => {
     render(await Kit());
     const part = section("Hidden answer");
     expect(KIT_PARTS.indexOf("Hidden answer")).toBe(KIT_PARTS.indexOf("List") + 1);
     const prose = part.querySelector(":scope > .prose")!;
     expect(prose.innerHTML).toBe(await asAGuide(KIT_MARKDOWN["Hidden answer"]!));
     const details = prose.querySelectorAll("details");
-    expect(details).toHaveLength(1);
-    expect(details[0]!.open).toBe(false);
+    expect(details).toHaveLength(2);
+    expect(Array.from(details, (block) => block.open)).toEqual([false, false]);
     expect(details[0]!.previousElementSibling!.textContent).toMatch(/^The experiment\. /);
+    expect(details[0]!.nextElementSibling).toBe(details[1]);
     expect(details[0]!.querySelector(":scope > summary")!.textContent).toMatch(/^Before you look: .+\?$/);
+    expect(details[1]!.querySelector(":scope > summary")!.textContent).toMatch(/^Why .+\?$/);
     expect(details[0]!.querySelector(':scope > [data-scroll="table"] > table')).not.toBeNull();
     expect(details[0]!.querySelector(":scope > pre[data-scroll=code]")).not.toBeNull();
   });
