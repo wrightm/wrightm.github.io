@@ -431,29 +431,71 @@ test.describe("the hidden answer", () => {
     return (light! + 0.05) / (dark! + 0.05);
   };
 
-  // The row's parts as the reader sees them. The button is the summary's ::after, placed against the
-  // summary's right edge, so its box comes from its computed offsets; its glyph is drawn in its
-  // `color` (bars of currentColor), on its background colour. The question's lines are the client
-  // rects of the summary's text, which leave out the pseudo-element.
-  const rowOf = (summary: Locator) =>
-    summary.evaluate((el) => {
-      const row = el.getBoundingClientRect();
-      const button = getComputedStyle(el, "::after");
-      const [width, height] = [parseFloat(button.width), parseFloat(button.height)];
-      const left = row.right - parseFloat(button.right) - width;
-      const top = row.top + parseFloat(button.top);
+  // The row and its button as rendered. The button's centre should sit at the row's right edge less
+  // half the button, level with the middle of the question's first line; the question's lines are the
+  // client rects of the summary's text, which leave out the pseudo-element. The colours are read from
+  // a screenshot of the summary: the glyph is the sample near that centre farthest from the fill, the
+  // fill is sampled halfway out along a diagonal (clear of both bars), the page just left of the
+  // circle, and the edge at the circle's right-hand rim.
+  const buttonOf = async (summary: Locator) => {
+    await summary.scrollIntoViewIfNeeded();
+    const shape = await summary.evaluate((el) => {
+      const box = (r: DOMRect) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height });
+      const row = box(el.getBoundingClientRect());
+      const after = getComputedStyle(el, "::after");
+      const [width, height] = [parseFloat(after.width), parseFloat(after.height)];
       const range = document.createRange();
       range.selectNodeContents(el);
-      const lines = [...range.getClientRects()].map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom }));
-      const details = el.parentElement!.getBoundingClientRect();
+      const lines = [...range.getClientRects()].map(box);
+      const centre = { x: row.right - width / 2, y: (lines[0]!.top + lines[0]!.bottom) / 2 };
       return {
-        row: { left: row.left, right: row.right, top: row.top, bottom: row.bottom },
-        details: { left: details.left, right: details.right, top: details.top, bottom: details.bottom },
-        button: { left, top, right: left + width, bottom: top + height, width, height, radius: button.borderRadius, content: button.content, glyph: button.color, fill: button.backgroundColor },
+        row,
+        details: box(el.parentElement!.getBoundingClientRect()),
         lines,
+        centre,
+        hit: document.elementFromPoint(centre.x, centre.y) === el,
+        position: getComputedStyle(el).position,
         fontSize: parseFloat(getComputedStyle(el).fontSize),
+        button: { width, height, radius: after.borderRadius, fill: after.backgroundColor },
       };
     });
+    const png = (await summary.screenshot({ animations: "disabled" })).toString("base64");
+    const { centre, row, button } = shape;
+    const at = { x: centre.x - row.left, y: centre.y - row.top };
+    const near = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].flatMap((dx) => [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((dy) => ({ x: at.x + dx, y: at.y + dy })));
+    const rim = [0.5, 1, 1.5, 2].map((inset) => ({ x: at.x + button.width / 2 - inset, y: at.y }));
+    const samples = await summary.page().evaluate(
+      async ({ png, width, points }) => {
+        const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const canvas = document.createElement("canvas");
+        [canvas.width, canvas.height] = [bitmap.width, bitmap.height];
+        const context = canvas.getContext("2d")!;
+        context.drawImage(bitmap, 0, 0);
+        const scale = bitmap.width / width;
+        return points.map((group) =>
+          group.map(({ x, y }) => {
+            const [r, g, b] = context.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1).data;
+            return `rgb(${r}, ${g}, ${b})`;
+          }),
+        );
+      },
+      {
+        png,
+        width: row.width,
+        points: [[{ x: at.x + button.width / 4, y: at.y + button.height / 4 }], [{ x: at.x - button.width * 0.6, y: at.y }], near, rim],
+      },
+    );
+    const [[fill], [outside], around, edges] = samples as [[string], [string], string[], string[]];
+    const farthest = (from: string, colours: string[]) => colours.reduce((best, c) => (contrastOf(c, from) > contrastOf(best, from) ? c : best));
+    return { ...shape, pixels: { fill: fill!, outside: outside!, glyph: farthest(fill!, around), edge: farthest(outside!, edges) } };
+  };
+
+  // Two rendered colours, `rgb(r, g, b)`, within a few steps of each other on every channel.
+  const closeTo = (a: string, b: string) => {
+    const [x, y] = [a, b].map((c) => c.match(/\d+/g)!.slice(0, 3).map(Number));
+    return x!.every((v, i) => Math.abs(v - y![i]!) <= 4);
+  };
 
   test("keeps its answer out of sight until the summary is clicked, and hides it again on a second click", async ({ page }) => {
     await page.goto("/kit/");
@@ -483,7 +525,7 @@ test.describe("the hidden answer", () => {
     await expect(answer).toBeHidden();
   });
 
-  test("shows the site's focus ring on the summary when Tab reaches it, unclipped by the row", async ({ page, browserName }) => {
+  test("shows the site's focus ring on the summary when Tab reaches it, unclipped by any box around it", async ({ page, browserName }) => {
     // Safari's Tab reaches only text fields by default; Option-Tab reaches every control.
     const [back, forward] = browserName === "webkit" ? ["Alt+Shift+Tab", "Alt+Tab"] : ["Shift+Tab", "Tab"];
     await page.goto("/kit/");
@@ -497,10 +539,23 @@ test.describe("the hidden answer", () => {
         focused: document.activeElement === el,
         visible: el.matches(":focus-visible"),
         outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
-        clipped: [el, el.parentElement!].some((box) => getComputedStyle(box).overflow !== "visible"),
+        // Every ancestor up to the body that clips, and does not hold the ring's whole outline box.
+        clipped: (() => {
+          const ring = el.getBoundingClientRect();
+          const reach = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+          const clips: string[] = [];
+          for (let box = el.parentElement; box && box !== document.documentElement; box = box.parentElement) {
+            const c = getComputedStyle(box);
+            if (c.overflowX === "visible" && c.overflowY === "visible") continue;
+            const r = box.getBoundingClientRect();
+            const inside = ring.left - reach >= r.left && ring.right + reach <= r.right && ring.top - reach >= r.top && ring.bottom + reach <= r.bottom;
+            if (!inside) clips.push(`${box.tagName.toLowerCase()}.${box.className}`);
+          }
+          return clips;
+        })(),
       };
     });
-    expect(ring).toEqual({ focused: true, visible: true, outline: "solid 2px rgb(200, 64, 30)", clipped: false });
+    expect(ring).toEqual({ focused: true, visible: true, outline: "solid 2px rgb(200, 64, 30)", clipped: [] });
   });
 
   test("closed, is a row between two lines in the rule colour: the question in the body's typeface a step larger, a round plus button on its right", async ({ page }) => {
@@ -530,33 +585,41 @@ test.describe("the hidden answer", () => {
       top: "solid 1px rgb(213, 222, 221)",
       bottom: "solid 1px rgb(213, 222, 221)",
     });
-    const { row, details: box, button, lines, fontSize } = await rowOf(summary);
+    const { row, details: box, button, lines, centre, hit, position, fontSize, pixels } = await buttonOf(summary);
     // No marker of the browser's own: the question's first line starts at the row's left edge.
     expect(lines[0]!.left - row.left).toBeLessThan(1);
-    // The button: round, about 2em across, drawn rather than typed, right of the question and inside the row.
+    // The button renders: a round box about 2em across, anchored to the summary itself.
+    expect(position).toBe("relative");
     expect(button.radius).toBe("50%");
     expect(button.width).toBe(button.height);
     expect(button.width / fontSize).toBeGreaterThanOrEqual(1.6);
     expect(button.width / fontSize).toBeLessThanOrEqual(2.4);
-    expect(button.content).toBe('""');
-    for (const line of lines) expect(line.right).toBeLessThanOrEqual(button.left);
-    expect(button.right).toBeLessThanOrEqual(box.right + 0.5);
-    expect(button.top).toBeGreaterThanOrEqual(box.top);
-    expect(button.bottom).toBeLessThanOrEqual(box.bottom);
-    // Centred on the question's first line.
-    expect(Math.abs((button.top + button.bottom) / 2 - (lines[0]!.top + lines[0]!.bottom) / 2)).toBeLessThanOrEqual(1);
+    // Where its centre should be, the page shows its fill (the grid tint, not the page) and a glyph on it.
+    expect(button.fill).toBe("rgb(231, 238, 237)");
+    expect(closeTo(pixels.fill, button.fill)).toBe(true);
+    expect(closeTo(pixels.fill, pixels.outside)).toBe(false);
+    expect(hit).toBe(true);
+    // That point is in the row, right of the question and clear of every line of it.
+    for (const line of lines) {
+      expect(line.right).toBeLessThan(centre.x - button.width / 2);
+      expect(centre.x >= line.left && centre.x <= line.right && centre.y >= line.top && centre.y <= line.bottom).toBe(false);
+    }
+    expect(centre.x + button.width / 2).toBeLessThanOrEqual(box.right + 0.5);
+    expect(centre.y - button.height / 2).toBeGreaterThanOrEqual(box.top);
+    expect(centre.y + button.height / 2).toBeLessThanOrEqual(box.bottom);
     await expect(details).not.toHaveAttribute("open");
   });
 
   test("open, fills the button with the accent and opens the answer under the question, in the body colour, lined up with its left edge", async ({ page }) => {
     await page.goto("/kit/");
     const { summary, answer } = parts(page);
-    const closed = await rowOf(summary);
+    const closed = await buttonOf(summary);
     await summary.click();
     await expect(answer).toBeVisible();
-    const open = await rowOf(summary);
+    const open = await buttonOf(summary);
     expect(open.button.fill).toBe("rgb(200, 64, 30)");
-    expect(open.button.fill).not.toBe(closed.button.fill);
+    expect(closeTo(open.pixels.fill, "rgb(200, 64, 30)")).toBe(true);
+    expect(closeTo(open.pixels.fill, closed.pixels.fill)).toBe(false);
     const place = await answer.evaluate((el) => {
       const r = el.getBoundingClientRect();
       return { left: r.left, top: r.top, colour: getComputedStyle(el).color, body: getComputedStyle(document.body).color };
@@ -566,19 +629,42 @@ test.describe("the hidden answer", () => {
     expect(place.colour).toBe(place.body);
   });
 
-  test("draws its plus and minus at 3:1 or more against the button, and the button apart from the page", async ({ page }) => {
+  test("draws its plus and minus at 3:1 or more against the button, and the open button at 3:1 against the page", async ({ page }) => {
     await page.goto("/kit/");
     const { summary, answer } = parts(page);
-    const pageColour = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    const closed = (await rowOf(summary)).button;
+    const closed = await buttonOf(summary);
     await summary.click();
     await expect(answer).toBeVisible();
-    const open = (await rowOf(summary)).button;
-    expect(contrastOf(closed.glyph, closed.fill)).toBeGreaterThanOrEqual(3);
-    expect(contrastOf(open.glyph, open.fill)).toBeGreaterThanOrEqual(3);
-    expect(closed.fill).not.toBe(pageColour);
-    expect(contrastOf(closed.fill, pageColour)).toBeGreaterThan(1);
-    expect(contrastOf(open.fill, pageColour)).toBeGreaterThanOrEqual(3);
+    const open = await buttonOf(summary);
+    expect(contrastOf(closed.pixels.glyph, closed.pixels.fill)).toBeGreaterThanOrEqual(3);
+    expect(contrastOf(open.pixels.glyph, open.pixels.fill)).toBeGreaterThanOrEqual(3);
+    expect(contrastOf(open.pixels.fill, open.pixels.outside)).toBeGreaterThanOrEqual(3);
+  });
+
+  test("toggles on a click at the button's centre", async ({ page }) => {
+    await page.goto("/kit/");
+    const { details, summary, answer } = parts(page);
+    const { centre } = await buttonOf(summary);
+    await page.mouse.click(centre.x, centre.y);
+    await expect(details).toHaveAttribute("open", "");
+    await expect(answer).toBeVisible();
+    await page.mouse.click(centre.x, centre.y);
+    await expect(details).not.toHaveAttribute("open");
+  });
+
+  test("in forced colours, keeps a glyph on the button, closed and open, and an edge round it", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.goto("/kit/");
+    test.skip(!(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)), "this engine does not emulate forced colours");
+    const { summary, answer } = parts(page);
+    const closed = await buttonOf(summary);
+    await summary.click();
+    await expect(answer).toBeVisible();
+    const open = await buttonOf(summary);
+    for (const { pixels } of [closed, open]) {
+      expect(contrastOf(pixels.glyph, pixels.fill)).toBeGreaterThanOrEqual(3);
+      expect(contrastOf(pixels.edge, pixels.outside)).toBeGreaterThanOrEqual(3);
+    }
   });
 
   test("shares one line between two blocks one after the other, not a doubled one", async ({ page }) => {
@@ -591,19 +677,18 @@ test.describe("the hidden answer", () => {
         gap: b.top - a.bottom,
       };
     });
-    expect(join).toEqual({ lines: 1, gap: 0 });
+    // One line's width between them, and the second row starts where the first ends.
+    expect(join.lines).toBe(1);
+    expect(join.gap).toBe(0);
   });
 
   test("on a phone, wraps a long question clear of the button", async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "the question fits on one line at desktop widths");
     await page.goto("/kit/");
-    const { button, lines } = await rowOf(parts(page).summary);
+    const { button, lines, centre, pixels } = await buttonOf(parts(page).summary);
     expect(new Set(lines.map((line) => line.top)).size).toBeGreaterThan(1);
-    for (const line of lines) {
-      const overlaps = line.left < button.right && line.right > button.left && line.top < button.bottom && line.bottom > button.top;
-      expect(overlaps).toBe(false);
-      expect(line.right).toBeLessThanOrEqual(button.left);
-    }
+    expect(closeTo(pixels.fill, button.fill)).toBe(true);
+    for (const line of lines) expect(line.right).toBeLessThan(centre.x - button.width / 2);
   });
 
   test("opened, trims the top margin of what follows the summary and the bottom margin of the last element, and of nothing else", async ({ page }) => {
