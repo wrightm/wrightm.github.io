@@ -58,7 +58,8 @@ export const KIT_MARKDOWN: Readonly<Record<string, string>> = {
     "",
   ].join("\n"),
   // The experiment's shape from the article template: the question in the summary, then a blank
-  // line, so the answer inside is read as Markdown, and a blank line before </details>.
+  // line, so the answer inside is read as Markdown, and a blank line before </details>. A second,
+  // short question follows straight after, to show two rows sharing the line between them.
   "Hidden answer": [
     "**The experiment.** Search a sorted list of keys by halving it, and count the probes each search makes.",
     "",
@@ -77,6 +78,13 @@ export const KIT_MARKDOWN: Readonly<Record<string, string>> = {
     "```",
     "",
     "**The limits.** The keys must stay sorted, and a list that changes often pays for that on every insert.",
+    "",
+    "</details>",
+    "",
+    "<details>",
+    "<summary>Why does the middle use lo + (hi - lo) / 2 rather than (lo + hi) / 2?</summary>",
+    "",
+    "Because `lo + hi` can pass the largest `int` and wrap round to a negative index. `hi - lo` never does.",
     "",
     "</details>",
     "",

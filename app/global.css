@@ -536,49 +536,85 @@ th {
 }
 
 /* A hidden answer: a question in a summary, its answer behind it until the reader asks. The browser
-   opens and closes it, with no script, by click, Enter or Space. The browser's own marker is drawn
-   differently in each browser and Safari will not colour it, so it is replaced by one of the site's
-   own, in the accent, with no text for a screen reader, which already says whether it is open. */
+   opens and closes it, with no script, by click, Enter or Space. Each is a row between two hairlines,
+   the question on the left and a round button on the right: a plus on a quiet tint when closed, a
+   minus on the accent when open. Two rows one after the other share the line between them. */
 details {
   margin: 1.1em 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
 }
 
-/* A question that wraps lines up under its first word, the marker hanging to its left. */
+details:has(+ details) {
+  margin-bottom: 0;
+}
+
+details + details {
+  margin-top: 0;
+  border-top: 0;
+}
+
+details[open] {
+  padding-bottom: 1.4em;
+}
+
+/* The whole row is the summary, so all of it takes the click. The question stops short of the
+   button, so a long one wraps clear of it. */
 summary {
+  --row-pad: 0.9em;
   display: block;
-  padding-left: 1.1em;
+  position: relative;
+  list-style: none;
+  padding: var(--row-pad) 2.6em var(--row-pad) 0;
   cursor: pointer;
   font-family: var(--sans);
+  font-size: 1.15em;
   font-weight: 500;
+  line-height: 1.4;
 }
 
 summary::-webkit-details-marker {
   display: none;
 }
 
-summary::before {
-  display: inline-block;
-  width: 1.1em;
-  margin-left: -1.1em;
-  color: var(--accent);
-  content: "▸";
-  content: "▸" / "";
+/* The button, 1.8em across and centred on the question's first line (1.4em tall). Its plus and
+   minus are bars drawn in currentColor, not characters, so a screen reader reads only the question
+   and whether it is open. */
+summary::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--row-pad) + 0.7em - 0.9em);
+  right: 0;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+  color: var(--text);
+  background:
+    linear-gradient(currentColor, currentColor) center / 0.7em 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 0.7em no-repeat,
+    var(--grid);
 }
 
-details[open] > summary::before {
-  content: "▾";
-  content: "▾" / "";
+details[open] > summary::after {
+  color: var(--card);
+  background:
+    linear-gradient(currentColor, currentColor) center / 0.7em 2px no-repeat,
+    var(--accent);
 }
 
-/* The open answer sits behind a rule down its left edge, under the summary. */
-details[open]::details-content {
-  margin-top: 0.4em;
-  padding-left: 16px;
-  border-left: 2px solid var(--rule);
+@media (max-width: 600px) {
+  summary {
+    --row-pad: 0.6em;
+  }
+
+  details[open] {
+    padding-bottom: 1em;
+  }
 }
 
 /* Only what comes straight after the summary loses its top margin; the rest keep the gaps they have
-   in prose. The :nth-child(2) adds the class weight that beats .prose p and .prose :is(ul, ol). */
+   in prose. The :nth-child(2) adds the class weight that beats .prose p and .prose :is(ul, ol). The
+   last element's bottom margin goes too, since the row's padding gives the space above its line. */
 details > summary + :nth-child(2) {
   margin-top: 0;
 }

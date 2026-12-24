@@ -33,7 +33,7 @@ The answer, in Markdown: paragraphs, a table, a code block.
 </details>
 ```
 
-Keep the two blank lines, one after `</summary>` and one before `</details>`: without them the answer is read as raw HTML, not Markdown, so its emphasis, tables and code come out as plain text. The block is plain Markdown on GitHub too, where it opens and closes the same way. The site styles it and nothing more (the `details` rules in `app/global.css`), so it opens by click, Enter or Space with no JavaScript. The kit shows one under "Hidden answer", and its tests are in `lib/markdown/render.test.tsx`, `app/kit/page.test.tsx` and "the hidden answer" in `e2e/smoke.spec.ts`.
+Keep the two blank lines, one after `</summary>` and one before `</details>`: without them the answer is read as raw HTML, not Markdown, so its emphasis, tables and code come out as plain text. The block is plain Markdown on GitHub too, where it opens and closes the same way. The site styles it and nothing more (the `details` rules in `app/global.css`), so it opens by click, Enter or Space with no JavaScript. The kit shows two, one after the other, under "Hidden answer", and its tests are in `lib/markdown/render.test.tsx`, `app/kit/page.test.tsx` and "the hidden answer" in `e2e/smoke.spec.ts`.
 
 Content is trusted. Raw HTML in an article reaches the page as written (rehype-raw, with no sanitiser) and a link may use any scheme, so only the owner's own writing goes in `content/`, never text pasted from someone else.
 
