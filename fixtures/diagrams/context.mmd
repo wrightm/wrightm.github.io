@@ -1,0 +1,13 @@
+---
+title: "Context: sportsbook bet placement"
+---
+flowchart LR
+    fan(["Customer<br/>places bets"]):::person
+    book["Sportsbook<br/>takes bets at the current price"]:::internal
+    feed["Odds feed<br/>supplies prices"]:::external
+    wallet["Payments provider<br/>holds customer funds"]:::external
+
+    fan -->|sends the bet slip| book
+    book -->|reserves the stake| wallet
+    feed -.->|publishes price changes| book
+    classDef external stroke-dasharray: 5 5

@@ -1,0 +1,21 @@
+---
+title: "Containers: sportsbook bet placement"
+---
+flowchart LR
+    fan(["Customer<br/>places bets"]):::person
+    feed["Odds feed<br/>supplies prices"]:::external
+    wallet["Payments provider<br/>holds customer funds"]:::external
+    subgraph book["Sportsbook"]
+        api["Bet API<br/>Java, Spring Boot"]:::internal
+        pricer["Price service<br/>Java"]:::internal
+        prices{{"Price changes<br/>Kafka topic"}}:::queue
+        bets[("Bets<br/>PostgreSQL")]:::store
+    end
+
+    fan -->|sends the bet slip| api
+    api -->|asks for the current price| pricer
+    api -->|reserves the stake| wallet
+    api -->|writes the accepted bet| bets
+    feed -.->|publishes price changes| prices
+    pricer -.->|reads price changes| prices
+    classDef external stroke-dasharray: 5 5

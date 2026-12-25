@@ -1,0 +1,19 @@
+# Weekly dependency updates, grouped so each ecosystem raises one pull request, not one per package.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      site:
+        patterns: ["*"]
+        update-types: [minor, patch]

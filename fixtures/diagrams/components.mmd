@@ -1,0 +1,21 @@
+---
+title: "Components: Bet API"
+---
+flowchart LR
+    fan(["Customer<br/>places bets"]):::person
+    pricer["Price service<br/>Java"]:::internal
+    wallet["Payments provider<br/>holds customer funds"]:::external
+    bets[("Bets<br/>PostgreSQL")]:::store
+    subgraph api["Bet API"]
+        controller["Bet controller<br/>Spring MVC"]:::internal
+        checker["Price checker<br/>Java"]:::internal
+        placer["Bet placer<br/>Java"]:::internal
+    end
+
+    fan -->|sends the bet slip| controller
+    controller -->|passes the slip to check| checker
+    checker -->|asks for the current price| pricer
+    controller -->|hands over the priced bet| placer
+    placer -->|reserves the stake| wallet
+    placer -->|writes the accepted bet| bets
+    classDef external stroke-dasharray: 5 5

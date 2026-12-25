@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e9e6; font-family: Inter, system-ui, sans-serif; color: #222; }
+
+  /* chooser bar (not part of the design) */
+  .chooser { position: sticky; top: 0; z-index: 10; background: #1d1d1f; color: #fff; padding: 12px 20px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .chooser p { margin: 0 12px 0 0; font-size: 14px; opacity: .85; }
+  .chooser button { font: 500 14px Inter, sans-serif; padding: 8px 14px; border-radius: 6px; border: 1px solid #555; background: transparent; color: #fff; cursor: pointer; }
+  .chooser button[aria-pressed="true"] { background: #fff; color: #111; border-color: #fff; }
+  .blurb { max-width: 1100px; margin: 18px auto 0; padding: 0 20px; font-size: 14px; line-height: 1.5; color: #444; }
+  .blurb b { color: #111; }
+  .frame-label { max-width: 1100px; margin: 26px auto 8px; padding: 0 20px; font: 600 12px Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #666; }
+  .frame { max-width: 1100px; margin: 0 auto; box-shadow: 0 1px 3px rgba(0,0,0,.15), 0 12px 32px rgba(0,0,0,.08); border-radius: 8px; overflow: hidden; }
+  .theme[hidden] { display: none; }
+  .theme { padding-bottom: 60px; }
+
+  /* ---------- shared structure ---------- */
+  .page { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: var(--size); line-height: var(--lh); }
+  .nav { display: flex; justify-content: space-between; align-items: baseline; padding: 22px 48px; border-bottom: 1px solid var(--rule); font-family: var(--ui); font-size: 14.5px; }
+  .nav .name { font-family: var(--head); font-weight: 600; font-size: 19px; letter-spacing: var(--head-track); }
+  .nav .links span { margin-left: 26px; color: var(--muted); }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+  .wide { max-width: 900px; margin: 0 auto; padding: 0 24px; }
+  h1, h2 { font-family: var(--head); font-weight: 600; letter-spacing: var(--head-track); line-height: 1.12; margin: 0; }
+  .kicker { font-family: var(--ui); font-size: 12.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  a.lnk { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .t { font-family: var(--mono); font-size: .88em; padding: 1px 5px; border-radius: 4px; }
+  .t1 { background: var(--c1-bg); color: var(--c1); } .t2 { background: var(--c2-bg); color: var(--c2); }
+  .t3 { background: var(--c3-bg); color: var(--c3); } .t4 { background: var(--c4-bg); color: var(--c4); }
+  .t5 { background: var(--c5-bg); color: var(--c5); } .t6 { background: var(--c6-bg); color: var(--c6); }
+
+  /* home */
+  .hero { padding: 64px 0 34px; }
+  .hero h1 { font-size: var(--h1); max-width: 15em; }
+  .hero p { font-size: 1.1em; max-width: 34em; margin: 18px 0 0; color: var(--soft); }
+  .section { padding: 26px 0; border-top: 1px solid var(--rule); }
+  .pop { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 32px; margin: 0; padding: 0; list-style: none; }
+  .pop li { padding: 6px 0; }
+  .series { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .series div { border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px 18px; background: var(--card); }
+  .series h3 { font-family: var(--head); font-size: 1.15em; margin: 0 0 4px; font-weight: 600; }
+  .series p { margin: 0; font-family: var(--ui); font-size: 14px; color: var(--muted); }
+  .path { display: flex; justify-content: space-between; font-family: var(--ui); font-size: 13.5px; position: relative; margin-top: 18px; }
+  .path::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 1px; background: var(--ink); opacity: .35; }
+  .path div { position: relative; padding-top: 20px; }
+  .path div::before { content: ""; position: absolute; top: 0; left: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 2px solid var(--ink); }
+  .path div:last-child::before { background: var(--accent); border-color: var(--accent); }
+  .path b { display: block; font-weight: 600; } .path span { color: var(--muted); }
+
+  /* article */
+  .art-head { padding: 56px 0 8px; }
+  .art-head h1 { font-size: var(--h1); }
+  .art-head .meta { font-family: var(--ui); font-size: 14px; color: var(--muted); margin-top: 14px; }
+  .prose p { margin: 1.1em 0; }
+  .prose h2 { font-size: 1.5em; margin: 1.7em 0 .2em; }
+  .with-note { position: relative; }
+  .note { font-family: var(--ui); font-size: 13px; line-height: 1.45; color: var(--muted); border-left: 2px solid var(--rule); padding-left: 12px; margin: 14px 0; }
+  @media (min-width: 1060px) { .note { position: absolute; left: calc(100% + 28px); top: 4px; width: 170px; margin: 0; } }
+  pre { font-family: var(--mono); font-size: 13.5px; line-height: 1.6; background: var(--code-bg); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 18px; overflow: auto; }
+  pre .cm { color: var(--muted); }
+
+  /* figure */
+  figure { margin: 28px 0; background: var(--fig-bg); border: var(--fig-border); border-radius: var(--fig-radius); box-shadow: var(--fig-shadow); overflow: hidden; }
+  .fig-top { font-family: var(--ui); font-size: 12.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); padding: 14px 22px 0; }
+  .stage { display: grid; grid-template-columns: 1fr 1.25fr; gap: 26px; padding: 16px 22px 8px; background-image: var(--fig-grid); background-size: 22px 22px; }
+  .col-h { font-family: var(--ui); font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .doc { font-family: var(--mono); font-size: 14px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: var(--radius); margin-bottom: 8px; background: var(--card); opacity: .45; transition: opacity .2s, border-color .2s; }
+  .doc.seen { opacity: 1; } .doc.now { border-color: var(--ink); opacity: 1; }
+  .doc .id { color: var(--muted); margin-right: 10px; }
+  .doc .w { padding: 1px 3px; border-radius: 3px; transition: background .2s, color .2s; }
+  .row { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 14px; height: 34px; transition: opacity .25s, transform .25s; }
+  .row.new { animation: pop .3s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .row .term { min-width: 84px; text-align: right; padding: 2px 7px; border-radius: 4px; }
+  .row .arrow { color: var(--muted); }
+  .row .id { display: inline-block; min-width: 26px; text-align: center; padding: 2px 0; margin-right: 5px; border-radius: 4px; border: 1px solid currentColor; }
+  .row .id.hit { color: #fff; }
+  .empty { font-family: var(--ui); font-size: 14px; color: var(--muted); padding: 8px 0; }
+  .cap { padding: 12px 22px; font-family: var(--cap); font-size: 16px; line-height: 1.5; min-height: 76px; border-top: 1px solid var(--rule); background: var(--card); }
+  .cap b { font-family: var(--ui); font-size: 12.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 3px; font-weight: 600; }
+  .ctl { display: flex; align-items: center; gap: 14px; padding: 12px 22px 16px; background: var(--card); font-family: var(--ui); }
+  .ctl button { font: 500 14px var(--ui); padding: 8px 16px; border-radius: var(--btn-radius); border: 1px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
+  .ctl button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ctl button:disabled { opacity: .3; cursor: default; }
+  .ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; gap: 6px; flex: 1; justify-content: center; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--rule); } .dots i.on { background: var(--accent); }
+  .ctl .more { font-size: 14px; }
+  figcaption { font-family: var(--ui); font-size: 13px; color: var(--muted); padding: 0 22px 14px; background: var(--card); }
+
+  /* ---------- A: Journal ---------- */
+  .theme-a { --bg:#fbf9f4; --card:#fffefb; --ink:#1c1b19; --soft:#3d3b36; --muted:#77736a; --rule:#e2ddd0; --accent:#1f4e8c;
+    --body:"Source Serif 4", Georgia, serif; --head:"Source Serif 4", Georgia, serif; --ui:Inter, sans-serif; --mono:"JetBrains Mono", monospace; --cap:"Source Serif 4", Georgia, serif;
+    --size:19px; --lh:1.62; --h1:46px; --head-track:-.012em; --radius:4px; --btn-radius:4px; --code-bg:#f4f0e6;
+    --fig-bg:#fffefb; --fig-border:1px solid #e2ddd0; --fig-radius:6px; --fig-shadow:none; --fig-grid:none;
+    --c1:#a8480c; --c1-bg:#fbe9d9; --c2:#1f5fa8; --c2-bg:#e1ecf8; --c3:#2f7a3d; --c3-bg:#e2f1e2; --c4:#7a3f98; --c4-bg:#f0e4f5; --c5:#9a2c4b; --c5-bg:#f8e2e8; --c6:#0f6e75; --c6-bg:#dcf0f1; }
+
+  /* ---------- B: Workbook ---------- */
+  .theme-b { --bg:#ffffff; --card:#ffffff; --ink:#16181d; --soft:#394150; --muted:#6b7482; --rule:#e6e8ec; --accent:#4f46e5;
+    --body:Inter, sans-serif; --head:Fraunces, Georgia, serif; --ui:Inter, sans-serif; --mono:"JetBrains Mono", monospace; --cap:Inter, sans-serif;
+    --size:17.5px; --lh:1.7; --h1:50px; --head-track:-.02em; --radius:10px; --btn-radius:999px; --code-bg:#f6f7f9;
+    --fig-bg:#f7f7fb; --fig-border:1px solid #e6e8ec; --fig-radius:16px; --fig-shadow:0 2px 0 #e6e8ec; --fig-grid:none;
+    --c1:#c2410c; --c1-bg:#ffedd5; --c2:#1d4ed8; --c2-bg:#dbeafe; --c3:#15803d; --c3-bg:#dcfce7; --c4:#7e22ce; --c4-bg:#f3e8ff; --c5:#be123c; --c5-bg:#ffe4e6; --c6:#0e7490; --c6-bg:#cffafe; }
+
+  /* ---------- C: Lab notebook ---------- */
+  .theme-c { --bg:#f6f8f8; --card:#fdfefe; --ink:#14201f; --soft:#33403f; --muted:#667574; --rule:#d5dedd; --accent:#c8401e;
+    --body:"IBM Plex Sans", sans-serif; --head:Newsreader, Georgia, serif; --ui:"IBM Plex Sans", sans-serif; --mono:"IBM Plex Mono", monospace; --cap:Newsreader, Georgia, serif;
+    --size:17.5px; --lh:1.68; --h1:52px; --head-track:-.015em; --radius:2px; --btn-radius:2px; --code-bg:#edf2f1;
+    --fig-bg:#fdfefe; --fig-border:1.5px solid #14201f; --fig-radius:2px; --fig-shadow:5px 5px 0 #d5dedd;
+    --fig-grid:linear-gradient(#e7eeed 1px, transparent 1px), linear-gradient(90deg, #e7eeed 1px, transparent 1px);
+    --c1:#b3461b; --c1-bg:#f7e3d8; --c2:#22577a; --c2-bg:#dde9f1; --c3:#3b7a57; --c3-bg:#e0efe6; --c4:#6d4c8f; --c4-bg:#ebe3f2; --c5:#8f2d56; --c5-bg:#f4dfe8; --c6:#16696d; --c6-bg:#d9eeee; }
+  .theme-c .hero h1, .theme-c .art-head h1 { font-weight: 500; }
+  .theme-c .cap { font-size: 17.5px; }
+</style>
+</head>
+<body>
+
+<div class="chooser">
+  <p>Three directions, same content. Switch between them:</p>
+  <button data-choice="a" data-tab="a" aria-pressed="true">A · Journal</button>
+  <button data-choice="b" data-tab="b" aria-pressed="false">B · Workbook</button>
+  <button data-choice="c" data-tab="c" aria-pressed="false">C · Lab notebook</button>
+</div>
+
+<p class="blurb" id="blurb"></p>
+
+<template id="tpl">
+  <div class="frame-label">Homepage</div>
+  <div class="frame"><div class="page">
+    <div class="nav"><span class="name">Michael Wright</span><span class="links"><span>Guides</span><span>About</span><span>GitHub</span><span>LinkedIn</span></span></div>
+    <div class="wide">
+      <div class="hero">
+        <h1>Physicist turned engineer. I take hard systems apart and show how they work.</h1>
+        <p>Senior Staff Software Engineer in Los Angeles. I used to search for the Higgs boson at CERN. Now I build search, and write guides you can step through.</p>
+      </div>
+      <div class="section">
+        <p class="kicker">Latest · The Definitive Guide to Lucene, Part 3</p>
+        <h2 style="font-size:1.7em">The inverted index</h2>
+        <figure data-fig></figure>
+      </div>
+      <div class="section">
+        <p class="kicker">Popular on LinkedIn</p>
+        <ul class="pop">
+          <li><a class="lnk">Why a hash map is fast</a></li><li><a class="lnk">How BM25 decides what comes first</a></li>
+          <li><a class="lnk">An LRU cache, one step at a time</a></li><li><a class="lnk">What a segment merge really does</a></li>
+        </ul>
+      </div>
+      <div class="section">
+        <p class="kicker">Series</p>
+        <div class="series">
+          <div><h3>The Definitive Guide to Lucene</h3><p>3 parts published · in progress</p></div>
+          <div><h3>The Definitive Guide to OpenSearch</h3><p>Coming next</p></div>
+        </div>
+      </div>
+      <div class="section" style="padding-bottom:56px">
+        <p class="kicker">The path</p>
+        <div class="path">
+          <div><b>CERN</b><span>Higgs searches, ATLAS</span></div>
+          <div><b>J.P. Morgan</b><span>2013 to 2015</span></div>
+          <div><b>FanDuel</b><span>2015 to 2017</span></div>
+          <div><b>Consulting, energy</b><span>2017 to 2020</span></div>
+          <div><b>FanDuel</b><span>Senior Staff, Sportsbook</span></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="frame-label">Article page</div>
+  <div class="frame"><div class="page">
+    <div class="nav"><span class="name">Michael Wright</span><span class="links"><span>Guides</span><span>About</span><span>GitHub</span><span>LinkedIn</span></span></div>
+    <div class="wrap">
+      <div class="art-head">
+        <p class="kicker">The Definitive Guide to Lucene · Part 3</p>
+        <h1>The inverted index</h1>
+        <p class="meta">Michael Wright · 12 minute read · 4 figures to step through</p>
+      </div>
+      <div class="prose">
+        <div class="with-note">
+          <p>Suppose a sportsbook has three headlines and a customer types <span class="t t1">mahomes</span>. The obvious approach is to read every headline and check for the word. With three headlines that is instant. With forty million it is not.</p>
+          <div class="note">Lucene builds this structure per segment. Source linked at a pinned release.</div>
+        </div>
+        <p>The fix is to do the reading once, in advance, and keep the answer. For every word, store the list of documents that contain it. Then a search for <span class="t t1">mahomes</span> is a single lookup, however many documents there are.</p>
+        <h2>Build one yourself</h2>
+        <p>Step through it below. Each press of Next reads one word.</p>
+      </div>
+    </div>
+    <div class="wide"><figure data-fig data-caption></figure></div>
+    <div class="wrap"><div class="prose" style="padding-bottom:56px">
+      <p>Notice that <span class="t t3">kelce</span> ends up pointing at documents 1 and 2 without anything ever scanning document 3. That is the whole trick, and the rest of this guide is about making it small and fast.</p>
+<pre><span class="cm">// the same idea, in the small version built for this guide</span>
+for (String term : analyse(doc.text())) {
+  postings.computeIfAbsent(term, t -> new ArrayList<>()).add(doc.id());
+}</pre>
+    </div></div>
+  </div></div>
+</template>
+
+<div class="theme theme-a" data-theme="a"></div>
+<div class="theme theme-b" data-theme="b" hidden></div>
+<div class="theme theme-c" data-theme="c" hidden></div>
+
+<script>
+const BLURBS = {
+  a: "<b>A · Journal.</b> Closest to Distill. Serif throughout (Source Serif), warm paper background, deep blue accent, flat figures with thin rules. Reads as a published paper that happens to be interactive.",
+  b: "<b>B · Workbook.</b> Closest to Sam Rose. Sans body (Inter) with a characterful serif for headings (Fraunces), pure white, brighter figure colours, rounded figure cards and pill buttons. Friendlier and more modern, less academic.",
+  c: "<b>C · Lab notebook.</b> A nod to the physics. Large Newsreader headings, IBM Plex for body and code, cool paper, graph-paper grid inside figures, hard-edged frames, vermilion accent. The most distinctive, the least neutral."
+};
+const DOCS = [["Mahomes","throws","to","Kelce"],["Kelce","scores"],["Mahomes","scores","again"]];
+const COLOUR = {}; let nextC = 1;
+const steps = [{doc:-1, word:-1, index:[], cap:"The index is empty. Three headlines are waiting to be read."}];
+(function build(){
+  const idx = new Map();
+  DOCS.forEach((words, d) => words.forEach((w, i) => {
+    const term = w.toLowerCase(); const fresh = !idx.has(term);
+    if (fresh) { idx.set(term, []); COLOUR[term] = "t" + nextC; nextC = nextC % 6 + 1; }
+    idx.get(term).push(d + 1);
+    steps.push({doc:d, word:i, term, fresh,
+      index:[...idx].map(([t, ids]) => ({t, ids:[...ids]})),
+      cap: fresh ? `“${term}” has not been seen before, so it gets a row of its own, holding document ${d+1}.`
+                 : `“${term}” is already in the index, so document ${d+1} is added to the end of its list. No new row is needed.`});
+  }));
+})();
+
+function mountFigure(fig){
+  let at = 0;
+  fig.innerHTML = `<div class="fig-top">Figure 1 · Building an inverted index</div>
+    <div class="stage"><div><div class="col-h">Documents</div><div data-docs></div></div>
+    <div><div class="col-h">Index: word → documents that contain it</div><div data-index></div></div></div>
+    <div class="cap" aria-live="polite"><b data-count></b><span data-cap></span></div>
+    <div class="ctl"><button data-back>◀ Back</button><div class="dots" data-dots></div><button class="primary" data-next>Next ▶</button>${fig.hasAttribute('data-caption') ? '' : '<a class="lnk more">Read the part →</a>'}</div>
+    ${fig.hasAttribute('data-caption') ? '<figcaption>Mockup only. On the real site every step is recorded from the running code, as your hash map animation is today.</figcaption>' : ''}`;
+  const q = s => fig.querySelector(s);
+  function draw(){
+    const s = steps[at];
+    q('[data-docs]').innerHTML = DOCS.map((words, d) =>
+      `<div class="doc ${d < s.doc || (d === s.doc) ? 'seen' : ''} ${d === s.doc ? 'now' : ''}"><span class="id">${d+1}</span>${
+        words.map((w, i) => { const done = d < s.doc || (d === s.doc && i <= s.word);
+          return `<span class="w ${done ? 't ' + COLOUR[w.toLowerCase()] : ''}">${w}</span>`; }).join(' ')}</div>`).join('');
+    q('[data-index]').innerHTML = s.index.length ? s.index.map(r =>
+      `<div class="row ${r.t === s.term && s.fresh ? 'new' : ''}"><span class="term t ${COLOUR[r.t]}">${r.t}</span><span class="arrow">→</span><span>${
+        r.ids.map((id, k) => { const hit = r.t === s.term && k === r.ids.length - 1;
+          return `<span class="id ${hit ? 'hit' : ''}" style="color:var(--c${COLOUR[r.t].slice(1)});${hit ? `background:var(--c${COLOUR[r.t].slice(1)});color:#fff;border-color:var(--c${COLOUR[r.t].slice(1)})` : ''}">${id}</span>`; }).join('')}</span></div>`).join('')
+      : '<div class="empty">Nothing here yet.</div>';
+    q('[data-count]').textContent = `Step ${at} of ${steps.length - 1}`;
+    q('[data-cap]').textContent = s.cap;
+    q('[data-dots]').innerHTML = steps.map((_, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('');
+    q('[data-back]').disabled = at === 0; q('[data-next]').disabled = at === steps.length - 1;
+  }
+  q('[data-back]').onclick = () => { at--; draw(); };
+  q('[data-next]').onclick = () => { at++; draw(); };
+  draw();
+}
+
+document.querySelectorAll('.theme').forEach(t => {
+  t.appendChild(document.getElementById('tpl').content.cloneNode(true));
+  t.querySelectorAll('[data-fig]').forEach(mountFigure);
+});
+function show(k){
+  document.querySelectorAll('.theme').forEach(t => t.hidden = t.dataset.theme !== k);
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k));
+  document.getElementById('blurb').innerHTML = BLURBS[k];
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+show('a');
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# The series the site offers. A part of a series says `series: <slug>` and `part: <number>` in its
+# front matter and lives in content/guides/<slug>/<name>/. The summary here is a placeholder until
+# Michael writes his own.
+- slug: lucene
+  title: The Definitive Guide to Lucene
+  summary: How Lucene works, taken apart one structure at a time.

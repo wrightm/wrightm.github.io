@@ -1,0 +1,816 @@
+@import "tailwindcss";
+
+/* The notebook look. lib/tokens.ts holds the same values; lib/tokens.test.ts keeps the two equal. */
+:root {
+  --bg: #f6f8f8;
+  --card: #fdfefe;
+  --text: #14201f;
+  --soft: #33403f;
+  --muted: #667574;
+  --muted-on-code: #62706f;
+  --rule: #d5dedd;
+  --accent: #c8401e;
+  --code: #edf2f1;
+  --grid: #e7eeed;
+
+  --term-1: #b1451b;
+  --tint-1: #f7e3d8;
+  --term-2: #22577a;
+  --tint-2: #dde9f1;
+  --term-3: #397654;
+  --tint-3: #e0efe6;
+  --term-4: #6d4c8f;
+  --tint-4: #ebe3f2;
+  --term-5: #8f2d56;
+  --tint-5: #f4dfe8;
+  --term-6: #16696d;
+  --tint-6: #d9eeee;
+
+  --serif: Newsreader, Georgia, "Times New Roman", serif;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 17.5px;
+  line-height: 1.68;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+h1 {
+  font-size: clamp(36px, 11vw, 52px);
+  font-weight: 500;
+}
+
+.hero {
+  padding: 64px 0 34px;
+}
+
+.hero h1 {
+  max-width: 15em;
+}
+
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.wide {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+pre {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.6;
+  background: var(--code);
+  color: var(--text);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 14px 18px;
+  overflow: auto;
+}
+
+code {
+  font-family: var(--mono);
+}
+
+/* A name in running text, such as a test's, can be wider than a phone; it breaks anywhere rather than
+   push the page sideways. Code in a pre keeps its lines and scrolls inside its box, and code in a
+   table stays whole on one line, since a table too wide for the page scrolls inside its region. */
+:not(pre) > code {
+  overflow-wrap: anywhere;
+}
+
+:is(td, th) code {
+  white-space: nowrap;
+}
+
+/* A table stays a table, since changing its display loses its meaning to some screen readers.
+   renderMarkdown puts it inside a region, reached by Tab, that scrolls sideways when the table is
+   wider than the page. */
+table {
+  border-collapse: collapse;
+}
+
+[data-scroll="table"] {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--rule);
+  padding: 6px 12px;
+  text-align: left;
+}
+
+th {
+  font-weight: 600;
+}
+
+.kicker {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 10px;
+}
+
+.term {
+  font-family: var(--mono);
+  font-size: .88em;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.term[data-colour="1"] {
+  color: var(--term-1);
+  background: var(--tint-1);
+}
+
+.term[data-colour="2"] {
+  color: var(--term-2);
+  background: var(--tint-2);
+}
+
+.term[data-colour="3"] {
+  color: var(--term-3);
+  background: var(--tint-3);
+}
+
+.term[data-colour="4"] {
+  color: var(--term-4);
+  background: var(--tint-4);
+}
+
+.term[data-colour="5"] {
+  color: var(--term-5);
+  background: var(--tint-5);
+}
+
+.term[data-colour="6"] {
+  color: var(--term-6);
+  background: var(--tint-6);
+}
+
+.with-note {
+  position: relative;
+}
+
+.note {
+  font-family: var(--sans);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  border-left: 2px solid var(--rule);
+  padding-left: 12px;
+  margin: 14px 0;
+}
+
+/* 1100px, not the mockup's 1060px: the note's right edge is (w + 672) / 2 + 198, and 16px to spare needs w >= 1100. */
+@media (min-width: 1100px) {
+  .note {
+    position: absolute;
+    left: calc(100% + 28px);
+    top: 4px;
+    width: 170px;
+    margin: 0;
+  }
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 24px;
+  padding: 22px 48px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 14.5px;
+}
+
+.nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.nav .name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.nav .links a {
+  margin-left: 26px;
+}
+
+@media (max-width: 600px) {
+  .nav {
+    padding: 18px 24px;
+  }
+
+  .nav .links a {
+    margin-left: 0;
+    margin-right: 22px;
+  }
+}
+
+/* The source excerpt: lines of Java beside a figure, on the code background. */
+.excerpt {
+  font-size: 12.5px;
+}
+
+.excerpt-file {
+  font-family: var(--sans);
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+
+.excerpt-code {
+  margin: 0;
+  padding: 8px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.excerpt-line {
+  display: block;
+  border-left: 2px solid transparent;
+  padding-right: 12px;
+}
+
+.excerpt-line[data-current] {
+  border-left-color: var(--accent);
+  font-weight: 700;
+}
+
+.excerpt-number {
+  display: inline-block;
+  width: 40px;
+  padding-right: 12px;
+  text-align: right;
+  color: var(--muted-on-code);
+  user-select: none;
+}
+
+.excerpt-empty {
+  border: 1px dashed var(--rule);
+  border-radius: 2px;
+}
+
+/*
+ * The figure frame: a hard-edged card on the page, 900px wide and centred on the page whatever
+ * column holds it, and never wider than the page less its 24px gutters.
+ */
+.figure {
+  --figure-width: min(900px, 100vw - 48px);
+  width: var(--figure-width);
+  margin: 28px calc((100% - var(--figure-width)) / 2);
+  background: var(--card);
+  border: 1.5px solid var(--text);
+  border-radius: 2px;
+  box-shadow: 5px 5px 0 var(--rule);
+  overflow: hidden;
+}
+
+.fig-top {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 14px 22px 0;
+}
+
+/*
+ * The drawing sits on graph paper: a 1px line every 22px each way. The drawing scales to the
+ * stage's width rather than scrolling (pages.spec.ts checks it stays inside the frame at 360px);
+ * overflow-x only keeps a drawing that ever did overflow from widening the page. A stage that
+ * scrolled would also need to be a tab stop, as a wide pre is: that is in docs/backlog.md.
+ */
+.stage {
+  padding: 16px 22px 8px;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  overflow-x: auto;
+}
+
+.cap {
+  margin: 0;
+  padding: 12px 22px;
+  font-family: var(--serif);
+  font-size: 17.5px;
+  line-height: 1.5;
+  min-height: 76px;
+  border-top: 1px solid var(--rule);
+  background: var(--card);
+}
+
+.cap b {
+  display: block;
+  margin-bottom: 3px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 22px 16px;
+  background: var(--card);
+  font-family: var(--sans);
+}
+
+.ctl button {
+  font: 500 14px var(--sans);
+  padding: 8px 16px;
+  border-radius: 2px;
+  border: 1px solid var(--text);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.ctl button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--card);
+}
+
+.ctl button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--card);
+}
+
+/*
+ * At an end the button stays focusable, so it is faded rather than disabled. Its colours fade, as
+ * the mockup's 30% does over the card, but not the button itself: opacity would fade the focus ring.
+ */
+.ctl button[aria-disabled="true"] {
+  color: color-mix(in srgb, var(--text) 30%, var(--card));
+  border-color: color-mix(in srgb, var(--text) 30%, var(--card));
+  cursor: default;
+}
+
+.ctl button.primary[aria-disabled="true"] {
+  color: var(--card);
+  background: color-mix(in srgb, var(--accent) 30%, var(--card));
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--card));
+}
+
+/*
+ * A figure with more steps than a narrow frame has room for wraps its dots onto more rows rather
+ * than running them out of the frame: the row of dots may shrink to the frame's width.
+ */
+.dots {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+  justify-content: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rule);
+}
+
+/* A step the reader has reached, the current one included. The state is an attribute, not a class. */
+.dot[data-reached="true"] {
+  background: var(--accent);
+}
+
+.ctl .more {
+  font-size: 14px;
+}
+
+.fig-code {
+  padding: 0 22px 16px;
+  background: var(--card);
+}
+
+/* Diagrams. Mermaid draws in its base theme (lib/mermaid-theme.ts); these rules style the five kinds
+   of box the learning repo's diagram standard names, by the class each box carries (`:::store`).
+   Mermaid's own style sheet sits inside each SVG, scoped by its id, and beats a class selector, so
+   each rule here needs !important to win. A person is drawn as a group of paths, the others as one
+   shape. Only a plain box has corners to round. */
+.mermaid-diagram {
+  margin: 24px 0;
+  overflow-x: auto;
+}
+
+.mermaid-diagram :is(.person, .internal, .external, .store, .queue) > .label-container,
+.mermaid-diagram :is(.person, .internal, .external, .store, .queue) > .label-container > path {
+  fill: var(--card) !important;
+  stroke: var(--text) !important;
+  stroke-width: 1.5px !important;
+}
+
+.mermaid-diagram :is(.internal, .external) > rect.label-container {
+  rx: 2px;
+  ry: 2px;
+}
+
+.mermaid-diagram .external > .label-container {
+  stroke-dasharray: 5 5 !important;
+}
+
+.mermaid-diagram .person > .label-container > path {
+  fill: var(--tint-1) !important;
+}
+
+.mermaid-diagram .store > .label-container {
+  fill: var(--tint-2) !important;
+}
+
+.mermaid-diagram .queue > .label-container {
+  fill: var(--tint-4) !important;
+}
+
+.mermaid-diagram :is(.edgeLabel, .labelBkg) {
+  font-family: var(--sans) !important;
+  background-color: var(--bg) !important;
+}
+
+/* A guide's page: the head, the body, Previous and Next, and the foot. */
+.art-head {
+  padding: 56px 0 8px;
+}
+
+.art-head h1,
+.art-head h2 {
+  font-size: clamp(36px, 11vw, 52px);
+  font-weight: 500;
+}
+
+.art-head .meta,
+.art-head .lede {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--muted);
+  margin: 14px 0 0;
+}
+
+.art-head .lede {
+  font-family: var(--serif);
+  font-size: 1.15em;
+  color: var(--soft);
+}
+
+.prose p {
+  margin: 1.1em 0;
+}
+
+/* A code block or a table keeps the gap a paragraph has, 1.1em of the prose's type, from whatever
+   is beside it. A code block's type is smaller, so 1.1em of its own would be a narrower gap: the
+   gap is registered as a length, worked out once on .prose and inherited as that length. The
+   :where keeps the rule's weight to one class, so a hidden answer's trimmed margins still win. */
+@property --block-gap {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.prose {
+  --block-gap: 1.1em;
+}
+
+.prose :where([data-scroll="code"], [data-scroll="table"]) {
+  margin: var(--block-gap) 0;
+}
+
+/* Lists in an article: discs and numbers in the body's type, spaced as paragraphs are, and a list
+   inside a list indented a step further. */
+.prose :is(ul, ol) {
+  margin: 1.1em 0;
+  padding-left: 1.5em;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li + li {
+  margin-top: 0.3em;
+}
+
+.prose li > :is(ul, ol) {
+  margin: 0.3em 0;
+}
+
+/* A hidden answer: a question in a summary, its answer behind it until the reader asks. The browser
+   opens and closes it, with no script, by click, Enter or Space. Each is a row between two hairlines,
+   the question on the left and a round button on the right: a plus on a quiet tint when closed, a
+   minus on the accent when open. Two rows one after the other share the line between them. */
+details {
+  --answer-gap: 1.1em;
+  margin: var(--answer-gap) 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* The second of two rows drops its own line, and its negative top margin cancels the first's bottom
+   margin as the two collapse, so the rows meet on the first one's line. */
+details + details {
+  margin-top: calc(-1 * var(--answer-gap));
+  border-top: 0;
+}
+
+details[open] {
+  padding-bottom: 1.4em;
+}
+
+/* The whole row is the summary, so all of it takes the click. The question stops short of the
+   button, so a long one wraps clear of it. */
+summary {
+  --row-pad: 0.9em;
+  display: block;
+  position: relative;
+  list-style: none;
+  padding: var(--row-pad) 2.6em var(--row-pad) 0;
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 1.15em;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The button, 1.8em across and centred on the question's first line (1.4em tall). Its plus and
+   minus are bars drawn in currentColor, not characters, so a screen reader reads only the question
+   and whether it is open. Open, the upright bar shrinks to nothing, leaving the minus. */
+summary::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--row-pad) + 0.7em - 0.9em);
+  right: 0;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+  color: var(--text);
+  background-color: var(--grid);
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+  background-position: center;
+  background-size: 0.7em 2px, 2px 0.7em;
+  background-repeat: no-repeat;
+}
+
+details[open] > summary::after {
+  color: var(--card);
+  background-color: var(--accent);
+  background-size: 0.7em 2px, 0 0;
+}
+
+/* Forced colours drop background images, which would take the glyph with them, and paint every
+   fill alike. So the button keeps its bars here, in the reader's own system colours, with an edge
+   round the circle: text on the canvas closed, highlight text on the highlight open. */
+@media (forced-colors: active) {
+  summary::after {
+    forced-color-adjust: none;
+    border: 2px solid CanvasText;
+    color: CanvasText;
+    background-color: Canvas;
+  }
+
+  details[open] > summary::after {
+    color: HighlightText;
+    background-color: Highlight;
+  }
+}
+
+@media (max-width: 600px) {
+  summary {
+    --row-pad: 0.6em;
+  }
+
+  details[open] {
+    padding-bottom: 1em;
+  }
+}
+
+/* Only what comes straight after the summary loses its top margin; the rest keep the gaps they have
+   in prose. The [open] and :nth-child(2) add the weight that beats every margin rule in prose, a
+   nested article's [data-nested] .prose h3 the heaviest. The last element's bottom margin goes too,
+   since the row's padding gives the space above its line. */
+details[open] > summary + :nth-child(2) {
+  margin-top: 0;
+}
+
+details > :last-child {
+  margin-bottom: 0;
+}
+
+.prose h2,
+[data-nested] .prose h3 {
+  font-size: 1.5em;
+  margin: 1.7em 0 0.2em;
+}
+
+.prose h3,
+[data-nested] .prose h4 {
+  font-size: 1.2em;
+  margin: 1.4em 0 0.2em;
+}
+
+.series-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 40px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 15px;
+}
+
+.series-nav a {
+  display: flex;
+  flex-direction: column;
+  max-width: 48%;
+}
+
+.series-nav .next {
+  margin-left: auto;
+  text-align: right;
+}
+
+.series-nav .label {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.art-foot {
+  margin: 40px 0 56px;
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* The guides page and a series' page. */
+.series-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+@media (max-width: 600px) {
+  .series-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.series-card {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 16px 18px;
+  background: var(--card);
+}
+
+.series-card h3 {
+  font-size: 1.15em;
+  margin: 0 0 4px;
+}
+
+.series-card a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.series-card a:hover {
+  text-decoration: underline;
+}
+
+.series-card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.guide-list,
+.parts {
+  padding-left: 0;
+  list-style: none;
+  margin: 16px 0;
+}
+
+.parts {
+  padding-left: 1.4em;
+  list-style: decimal;
+}
+
+.guide-list li,
+.parts li {
+  margin: 0 0 14px;
+}
+
+.guide-list p,
+.parts p {
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.guides-section {
+  margin: 36px 0;
+}
+
+.hero p {
+  font-size: 1.1em;
+  max-width: 34em;
+  margin: 18px 0 0;
+  color: var(--soft);
+}
+
+[data-nested] .hero h3 {
+  font-size: clamp(36px, 11vw, 52px);
+  font-weight: 500;
+  max-width: 15em;
+  margin: 0;
+}
+
+.home-section {
+  padding: 26px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.latest-title {
+  font-size: 1.7em;
+  margin: 6px 0 14px;
+}
+
+.popular {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 32px;
+}
+
+@media (max-width: 640px) {
+  .popular {
+    grid-template-columns: 1fr;
+  }
+}
