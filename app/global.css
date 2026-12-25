@@ -512,6 +512,24 @@ th {
   margin: 1.1em 0;
 }
 
+/* A code block or a table keeps the gap a paragraph has, 1.1em of the prose's type, from whatever
+   is beside it. A code block's type is smaller, so 1.1em of its own would be a narrower gap: the
+   gap is registered as a length, worked out once on .prose and inherited as that length. The
+   :where keeps the rule's weight to one class, so a hidden answer's trimmed margins still win. */
+@property --block-gap {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.prose {
+  --block-gap: 1.1em;
+}
+
+.prose :where([data-scroll="code"], [data-scroll="table"]) {
+  margin: var(--block-gap) 0;
+}
+
 /* Lists in an article: discs and numbers in the body's type, spaced as paragraphs are, and a list
    inside a list indented a step further. */
 .prose :is(ul, ol) {
@@ -629,9 +647,10 @@ details[open] > summary::after {
 }
 
 /* Only what comes straight after the summary loses its top margin; the rest keep the gaps they have
-   in prose. The :nth-child(2) adds the class weight that beats .prose p and .prose :is(ul, ol). The
-   last element's bottom margin goes too, since the row's padding gives the space above its line. */
-details > summary + :nth-child(2) {
+   in prose. The [open] and :nth-child(2) add the weight that beats every margin rule in prose, a
+   nested article's [data-nested] .prose h3 the heaviest. The last element's bottom margin goes too,
+   since the row's padding gives the space above its line. */
+details[open] > summary + :nth-child(2) {
   margin-top: 0;
 }
 
