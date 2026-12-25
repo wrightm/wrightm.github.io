@@ -785,6 +785,85 @@ test.describe("the hidden answer", () => {
   });
 });
 
+test.describe("the gap between blocks in prose", () => {
+  // Every pair of a paragraph, a list, a table and a code block, each kind before and after each
+  // other: two paragraphs first, whose gap is the prose's own, then the rest. The table and code
+  // block are copies of the kit's own, rendered by renderMarkdown; the list is a copy of the kit's.
+  const SEQUENCE = ["p", "p", "code", "code", "table", "table", "p", "table", "list", "table", "code", "list", "code", "p"] as const;
+  const PAIRS = SEQUENCE.slice(1).map((kind, i) => `${SEQUENCE[i]} > ${kind}`);
+
+  // Puts copies of the kit's blocks in `SEQUENCE` order into `where`, before `before` (or at its end),
+  // and measures the rendered gap between each pair of neighbours; the copies are then removed.
+  const gapsIn = (page: Page, where: string, before: string | null, open: boolean) =>
+    page.evaluate(
+      ({ where, before, open, sequence }) => {
+        const prose = (name: string) => document.querySelector(`section[aria-labelledby='kit-${name}'] .prose`)!;
+        const source = {
+          p: () => Object.assign(document.createElement("p"), { textContent: "A paragraph in prose." }),
+          code: () => prose("code-block").querySelector("[data-scroll=code]")!.cloneNode(true),
+          table: () => prose("code-block").querySelector("[data-scroll=table]")!.cloneNode(true),
+          list: () => prose("list").querySelector("ul")!.cloneNode(true),
+        };
+        const box = document.querySelector(where)!;
+        if (open) box.setAttribute("open", "");
+        const anchor = before ? box.querySelector(before) : null;
+        const added = sequence.map((kind) => box.insertBefore(source[kind as keyof typeof source](), anchor) as Element);
+        const gaps = added.slice(1).map((el, i) => el.getBoundingClientRect().top - added[i]!.getBoundingClientRect().bottom);
+        added.forEach((el) => el.remove());
+        return gaps;
+      },
+      { where, before, open, sequence: [...SEQUENCE] },
+    );
+
+  test("in prose, keeps the paragraphs' gap between every pair of tables, code blocks, paragraphs and lists", async ({ page }) => {
+    await page.goto("/kit/");
+    const gaps = await gapsIn(page, "section[aria-labelledby='kit-code-block'] .prose", null, false);
+    const paragraphs = gaps[0]!;
+    expect(paragraphs).toBeGreaterThan(0);
+    expect(PAIRS.filter((_, i) => Math.abs(gaps[i]! - paragraphs) > 0.5).map((pair) => `${pair}: ${gaps[PAIRS.indexOf(pair)]}px`)).toEqual([]);
+  });
+
+  test("in an open hidden answer, keeps the same gap between every pair, the kit's own table and code block among them", async ({ page }) => {
+    await page.goto("/kit/");
+    const outside = (await gapsIn(page, "section[aria-labelledby='kit-code-block'] .prose", null, false))[0]!;
+    const inside = await gapsIn(page, "section[aria-labelledby='kit-hidden-answer'] details", ":scope > p:last-child", true);
+    expect(inside[0]).toBe(outside);
+    expect(PAIRS.filter((_, i) => Math.abs(inside[i]! - outside) > 0.5).map((pair) => `${pair}: ${inside[PAIRS.indexOf(pair)]}px`)).toEqual([]);
+    // The answer's own children, after its summary: a paragraph, the table, the code block, a paragraph.
+    const own = await page.locator("section[aria-labelledby='kit-hidden-answer'] details").first().evaluate((el) => {
+      const children = [...el.children].slice(1);
+      return {
+        kinds: children.map((child) => child.tagName.toLowerCase() + (child.hasAttribute("data-scroll") ? `[data-scroll=${child.getAttribute("data-scroll")}]` : "")),
+        gaps: children.slice(1).map((child, i) => child.getBoundingClientRect().top - children[i]!.getBoundingClientRect().bottom),
+      };
+    });
+    expect(own.kinds).toEqual(["p", "div[data-scroll=table]", "pre[data-scroll=code]", "p"]);
+    for (const [i, gap] of own.gaps.entries()) expect(Math.abs(gap - outside), `${own.kinds[i]} > ${own.kinds[i + 1]}`).toBeLessThanOrEqual(0.5);
+  });
+
+  test("in an open hidden answer in a nested article, starts a heading that opens the answer straight under the summary, as a paragraph does", async ({ page }) => {
+    await page.goto("/kit/");
+    // A copy of the kit's first hidden answer, open, at the end of the kit's nested article, once as
+    // it is and once with a heading of each level that article draws put first in the answer.
+    const tops = await page.evaluate(() => {
+      const prose = document.querySelector("[data-nested] .prose")!;
+      const measure = (first: string | null) => {
+        const block = document.querySelector("section[aria-labelledby='kit-hidden-answer'] details")!.cloneNode(true) as Element;
+        block.setAttribute("open", "");
+        if (first) block.querySelector(":scope > summary")!.after(Object.assign(document.createElement(first), { textContent: "A heading" }));
+        prose.append(block);
+        const summary = block.querySelector(":scope > summary")!.getBoundingClientRect();
+        const top = block.children[1]!.getBoundingClientRect().top - summary.bottom;
+        block.remove();
+        return top;
+      };
+      return { p: measure(null), h3: measure("h3"), h4: measure("h4") };
+    });
+    expect(tops.h3, "h3").toBe(tops.p);
+    expect(tops.h4, "h4").toBe(tops.p);
+  });
+});
+
 test.describe("the figure frame", () => {
   // The kit's three-step frame. Its stage shows the step's caption as text.
   const NAME = "frame";
